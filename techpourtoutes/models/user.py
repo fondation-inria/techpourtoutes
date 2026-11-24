@@ -297,6 +297,7 @@ class User(BaseModel, ProRole, TrainingAmbassadorRole, BeneficiaryRole, Abstract
         self.jobirl_user_id = None
         self.jobirl_user_token = ""
         self.faveod_id = None
+        self.discord_user_id = None
         self.save()
 
 

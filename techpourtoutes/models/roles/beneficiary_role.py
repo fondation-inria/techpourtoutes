@@ -23,6 +23,9 @@ class BeneficiaryRole(models.Model):
         default=False,
         verbose_name=_("ne veut plus confirmer le retrait d’une candidature de son suivi"),
     )
+    discord_user_id = models.BigIntegerField(
+        null=True, blank=True, unique=True, verbose_name=_("identifiant discord")
+    )
 
     class Meta:
         abstract = True
