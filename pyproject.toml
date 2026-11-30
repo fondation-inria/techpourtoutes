@@ -28,9 +28,9 @@ dependencies = [
   "gunicorn>=27.0.1",
   "httpx>=0.28.1",
   "ipython>=9.18.1",
-  "nh3>=0.3.7",
+  "nh3>=0.3.8",
   "paramiko>=5.1",
-  "phonenumberslite>=9.0.43",
+  "phonenumberslite>=9.0.44",
   "psycopg2>=2.9.12,<2.9.13",        # 2.9.13 ships no wheel: building it needs pg_config
   "redis>=8.1",
   "sentry-sdk[celery,django]>=2.75",
@@ -47,7 +47,7 @@ dev = [
   "pytest-httpx>=0.36.2",
   "pytest-playwright>=0.10",
   "pytest-xdist>=3.8",
-  "ruff>=0.17.5",
+  "ruff>=0.17.6",
 ]
 
 [tool.ruff]
