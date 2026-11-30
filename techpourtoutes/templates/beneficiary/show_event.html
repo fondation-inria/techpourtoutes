@@ -45,7 +45,7 @@
                         <c-components.button label="Modifier" href="{% url "edit_event" event.pk %}?back={{ back_url|urlencode }}" />
                     </div>
                 {% endif %}
-            {% elif not event.has_ended and event.access_type != "open" %}
+            {% elif not event.has_ended and event.registration_url %}
                 <div class="flex flex-wrap items-center gap-3 -mt-1.5">
                     <c-components.button
                         label="{% if event.access_type == "candidacy" %}Candidater{% else %}Participer{% endif %}"
@@ -91,7 +91,9 @@
                     <div>
                         <p class="font-bold text-lg">Date et heure</p>
                         <p>{{ event.date_range_label }}</p>
-                        <p>entre {{ event.start_time|time:"G\hi" }} et {{ event.end_time|time:"G\hi" }}{% if event.time_zone_label %} ({{ event.time_zone_label }}){% endif %}</p>
+                        {% if event.shows_times %}
+                            <p>entre {{ event.start_time|time:"G\hi" }} et {{ event.end_time|time:"G\hi" }}{% if event.time_zone_label %} ({{ event.time_zone_label }}){% endif %}</p>
+                        {% endif %}
                     </div>
                 </div>
                 <div class="flex gap-3">

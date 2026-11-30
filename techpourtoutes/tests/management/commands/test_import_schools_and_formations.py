@@ -20,7 +20,7 @@ def test_the_master_command_imports_everything_in_order():
     # The actions need both ends imported first: a wrong order would leave this at zero.
     assert FormationAction.objects.count() == 200
     assert School.objects.training_ambassador().count() == 90
-    assert School.objects.filter(recommended=True).count() == 107
+    assert School.objects.filter(recommended=True).count() == 49
 
 
 def test_running_twice_changes_no_count():
@@ -35,7 +35,7 @@ def test_running_twice_changes_no_count():
         FormationAction.objects.count(),
     ) == counts
     assert School.objects.training_ambassador().count() == 90
-    assert School.objects.filter(recommended=True).count() == 107
+    assert School.objects.filter(recommended=True).count() == 49
 
 
 def test_if_empty_is_forwarded_to_every_step():
@@ -61,6 +61,7 @@ def test_async_hands_the_whole_chain_to_the_worker():
         "techpourtoutes.tasks.flag_training_ambassador_schools."
         "flag_training_ambassador_schools_task",
         "techpourtoutes.tasks.flag_recommended_schools.flag_recommended_schools_task",
+        "techpourtoutes.tasks.import_school_open_houses.import_school_open_houses_task",
         "techpourtoutes.tasks.import_carif_oref_formations.import_carif_oref_formations_task",
     ]
     assert School.objects.count() == 0
@@ -74,7 +75,7 @@ def test_async_runs_the_same_import_when_celery_is_eager():
     assert Formation.objects.count() == 149
     assert FormationAction.objects.count() == 200
     assert School.objects.training_ambassador().count() == 90
-    assert School.objects.filter(recommended=True).count() == 107
+    assert School.objects.filter(recommended=True).count() == 49
 
 
 def test_the_carif_oref_step_closes_a_real_import():
@@ -87,6 +88,7 @@ def test_the_carif_oref_step_closes_a_real_import():
         "import_onisep_formation_actions",
         "flag_training_ambassador_schools",
         "flag_recommended_schools",
+        "import_school_open_houses",
         "import_carif_oref_formations",
     ]
 
