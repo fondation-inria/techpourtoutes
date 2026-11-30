@@ -20,7 +20,7 @@
   "homepage": "https://github.com/fondation-inria/techpourtoutes#readme",
   "devDependencies": {
     "alpinejs": "^3.17.5",
-    "daisyui": "^5.8.1",
+    "daisyui": "^5.8.2",
     "htmx.org": "^2.0.11"
   }
 }
