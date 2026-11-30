@@ -218,7 +218,7 @@ Exceptions are rare — static pages (`static_views`, `home`…), `search_views`
 
 ### Frontend
 
-**Stack:** Tailwind CSS via `django-tailwind-cli` + DaisyUI. Pre-commit rebuilds Tailwind on HTML/CSS changes, with the latest `tailwind-cli-extra` binary — it bundles both Tailwind and daisyUI, so the npm `daisyui` package plays no part — then deletes the older binaries left in `.django_tailwind_cli/`. Alpine.js + HTMX for interactivity.
+**Stack:** Tailwind CSS via `django-tailwind-cli` + DaisyUI. Pre-commit rebuilds Tailwind on HTML/CSS changes with the official Tailwind CLI, daisyUI loaded as a plugin (`TAILWIND_CLI_DAISY_UI_SOURCE = "plugin"`) from the bundles django-tailwind-cli downloads into `.django_tailwind_cli/` — so the npm `daisyui` package plays no part — then deletes the older binaries left there. Both versions are pinned in settings (`TAILWIND_CLI_VERSION`, `TAILWIND_CLI_DAISY_UI_VERSION`): bumping one changes the stylesheet, so check the pages it styles. Alpine.js + HTMX for interactivity.
 
 **Component system:** `django-cotton` components live in `ui/templates/cotton/`: layout components (base, email, partials) in `layout/`, UI primitives (button, card, badge, icon…) in `components/`, larger compositional patterns in `patterns/`. A file `foo_bar.html` is used as `<c-components.foo-bar>` or `<c-components.foo_bar>`.
 
