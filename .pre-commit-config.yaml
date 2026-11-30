@@ -51,7 +51,7 @@ repos:
         language: system
         files: \.(css|html)$
         pass_filenames: false
-      # `latest` downloads every new Tailwind release next to the previous ones: keep the newest
+      # Each bump of TAILWIND_CLI_VERSION downloads a new binary next to the previous ones: keep the newest
       - id: delete-old-tailwind-binaries
         name: Delete old Tailwind binaries
         entry: sh -c 'ls -t .django_tailwind_cli/tailwindcss-* 2>/dev/null | tail -n +2 | xargs rm -f'
