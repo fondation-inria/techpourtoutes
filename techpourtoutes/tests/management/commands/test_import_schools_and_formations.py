@@ -58,11 +58,11 @@ def test_async_hands_the_whole_chain_to_the_worker():
         "techpourtoutes.tasks.import_onisep_formations.import_onisep_formations_task",
         "techpourtoutes.tasks.import_onisep_formation_actions."
         "import_onisep_formation_actions_task",
+        "techpourtoutes.tasks.import_carif_oref_formations.import_carif_oref_formations_task",
         "techpourtoutes.tasks.flag_training_ambassador_schools."
         "flag_training_ambassador_schools_task",
         "techpourtoutes.tasks.flag_recommended_schools.flag_recommended_schools_task",
         "techpourtoutes.tasks.import_school_open_houses.import_school_open_houses_task",
-        "techpourtoutes.tasks.import_carif_oref_formations.import_carif_oref_formations_task",
     ]
     assert School.objects.count() == 0
 
@@ -78,7 +78,7 @@ def test_async_runs_the_same_import_when_celery_is_eager():
     assert School.objects.filter(recommended=True).count() == 49
 
 
-def test_the_carif_oref_step_closes_a_real_import():
+def test_the_carif_oref_links_are_in_place_before_the_recommendation():
     with patch(STEP_RUNNER) as run_step:
         call_command("import_schools_and_formations")
 
@@ -86,10 +86,10 @@ def test_the_carif_oref_step_closes_a_real_import():
         "import_onisep_schools",
         "import_onisep_formations",
         "import_onisep_formation_actions",
+        "import_carif_oref_formations",
         "flag_training_ambassador_schools",
         "flag_recommended_schools",
         "import_school_open_houses",
-        "import_carif_oref_formations",
     ]
 
 
