@@ -34,7 +34,7 @@
         </c-components.icon_list_item>
     </c-components.card>
 
-    <c-patterns.mentor_testimonials />
+    {% include "common/partials/mentor_testimonials.html" %}
 
     <div class="flex justify-center w-full">
         <c-components.button href="{{ cta_href }}" label="{{ cta_label }}" :disabled="cta_disabled"/>

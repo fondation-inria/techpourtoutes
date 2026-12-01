@@ -21,7 +21,7 @@
              },
          }"
          class="flex flex-col gap-y-4 w-full {{ class }}">
-    <div x-ref="track" x-on:scroll.debounce.100ms="sync()" class="carousel relative w-full gap-x-4">
+    <div x-ref="track" x-on:scroll.debounce.100ms="sync()" class="carousel relative w-full gap-x-4 *:flex-none *:snap-start *:w-full *:md:w-3/4">
         {{ slot }}
     </div>
     <div x-cloak class="flex items-center justify-end gap-x-4 pr-2">
