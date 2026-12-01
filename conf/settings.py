@@ -365,6 +365,10 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 TAILWIND_CLI_USE_DAISY_UI = True
+TAILWIND_CLI_DAISY_UI_SOURCE = "plugin"
+# Pinned, so the stylesheet pre-commit rebuilds only changes when a version is bumped on purpose
+TAILWIND_CLI_VERSION = "4.3.4"
+TAILWIND_CLI_DAISY_UI_VERSION = "5.7.50"
 TAILWIND_CLI_SRC_CSS = BASE_DIR / "ui/source.css"
 
 # Public files offered for download, dropped by hand in both public buckets (see
