@@ -156,7 +156,23 @@
     0 var(--grid-offset-y);
 }
 
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-black);
+  }
+}
+
 @layer components {
+  .focus-ring-shadowed {
+    &:focus-visible,
+    &:has(input:focus-visible) {
+      @apply relative outline-none;
+      &::before {
+        content: "";
+        @apply absolute -top-[7px] -left-[7px] -right-[11px] -bottom-[11px] border-2 border-black rounded-sm pointer-events-none;
+      }
+    }
+  }
   /* Typography classes */
   .text-disabled {
     @apply text-neutral-700;
@@ -188,7 +204,7 @@
     @apply h-5 w-5 shrink-0 border bg-neutral-50 transition-colors;
   }
   .tick-default {
-    @apply border-black peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-1;
+    @apply border-black peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-1;
   }
   .tick-error {
     @apply border-error peer-focus-visible:ring-2 peer-focus-visible:ring-error peer-focus-visible:ring-offset-1;
@@ -220,7 +236,7 @@
 
   /* Form inline link */
   .inline-link {
-    @apply underline decoration-1 underline-offset-4 hover:decoration-2 active:bg-neutral-200 active:decoration-2 focus:outline-blue-500 focus:outline-offset-2;
+    @apply underline decoration-1 underline-offset-4 hover:decoration-2 active:bg-neutral-200 active:decoration-2 focus:outline-black focus:outline-offset-2;
   }
 }
 
