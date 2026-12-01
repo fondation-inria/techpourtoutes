@@ -75,6 +75,13 @@ class ImportSchoolOpenHouses(BaseService):
     def _upsert(self, school, open_house, platform):
         """Only a new open house is approved: a moderator's rejection outlives the import."""
         fields = self._event_fields(school, open_house, platform)
+        event = (
+            Event.objects.select_related("created_by")
+            .filter(school=school, start_date=open_house.start_date)
+            .first()
+        )
+        if event and all(getattr(event, name) == value for name, value in fields.items()):
+            return event
         event, _ = Event.objects.update_or_create(
             school=school,
             start_date=open_house.start_date,

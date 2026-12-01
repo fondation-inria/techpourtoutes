@@ -174,6 +174,17 @@ def test_importing_again_updates_the_event_in_place(recommended_school):
     assert (event.start_time, event.end_time) == (time(10), time(12))
 
 
+def test_importing_again_without_change_writes_nothing(recommended_school):
+    label(recommended_school, slot(30, rest=f" (sur inscription) voir {URL}"))
+    ImportSchoolOpenHouses()
+    updated_at = Event.objects.get().updated_at
+
+    ImportSchoolOpenHouses()
+
+    assert Event.history.count() == 1
+    assert Event.objects.get().updated_at == updated_at
+
+
 def test_a_rejected_open_house_stays_rejected_but_follows_onisep(recommended_school):
     ImportSchoolOpenHouses()
     Event.objects.update(status=Event.Status.REJECTED)
