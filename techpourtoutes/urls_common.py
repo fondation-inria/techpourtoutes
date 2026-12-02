@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
@@ -111,12 +112,24 @@ urlpatterns = [
     path("donnees-personnelles/", views.donnees_personnelles, name="donnees_personnelles"),
     path("conditions-generales/", views.conditions_generales, name="conditions_generales"),
     path("mentions-legales/", views.mentions_legales, name="mentions_legales"),
+    path(
+        "mentions-legales-044601/",
+        RedirectView.as_view(pattern_name="mentions_legales", permanent=True),
+    ),
     path("accessibilite/", views.accessibilite, name="accessibilite"),
     path("schema-pluriannuel-accessibilite/", views.schema_pluriannuel, name="schema_pluriannuel"),
     path("plan-du-site/", views.html_sitemap, name="html_sitemap"),
     path("a-propos/", views.a_propos, name="a_propos"),
     path("notre-manifeste/", views.notre_manifeste, name="notre_manifeste"),
+    path(
+        "rejoignez-l-equipe-621403/",
+        RedirectView.as_view(pattern_name="notre_manifeste", permanent=True),
+    ),
     path("qui-sommes-nous/", views.qui_sommes_nous, name="qui_sommes_nous"),
+    path(
+        "qui-sommes-nous-008851/",
+        RedirectView.as_view(pattern_name="qui_sommes_nous", permanent=True),
+    ),
     path(
         "pourquoi-nous-ecrivons-au-feminin/",
         views.pourquoi_nous_ecrivons_au_feminin,
