@@ -9,8 +9,8 @@ class LegalRepresentativeMailer(BaseMailer):
         beneficiary = authorization.beneficiary
         cls.send_mail(
             subject=(
-                f"{beneficiary.first_name} {beneficiary.last_name} souhaite obtenir votre "
-                "autorisation pour rejoindre le programme TechPourToutes"
+                f"{beneficiary.user.first_name} {beneficiary.user.last_name} souhaite obtenir "
+                "votre autorisation pour rejoindre le programme TechPourToutes"
             ),
             recipient_list=[authorization.legal_representative_email],
             context={"beneficiary": beneficiary, "authorization_url": authorization.url},
@@ -24,7 +24,8 @@ class LegalRepresentativeMailer(BaseMailer):
             attachment = ("autorisation-techpourtoutes.pdf", proof_pdf.read(), "application/pdf")
         cls.send_mail(
             subject=(
-                f"Votre autorisation signée pour {beneficiary.first_name} {beneficiary.last_name}"
+                "Votre autorisation signée pour "
+                f"{beneficiary.user.first_name} {beneficiary.user.last_name}"
             ),
             recipient_list=[authorization.legal_representative_email],
             context={"beneficiary": beneficiary},

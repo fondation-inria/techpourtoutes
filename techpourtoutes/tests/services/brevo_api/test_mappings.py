@@ -4,12 +4,13 @@ import pytest
 from django.test import override_settings
 from phonenumber_field.phonenumber import PhoneNumber
 
-from techpourtoutes.models import Beneficiary, Pro, User
+from techpourtoutes.models import Pro, User
 from techpourtoutes.services.brevo_api.mappings import (
     _serialize,
     brevo_attributes_for,
     brevo_list_id_for,
 )
+from techpourtoutes.tests.accounts import build_beneficiary
 
 
 @pytest.mark.django_db
@@ -69,7 +70,7 @@ def test_brevo_list_id_for_bare_user_returns_none(db):
 
 @pytest.mark.django_db
 def test_brevo_attributes_for_beneficiary_includes_phone_numbers():
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username="lea@example.com",
         email="lea@example.com",
         first_name="Léa",
@@ -86,7 +87,7 @@ def test_brevo_attributes_for_beneficiary_includes_phone_numbers():
 
 @pytest.mark.django_db
 def test_brevo_attributes_omits_phone_numbers_when_phone_is_blank():
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username="lea@example.com",
         email="lea@example.com",
         first_name="Léa",

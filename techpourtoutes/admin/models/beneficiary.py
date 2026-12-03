@@ -5,14 +5,14 @@ from techpourtoutes.models import Beneficiary
 from ..filters import MentoringStatusFilter
 from .clicked_job_posting import BeneficiaryClickedJobPostingInline
 from .legal_representative_authorization import LegalRepresentativeAuthorizationInline
+from .profile import ProfileAdmin
 from .saved_event import BeneficiarySavedEventInline
 from .saved_job_posting import BeneficiarySavedJobPostingInline
-from .training_experience import TrainingExperienceInline
-from .user import PERSONAL_FIELDS, AccountCreationFieldsMixin
+from .user import PERSONAL_FIELDS
 
 
 @admin.register(Beneficiary)
-class BeneficiaryAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
+class BeneficiaryAdmin(ProfileAdmin):
     readonly_fields = (
         "last_login",
         "created_at",
@@ -43,17 +43,16 @@ class BeneficiaryAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
     )
 
     list_display = (
-        "first_name",
-        "last_name",
-        "email",
+        "user__first_name",
+        "user__last_name",
+        "user__email",
         "birth_date",
         "created_at",
     )
     list_display_links = list_display
-    search_fields = ("first_name", "last_name", "email")
+    search_fields = ("user__first_name", "user__last_name", "user__email")
     list_filter = (MentoringStatusFilter, ("created_at", admin.DateFieldListFilter))
     inlines = [
-        TrainingExperienceInline,
         BeneficiarySavedEventInline,
         BeneficiarySavedJobPostingInline,
         BeneficiaryClickedJobPostingInline,

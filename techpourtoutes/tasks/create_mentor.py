@@ -10,9 +10,9 @@ from ._retry import RETRY_KWARGS, raise_failure
 def create_mentor_task(self, pro_pk: str):
     """Catches up the Jobirl half of CreateMentor — the pro is already saved and notified."""
     pro = Pro.objects.get(pk=pro_pk)
-    result = RegisterUserOnJobirl(user=pro, is_pro=True)
+    result = RegisterUserOnJobirl(profile=pro, is_pro=True)
     if result.failure:
         raise_failure(result)
-    pro.jobirl_user_id = result.user_id
-    pro.jobirl_user_token = result.token
+    pro.user.jobirl_user_id = result.user_id
+    pro.user.jobirl_user_token = result.token
     pro.save()

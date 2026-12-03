@@ -20,7 +20,7 @@ def test_mentoring_funnel_requires_login(client):
 
 @pytest.mark.django_db
 def test_mentoring_funnel_redirects_non_beneficiary_with_error(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(ADD_MENTORING_URL, follow=True)
 
@@ -32,9 +32,9 @@ def test_mentoring_funnel_redirects_non_beneficiary_with_error(client, pro):
 
 @pytest.mark.django_db
 def test_mentoring_funnel_redirects_when_already_registered(client, beneficiary):
-    beneficiary.jobirl_user_id = 42
+    beneficiary.user.jobirl_user_id = 42
     beneficiary.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(ADD_MENTORING_URL, follow=True)
 
@@ -44,7 +44,7 @@ def test_mentoring_funnel_redirects_when_already_registered(client, beneficiary)
 
 @pytest.mark.django_db
 def test_mentoring_funnel_get_renders_form_for_adult(client, beneficiary, beneficiary_experience):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(ADD_MENTORING_URL)
 
@@ -58,7 +58,7 @@ def test_mentoring_funnel_get_renders_form_for_adult(client, beneficiary, benefi
 def test_mentoring_funnel_get_renders_form_for_minor(client, beneficiary, beneficiary_experience):
     beneficiary.birth_date = birth_date_for_age(16)
     beneficiary.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(ADD_MENTORING_URL)
 
@@ -71,7 +71,7 @@ def test_mentoring_funnel_get_renders_form_for_minor(client, beneficiary, benefi
 def test_mentoring_funnel_post_valid_adult_signs_up_and_redirects(
     client, beneficiary, beneficiary_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     instance = MagicMock(success=True, failure=False, errors=[])
 
     with patch(
@@ -84,7 +84,7 @@ def test_mentoring_funnel_post_valid_adult_signs_up_and_redirects(
 
     assert response["HX-Redirect"] == reverse("show_account")
     beneficiary.refresh_from_db()
-    assert beneficiary.phone == "+33612345678"
+    assert beneficiary.user.phone == "+33612345678"
 
 
 @pytest.mark.django_db
@@ -93,7 +93,7 @@ def test_mentoring_funnel_post_missing_legal_representative_fields_for_minor(
 ):
     beneficiary.birth_date = birth_date_for_age(16)
     beneficiary.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         ADD_MENTORING_URL, {"action": "mentoring_signup", "phone": "0612345678"}
@@ -107,7 +107,7 @@ def test_mentoring_funnel_post_missing_legal_representative_fields_for_minor(
 @pytest.fixture
 def out_of_scope_experience(beneficiary, formation):
     return TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         out_of_scope_school_name="Lycée du bout du monde",
         formation=formation,
         level=Level.TERMINALE,
@@ -120,7 +120,7 @@ def out_of_scope_experience(beneficiary, formation):
 def test_mentoring_funnel_asks_her_postal_code_when_her_school_is_not_in_the_catalogue(
     client, beneficiary, out_of_scope_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(ADD_MENTORING_URL)
 
@@ -131,9 +131,9 @@ def test_mentoring_funnel_asks_her_postal_code_when_her_school_is_not_in_the_cat
 def test_mentoring_funnel_does_not_ask_a_postal_code_she_already_gave(
     client, beneficiary, out_of_scope_experience
 ):
-    beneficiary.postal_code = "29200"
+    beneficiary.user.postal_code = "29200"
     beneficiary.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(ADD_MENTORING_URL)
 
@@ -144,7 +144,7 @@ def test_mentoring_funnel_does_not_ask_a_postal_code_she_already_gave(
 def test_mentoring_funnel_post_without_the_postal_code_it_asks_stays_put(
     client, beneficiary, out_of_scope_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     with patch(
         "techpourtoutes.services.beneficiary.sign_up_for_mentoring.CreateMentoree"
@@ -162,7 +162,7 @@ def test_mentoring_funnel_post_without_the_postal_code_it_asks_stays_put(
 def test_mentoring_funnel_post_saves_the_postal_code_it_asks(
     client, beneficiary, out_of_scope_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     instance = MagicMock(success=True, failure=False, errors=[])
 
     with patch(
@@ -176,14 +176,14 @@ def test_mentoring_funnel_post_saves_the_postal_code_it_asks(
 
     assert response["HX-Redirect"] == reverse("show_account")
     beneficiary.refresh_from_db()
-    assert beneficiary.postal_code == "29200"
+    assert beneficiary.user.postal_code == "29200"
 
 
 @pytest.mark.django_db
 def test_mentoring_funnel_post_service_failure_shows_error(
     client, beneficiary, beneficiary_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     refused = MagicMock(
         success=False,
         failure=True,
@@ -202,7 +202,7 @@ def test_mentoring_funnel_post_service_failure_shows_error(
     assert response.status_code == 200
     assert "EMAIL ALREADY EXISTS" in response.content.decode()
     beneficiary.refresh_from_db()
-    assert beneficiary.jobirl_user_id is None
+    assert beneficiary.user.jobirl_user_id is None
 
 
 def _parcours_post(school, formation):
@@ -221,7 +221,7 @@ def _parcours_post(school, formation):
 def test_mentoring_funnel_starts_on_the_study_status_when_the_account_has_no_parcours(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(ADD_MENTORING_URL)
 
@@ -233,7 +233,7 @@ def test_mentoring_funnel_starts_on_the_study_status_when_the_account_has_no_par
 def test_mentoring_funnel_starts_on_the_signup_when_the_account_has_a_parcours(
     client, beneficiary, beneficiary_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(ADD_MENTORING_URL)
 
@@ -243,7 +243,7 @@ def test_mentoring_funnel_starts_on_the_signup_when_the_account_has_a_parcours(
 
 @pytest.mark.django_db
 def test_mentoring_funnel_study_status_step_advances_to_the_parcours(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         ADD_MENTORING_URL, {"action": "study_status", "study_status": "high_school"}
@@ -255,7 +255,7 @@ def test_mentoring_funnel_study_status_step_advances_to_the_parcours(client, ben
 
 @pytest.mark.django_db
 def test_mentoring_funnel_study_status_step_without_an_answer_stays_put(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(ADD_MENTORING_URL, {"action": "study_status"})
 
@@ -267,7 +267,7 @@ def test_mentoring_funnel_study_status_step_without_an_answer_stays_put(client, 
 def test_mentoring_funnel_parcours_step_with_an_incomplete_answer_stays_put(
     client, beneficiary, school, formation
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     payload = _parcours_post(school, formation)
     del payload["school_id"]
     del payload["school_label"]
@@ -276,19 +276,19 @@ def test_mentoring_funnel_parcours_step_with_an_incomplete_answer_stays_put(
 
     assert response.context["step"] == "training_experience"
     assert response.context["form"].errors
-    assert not beneficiary.training_experiences.exists()
+    assert not beneficiary.user.training_experiences.exists()
 
 
 @pytest.mark.django_db
 def test_mentoring_funnel_parcours_step_saves_it_and_advances_to_the_signup(
     client, beneficiary, school, formation
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(ADD_MENTORING_URL, _parcours_post(school, formation))
 
     assert response.context["step"] == "mentoring_signup"
-    experience = beneficiary.training_experiences.get()
+    experience = beneficiary.user.training_experiences.get()
     assert experience.school == school
     assert experience.formation == formation
     assert experience.level == Level.TERMINALE
@@ -298,7 +298,7 @@ def test_mentoring_funnel_parcours_step_saves_it_and_advances_to_the_signup(
 def test_mentoring_funnel_parcours_step_saves_the_postal_code_of_a_missing_school(
     client, beneficiary, school, formation
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     payload = {
         **_parcours_post(school, formation),
         "school_id": "",
@@ -311,18 +311,18 @@ def test_mentoring_funnel_parcours_step_saves_the_postal_code_of_a_missing_schoo
 
     assert response.context["step"] == "mentoring_signup"
     beneficiary.refresh_from_db()
-    assert beneficiary.postal_code == "29200"
+    assert beneficiary.user.postal_code == "29200"
 
 
 @pytest.mark.django_db
 def test_mentoring_funnel_parcours_step_with_a_forged_study_status_returns_to_the_question(
     client, beneficiary, school, formation
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         ADD_MENTORING_URL, {**_parcours_post(school, formation), "study_status": "whatever"}
     )
 
     assert response.context["step"] == "study_status"
-    assert not beneficiary.training_experiences.exists()
+    assert not beneficiary.user.training_experiences.exists()

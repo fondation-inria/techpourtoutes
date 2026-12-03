@@ -2,12 +2,13 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.test import override_settings
 
-from techpourtoutes.models import Beneficiary, LegalRepresentativeAuthorization
+from techpourtoutes.models import LegalRepresentativeAuthorization
+from techpourtoutes.tests.accounts import build_beneficiary
 
 
 @pytest.mark.django_db
 def test_a_new_authorization_is_pending_behind_its_own_unguessable_token(authorization):
-    sister = Beneficiary(
+    sister = build_beneficiary(
         username="lou@example.com", email="lou@example.com", first_name="Lou", last_name="Petit"
     )
     sister.save()

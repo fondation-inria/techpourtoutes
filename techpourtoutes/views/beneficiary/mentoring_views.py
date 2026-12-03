@@ -34,7 +34,7 @@ def mentoring_funnel(request):
 # An account imported from Faveod has no parcours, and Jobirl cannot register a mentoree without
 # one: she answers the funnel's two questions before reaching the mentoring ones.
 def _start_mentoring(request, beneficiary):
-    if beneficiary.training_experiences.exists():
+    if beneficiary.user.training_experiences.exists():
         return _mentoring_signup_step(request, beneficiary)
     return _render_mentoring_step(request, "study_status", form=BeneficiaryStudyStatusForm())
 
@@ -107,7 +107,10 @@ def _mentoring_signup_step(request, beneficiary, form=None):
 
 
 def _asks_postal_code(beneficiary):
-    return not beneficiary.postal_code and beneficiary.training_experiences.first().school is None
+    return (
+        not beneficiary.user.postal_code
+        and beneficiary.user.training_experiences.first().school is None
+    )
 
 
 def _render_mentoring_step(request, step, **context):

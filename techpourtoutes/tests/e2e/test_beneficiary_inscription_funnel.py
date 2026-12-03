@@ -68,9 +68,7 @@ def test_graduate_registers_with_her_last_diploma(page, funnel_url):
     page.get_by_role("button", name="Rejoindre le club").click()
 
     expect(page.get_by_text("Saisis le code")).to_be_visible()
-    experience = TrainingExperience.objects.get(
-        user=Beneficiary.objects.get(email="oceane@example.com")
-    )
+    experience = TrainingExperience.objects.get(user__email="oceane@example.com")
     assert experience.school.uai == "0750001A"
     assert experience.level == Level.TERMINALE
     assert experience.formation == formation
@@ -147,9 +145,7 @@ def test_high_schooler_registers_with_her_school(page, funnel_url):
     page.get_by_role("button", name="Rejoindre le club").click()
 
     expect(page.get_by_text("Saisis le code")).to_be_visible()
-    experience = TrainingExperience.objects.get(
-        user=Beneficiary.objects.get(email="oceane@example.com")
-    )
+    experience = TrainingExperience.objects.get(user__email="oceane@example.com")
     assert experience.school.uai == "0750001A"
     assert experience.level == Level.TERMINALE
     assert experience.formation == formation
@@ -217,9 +213,7 @@ def test_a_missing_school_frees_the_field_and_opens_the_whole_catalogue(page, fu
     page.get_by_role("button", name="Rejoindre le club").click()
 
     expect(page.get_by_text("Saisis le code")).to_be_visible()
-    experience = TrainingExperience.objects.get(
-        user=Beneficiary.objects.get(email="oceane@example.com")
-    )
+    experience = TrainingExperience.objects.get(user__email="oceane@example.com")
     assert experience.school is None
     assert experience.out_of_scope_school_name == "Lycée du bout du monde"
     assert experience.user.postal_code == "29200"
@@ -263,7 +257,7 @@ def test_a_postal_code_typed_before_going_back_to_the_search_is_not_sent(page, f
     page.get_by_role("button", name="Rejoindre le club").click()
 
     expect(page.get_by_text("Saisis le code")).to_be_visible()
-    assert Beneficiary.objects.get(email="oceane@example.com").postal_code == ""
+    assert Beneficiary.objects.get(user__email="oceane@example.com").user.postal_code == ""
 
 
 def test_both_records_missing_registers_on_free_text_alone(page, funnel_url):
@@ -283,9 +277,7 @@ def test_both_records_missing_registers_on_free_text_alone(page, funnel_url):
     page.get_by_role("button", name="Rejoindre le club").click()
 
     expect(page.get_by_text("Saisis le code")).to_be_visible()
-    experience = TrainingExperience.objects.get(
-        user=Beneficiary.objects.get(email="oceane@example.com")
-    )
+    experience = TrainingExperience.objects.get(user__email="oceane@example.com")
     assert experience.school is None
     assert experience.out_of_scope_school_name == "Lycée du bout du monde"
     assert experience.user.postal_code == "29200"

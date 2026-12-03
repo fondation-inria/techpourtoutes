@@ -7,7 +7,7 @@
     <div class="flex flex-col gap-6">
         <c-components.title title="Autorisation pour rejoindre le programme TechPourToutes" variant="h1" />
         <div x-data="{ open: false }" class="flex flex-col gap-4 text-sm leading-[1.4]">
-            <p><strong>{{ beneficiary.first_name }} {{ beneficiary.last_name }}</strong> souhaite rejoindre le programme TechPourToutes et a besoin de votre autorisation en tant que personne responsable légale pour bénéficier de tous les services de TechPourToutes, en particulier la possibilité d'être mentorée ou d'être mise en relation avec des membres de la coalition TechPourToutes pour demander des conseils à des étudiantes ou des spécialistes de la tech.</p>
+            <p><strong>{{ beneficiary.user.first_name }} {{ beneficiary.user.last_name }}</strong> souhaite rejoindre le programme TechPourToutes et a besoin de votre autorisation en tant que personne responsable légale pour bénéficier de tous les services de TechPourToutes, en particulier la possibilité d'être mentorée ou d'être mise en relation avec des membres de la coalition TechPourToutes pour demander des conseils à des étudiantes ou des spécialistes de la tech.</p>
             <button type="button" @click="open = !open" :aria-expanded="open"
                     class="flex items-center gap-2 w-fit underline underline-offset-4 cursor-pointer">
                 En savoir plus sur TechPourToutes

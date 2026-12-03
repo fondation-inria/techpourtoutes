@@ -20,7 +20,7 @@ legal_representative_authorization_signed = Signal()
 def _on_user_saved(sender, instance, **kwargs):
     if not settings.BREVO_SYNC_ENABLED:
         return
-    if instance.brevo_sync_enabled:
+    if instance.user.brevo_sync_enabled:
         _schedule_contact_upsert(instance, sender)
     elif _contact_was_previously_synced(instance):
         _schedule_contact_deletion(instance)
@@ -28,9 +28,9 @@ def _on_user_saved(sender, instance, **kwargs):
 
 
 def _contact_was_previously_synced(instance):
-    # True only when this row was loaded from the DB already opted in (set by User.from_db),
+    # True only when her account was loaded from the DB already opted in (set by User.from_db),
     # i.e. this save is a genuine opt-out rather than a never-synced contact.
-    return getattr(instance, "_loaded_brevo_sync_enabled", False)
+    return getattr(instance.user, "_loaded_brevo_sync_enabled", False)
 
 
 def _schedule_contact_upsert(instance, sender):
@@ -51,11 +51,11 @@ def _schedule_contact_deletion(instance):
 def _remember_sync_state(instance):
     # Keep the in-memory "previous" value in sync so a second save in the same request
     # is not treated as another opt-out (avoids a duplicate delete).
-    instance._loaded_brevo_sync_enabled = instance.brevo_sync_enabled
+    instance.user._loaded_brevo_sync_enabled = instance.user.brevo_sync_enabled
 
 
 def _on_user_deleted(sender, instance, **kwargs):
-    if not settings.BREVO_SYNC_ENABLED or not instance.brevo_sync_enabled:
+    if not settings.BREVO_SYNC_ENABLED or not instance.user.brevo_sync_enabled:
         return
     list_id = brevo_list_id_for(instance)
     if list_id is None:
@@ -102,7 +102,7 @@ def connect_staff_flag_sync(model_cls):
 def connect_brevo_sync(model_cls):
     """Connect post_save (upsert) and pre_delete (delete) Brevo sync handlers for the given model.
 
-    Call this once from each user-subclass model file (e.g. at the bottom of pro.py).
+    Called from `apps.py` for each profile: `Pro` and `Beneficiary`.
     """
     post_save.connect(_on_user_saved, sender=model_cls, weak=False)
     pre_delete.connect(_on_user_deleted, sender=model_cls, weak=False)

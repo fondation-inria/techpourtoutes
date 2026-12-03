@@ -10,7 +10,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from techpourtoutes.models import (
-    Beneficiary,
     Event,
     LegalRepresentativeAuthorization,
     Pro,
@@ -29,7 +28,7 @@ def test_show_account_requires_login(client):
 
 @pytest.mark.django_db
 def test_show_account_renders_when_authenticated(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_account"))
 
@@ -40,7 +39,7 @@ def test_show_account_renders_when_authenticated(client, pro):
 def test_show_account_shows_forum_link_when_engaged_as_training_ambassador(client, pro):
     pro.engagements = [Pro.Engagement.TRAINING_AMBASSADOR]
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_account"))
 
@@ -53,7 +52,7 @@ def test_show_account_shows_only_profile_events_and_training_ambassador_to_a_tra
 ):
     pro.engagements = [Pro.Engagement.TRAINING_AMBASSADOR]
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -65,7 +64,7 @@ def test_show_account_shows_only_profile_events_and_training_ambassador_to_a_tra
 
 @pytest.mark.django_db
 def test_show_account_offers_the_training_ambassador_to_a_pro_with_no_engagement(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_account"))
 
@@ -78,7 +77,7 @@ def test_show_account_hides_the_training_ambassador_from_a_pro_with_another_enga
 ):
     pro.engagements = [Pro.Engagement.MENTOR]
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -88,7 +87,7 @@ def test_show_account_hides_the_training_ambassador_from_a_pro_with_another_enga
 
 @pytest.mark.django_db
 def test_show_account_offers_proposing_an_event_when_the_pro_has_none(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_account"))
 
@@ -101,7 +100,7 @@ def test_show_account_offers_managing_the_events_once_the_pro_has_an_approved_on
 ):
     event.status = Event.Status.APPROVED
     event.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -128,7 +127,7 @@ def test_show_account_counts_every_approved_upcoming_event_of_the_pro(client, pr
         price=0,
         status=Event.Status.APPROVED,
     )
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -139,7 +138,7 @@ def test_show_account_counts_every_approved_upcoming_event_of_the_pro(client, pr
 def test_show_account_offers_proposing_an_event_when_the_pro_event_awaits_moderation(
     client, pro, event
 ):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -153,7 +152,7 @@ def test_show_account_offers_proposing_an_event_when_the_pro_event_is_past(clien
     event.start_date = timezone.localdate() - timedelta(days=10)
     event.end_date = timezone.localdate() - timedelta(days=9)
     event.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -166,7 +165,7 @@ def test_show_account_counts_the_upcoming_events_the_beneficiary_saved(client, b
     event.status = Event.Status.APPROVED
     event.save()
     SavedEvent.objects.create(event=event, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -179,7 +178,7 @@ def test_show_account_invites_the_beneficiary_to_browse_when_she_saved_none(
 ):
     event.status = Event.Status.APPROVED
     event.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -194,7 +193,7 @@ def test_show_account_ignores_the_past_events_the_beneficiary_saved(client, bene
     event.end_date = timezone.localdate() - timedelta(days=9)
     event.save()
     SavedEvent.objects.create(event=event, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -205,7 +204,7 @@ def test_show_account_ignores_the_past_events_the_beneficiary_saved(client, bene
 def test_show_account_offers_a_training_ambassador_exchange_to_the_beneficiary(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -217,7 +216,7 @@ def test_show_account_offers_a_training_ambassador_exchange_to_the_beneficiary(
 def test_show_account_acknowledges_the_training_ambassador_request_once_sent(client, beneficiary):
     beneficiary.has_requested_training_ambassador = True
     beneficiary.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -227,7 +226,7 @@ def test_show_account_acknowledges_the_training_ambassador_request_once_sent(cli
 
 @pytest.mark.django_db
 def test_show_account_shows_the_job_postings_card(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_account")).content.decode()
 
@@ -235,7 +234,7 @@ def test_show_account_shows_the_job_postings_card(client, beneficiary):
 
 
 def _welcome_modal(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     session = client.session
     session["show_welcome_modal"] = True
     session.save()
@@ -292,7 +291,7 @@ def test_show_user_info_requires_login(client):
 
 @pytest.mark.django_db
 def test_show_user_info_returns_info_card(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_user_info"))
 
@@ -310,7 +309,7 @@ def test_edit_user_requires_login(client):
 
 @pytest.mark.django_db
 def test_edit_user_get_renders_form(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("edit_user"))
 
@@ -320,7 +319,7 @@ def test_edit_user_get_renders_form(client, pro):
 
 @pytest.mark.django_db
 def test_update_user_valid_saves_and_returns_info_card(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         reverse("update_user"),
@@ -337,15 +336,15 @@ def test_update_user_valid_saves_and_returns_info_card(client, pro):
 
     assert response.status_code == 200
     pro.refresh_from_db()
-    assert pro.first_name == "Béatrice"
+    assert pro.user.first_name == "Béatrice"
     assert pro.job_title == "Ingénieure"
-    assert pro.postal_code == "69001"
+    assert pro.user.postal_code == "69001"
     assert pro.structure_type == "public_institution"
 
 
 @pytest.mark.django_db
 def test_update_user_invalid_returns_form_with_errors(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         reverse("update_user"),
@@ -358,7 +357,7 @@ def test_update_user_invalid_returns_form_with_errors(client, pro):
 
 @pytest.mark.django_db
 def test_show_user_info_displays_beneficiary_birth_date(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("show_user_info"))
 
@@ -368,7 +367,7 @@ def test_show_user_info_displays_beneficiary_birth_date(client, beneficiary):
 
 @pytest.mark.django_db
 def test_edit_user_get_renders_form_for_beneficiary(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("edit_user"))
 
@@ -380,7 +379,7 @@ def test_edit_user_get_renders_form_for_beneficiary(client, beneficiary):
 
 @pytest.mark.django_db
 def test_update_user_valid_saves_beneficiary_and_returns_info_card(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("update_user"),
@@ -389,14 +388,14 @@ def test_update_user_valid_saves_beneficiary_and_returns_info_card(client, benef
 
     assert response.status_code == 200
     beneficiary.refresh_from_db()
-    assert beneficiary.first_name == "Léa"
+    assert beneficiary.user.first_name == "Léa"
 
 
 @pytest.mark.django_db
 def test_show_beneficiary_legal_rep_redirects_when_not_registered_for_mentoring(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("show_beneficiary_legal_rep"), follow=True)
 
@@ -410,7 +409,7 @@ def test_show_beneficiary_legal_rep_redirects_when_not_registered_for_mentoring(
 def test_edit_beneficiary_legal_rep_redirects_when_not_registered_for_mentoring(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("edit_beneficiary_legal_rep"), follow=True)
 
@@ -424,7 +423,7 @@ def test_edit_beneficiary_legal_rep_redirects_when_not_registered_for_mentoring(
 def test_update_beneficiary_legal_rep_redirects_when_not_registered_for_mentoring(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("update_beneficiary_legal_rep"),
@@ -445,7 +444,7 @@ def test_edit_beneficiary_legal_rep_is_blocked_once_signed(client, beneficiary, 
     """A signed authorization is a proof: the form has nothing left to correct."""
     authorization.status = LegalRepresentativeAuthorization.Status.SIGNED
     authorization.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("edit_beneficiary_legal_rep"))
 
@@ -458,7 +457,7 @@ def test_edit_beneficiary_legal_rep_is_blocked_once_signed(client, beneficiary, 
 def test_edit_beneficiary_legal_rep_prefills_the_pending_request(
     client, beneficiary, authorization
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("edit_beneficiary_legal_rep"))
 
@@ -471,7 +470,7 @@ def test_edit_beneficiary_legal_rep_prefills_the_pending_request(
 def test_update_beneficiary_legal_rep_replaces_the_pending_request(
     client, beneficiary, authorization
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("update_beneficiary_legal_rep"),
@@ -494,7 +493,7 @@ def test_update_beneficiary_legal_rep_replaces_the_pending_request(
 def test_update_beneficiary_legal_rep_skips_notification_when_unchanged(
     client, beneficiary, authorization
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("update_beneficiary_legal_rep"),
@@ -513,7 +512,7 @@ def test_update_beneficiary_legal_rep_skips_notification_when_unchanged(
 def test_update_beneficiary_legal_rep_is_blocked_once_signed(client, beneficiary, authorization):
     authorization.status = LegalRepresentativeAuthorization.Status.SIGNED
     authorization.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("update_beneficiary_legal_rep"),
@@ -530,7 +529,7 @@ def test_update_beneficiary_legal_rep_is_blocked_once_signed(client, beneficiary
 
 @pytest.mark.django_db
 def test_destroy_user_get_not_allowed(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("destroy_user"))
 
@@ -547,7 +546,7 @@ def test_destroy_user_requires_login(client):
 
 @pytest.mark.django_db
 def test_destroy_user_with_invalid_form_rerenders_modal(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("destroy_user"), data={})
 
@@ -556,7 +555,7 @@ def test_destroy_user_with_invalid_form_rerenders_modal(client, pro):
     assert response.context["form"].errors
 
     pro.refresh_from_db()
-    assert pro.is_active
+    assert pro.user.is_active
 
 
 @patch("techpourtoutes.views.account_views.SoftDeleteUser")
@@ -566,7 +565,7 @@ def test_destroy_user_post_valid_logs_out_redirects_and_shows_success_message(
     client,
     pro,
 ):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     mock_service.return_value.failure = False
 
@@ -575,7 +574,7 @@ def test_destroy_user_post_valid_logs_out_redirects_and_shows_success_message(
         data={"confirm_delete": True},
     )
 
-    mock_service.assert_called_once_with(user=pro)
+    mock_service.assert_called_once_with(user=pro.user)
 
     assert response.status_code == 200
     assert response["HX-Redirect"] == "/"
@@ -588,12 +587,12 @@ def test_destroy_user_post_valid_logs_out_redirects_and_shows_success_message(
 
 @patch("techpourtoutes.views.account_views.SoftDeleteUser")
 @pytest.mark.django_db
-def test_destroy_user_post_valid_calls_service_with_beneficiary_instance(
+def test_destroy_user_post_valid_calls_service_with_the_beneficiary_account(
     mock_service,
     client,
     beneficiary,
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     mock_service.return_value.failure = False
 
@@ -602,9 +601,7 @@ def test_destroy_user_post_valid_calls_service_with_beneficiary_instance(
         data={"confirm_delete": True},
     )
 
-    called_user = mock_service.call_args.kwargs["user"]
-    assert isinstance(called_user, Beneficiary)
-    assert called_user.pk == beneficiary.pk
+    mock_service.assert_called_once_with(user=beneficiary.user)
 
 
 def _token_from_redirect(response):
@@ -617,7 +614,7 @@ def _token_from_hx_redirect(response):
 
 @pytest.mark.django_db
 def test_edit_user_email_get_renders_inline_form(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("edit_user_email"))
 
@@ -628,7 +625,7 @@ def test_edit_user_email_get_renders_inline_form(client, pro):
 
 @pytest.mark.django_db
 def test_show_user_email_get_renders_display_section(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_user_email"))
 
@@ -639,21 +636,21 @@ def test_show_user_email_get_renders_display_section(client, pro):
 @patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
 @pytest.mark.django_db
 def test_create_user_email_change_valid_mails_current_and_hx_redirects(_code, client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("create_user_email_change"), data={"email": "new@example.com"})
 
     assert response.status_code == 200
     assert reverse("show_user_email_verification") in response["HX-Redirect"]
     assert len(mail.outbox) == 1
-    assert mail.outbox[0].to == [pro.email]
+    assert mail.outbox[0].to == [pro.user.email]
 
 
 @pytest.mark.django_db
 def test_create_user_email_change_invalid_rerenders_with_errors(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
-    response = client.post(reverse("create_user_email_change"), data={"email": pro.email})
+    response = client.post(reverse("create_user_email_change"), data={"email": pro.user.email})
 
     assert response.status_code == 200
     assert response.context["form"].errors
@@ -662,8 +659,8 @@ def test_create_user_email_change_invalid_rerenders_with_errors(client, pro):
 
 @pytest.mark.django_db
 def test_show_user_email_verification_shows_masked_recipient(client, pro):
-    client.force_login(pro)
-    token = pro.issue_email_change_token("new@example.com", "current")
+    client.force_login(pro.user)
+    token = pro.user.issue_email_change_token("new@example.com", "current")
 
     response = client.get(reverse("show_user_email_verification"), data={"token": token})
 
@@ -673,7 +670,7 @@ def test_show_user_email_verification_shows_masked_recipient(client, pro):
 
 @pytest.mark.django_db
 def test_show_user_email_verification_bad_token_redirects_to_account(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_user_email_verification"), data={"token": "garbage"})
 
@@ -684,21 +681,21 @@ def test_show_user_email_verification_bad_token_redirects_to_account(client, pro
 @patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
 @pytest.mark.django_db
 def test_update_user_email_wrong_code_rerenders(_code, client, pro):
-    client.force_login(pro)
-    pro.set_email_change_code()
-    token = pro.issue_email_change_token("new@example.com", "current")
+    client.force_login(pro.user)
+    pro.user.set_email_change_code()
+    token = pro.user.issue_email_change_token("new@example.com", "current")
 
     response = client.post(reverse("update_user_email"), data={"token": token, "code": "000000"})
 
     assert response.status_code == 200
     pro.refresh_from_db()
-    assert pro.email_change_attempts == 1
+    assert pro.user.email_change_attempts == 1
 
 
 @patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
 @pytest.mark.django_db
 def test_update_user_email_full_flow_updates_email(_code, client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     start = client.post(reverse("create_user_email_change"), data={"email": "new@example.com"})
     current_token = _token_from_hx_redirect(start)
@@ -717,8 +714,8 @@ def test_update_user_email_full_flow_updates_email(_code, client, pro):
     assert verify_new.status_code == 302
     assert verify_new.url == reverse("show_account")
     pro.refresh_from_db()
-    assert pro.email == "new@example.com"
-    assert pro.username == "new@example.com"
+    assert pro.user.email == "new@example.com"
+    assert pro.user.username == "new@example.com"
     stored = [str(m) for m in get_messages(verify_new.wsgi_request)]
     assert any("adresse mail a bien été modifiée" in m for m in stored)
 
@@ -726,22 +723,22 @@ def test_update_user_email_full_flow_updates_email(_code, client, pro):
 @patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
 @pytest.mark.django_db
 def test_create_user_email_code_remails(_code, client, pro):
-    client.force_login(pro)
-    pro.set_email_change_code()
-    token = pro.issue_email_change_token("new@example.com", "current")
+    client.force_login(pro.user)
+    pro.user.set_email_change_code()
+    token = pro.user.issue_email_change_token("new@example.com", "current")
 
     response = client.post(reverse("create_user_email_code"), data={"token": token})
 
     assert response.status_code == 302
     assert len(mail.outbox) == 1
-    assert mail.outbox[0].to == [pro.email]
+    assert mail.outbox[0].to == [pro.user.email]
     stored = [str(m) for m in get_messages(response.wsgi_request)]
     assert "Un nouveau code a été envoyé par mail." in stored
 
 
 @pytest.mark.django_db
 def test_show_account_shows_communication_checkbox_checked_when_synced(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
     content = client.get(reverse("show_user")).content.decode()
     assert "Je veux recevoir ponctuellement des nouvelles de TechPourToutes" in content
     assert "account-communication-card" in content
@@ -750,31 +747,31 @@ def test_show_account_shows_communication_checkbox_checked_when_synced(client, p
 
 @pytest.mark.django_db
 def test_update_user_communication_opt_in_enables_brevo_sync(client, pro):
-    pro.brevo_sync_enabled = False
+    pro.user.brevo_sync_enabled = False
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("update_user_communication"), data={"newsletter_consent": "on"})
 
     assert response.status_code == 200
     pro.refresh_from_db()
-    assert pro.brevo_sync_enabled is True
+    assert pro.user.brevo_sync_enabled is True
 
 
 @pytest.mark.django_db
 def test_update_user_communication_opt_out_disables_brevo_sync(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("update_user_communication"), data={})
 
     assert response.status_code == 200
     pro.refresh_from_db()
-    assert pro.brevo_sync_enabled is False
+    assert pro.user.brevo_sync_enabled is False
 
 
 @pytest.mark.django_db(transaction=True)
 def test_update_user_communication_opt_out_dispatches_delete(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
         client.post(reverse("update_user_communication"), data={})
@@ -784,10 +781,58 @@ def test_update_user_communication_opt_out_dispatches_delete(client, pro):
 
 @pytest.mark.django_db
 def test_update_user_communication_works_for_beneficiary(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("update_user_communication"), data={"newsletter_consent": "on"})
 
     assert response.status_code == 200
     beneficiary.refresh_from_db()
-    assert beneficiary.brevo_sync_enabled is True
+    assert beneficiary.user.brevo_sync_enabled is True
+
+
+@pytest.mark.django_db(transaction=True)
+def test_update_user_schedules_the_brevo_upsert_of_the_pro(client, pro):
+    client.force_login(pro.user)
+
+    with patch("techpourtoutes.signals.upsert_brevo_contact_task") as upsert_task:
+        client.post(
+            reverse("update_user"),
+            data={
+                "first_name": "Béatrice",
+                "last_name": "Dupont",
+                "structure_type": "public_institution",
+                "structure_name": "CNRS",
+            },
+        )
+
+    upsert_task.delay.assert_called_once_with(
+        instance_pk=str(pro.pk), model_label="techpourtoutes.Pro"
+    )
+
+
+@patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
+@pytest.mark.django_db(transaction=True)
+def test_update_user_email_schedules_the_brevo_upsert_of_the_pro(_code, client, pro):
+    client.force_login(pro.user)
+    pro.user.set_email_change_code()
+    token = pro.user.issue_email_change_token("new@example.com", "new")
+
+    with patch("techpourtoutes.signals.upsert_brevo_contact_task") as upsert_task:
+        client.post(reverse("update_user_email"), data={"token": token, "code": "123456"})
+
+    upsert_task.delay.assert_called_with(instance_pk=str(pro.pk), model_label="techpourtoutes.Pro")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_destroy_user_schedules_the_brevo_deletion_of_the_beneficiary(
+    client, beneficiary, settings
+):
+    settings.BREVO_BENEFICIARY_LIST_ID = 7
+    beneficiary.user.brevo_sync_enabled = True
+    beneficiary.save()
+    client.force_login(beneficiary.user)
+
+    with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
+        client.post(reverse("destroy_user"), data={"confirm_delete": True})
+
+    delete_task.delay.assert_called_once_with(ext_id=str(beneficiary.pk), list_id=7)

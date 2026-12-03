@@ -10,6 +10,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
 from techpourtoutes.models import Event, Pro, SavedEvent
+from techpourtoutes.tests.accounts import build_pro
 
 from ..models.test_event import build_event
 
@@ -70,7 +71,7 @@ def pro(pro):
 def test_new_event_first_asks_a_pro_without_a_structure_type_to_complete_her_profile(client, pro):
     pro.structure_type = ""
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(NEW_EVENT_URL)
 
@@ -88,7 +89,7 @@ def test_edit_event_first_asks_a_pro_without_a_structure_type_to_complete_her_pr
     changes follows it all the same."""
     pro.structure_type = ""
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
     edit_url = f"{reverse('edit_event', args=[event.pk])}?{urlencode({'back': '/x/'})}"
 
     response = client.get(edit_url)
@@ -103,7 +104,7 @@ def test_edit_event_first_asks_a_pro_without_a_structure_type_to_complete_her_pr
 def test_edit_pro_additional_information_only_asks_what_her_profile_lacks(client, pro):
     pro.structure_type = ""
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(EDIT_ADDITIONAL_INFORMATION_URL).content.decode()
 
@@ -116,7 +117,7 @@ def test_edit_pro_additional_information_only_asks_what_her_profile_lacks(client
 def test_edit_pro_additional_information_posts_on_to_where_she_was_going(client, pro, event):
     pro.structure_type = ""
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
     query = urlencode({"next": reverse("edit_event", args=[event.pk])})
 
     content = client.get(f"{EDIT_ADDITIONAL_INFORMATION_URL}?{query}").content.decode()
@@ -126,7 +127,7 @@ def test_edit_pro_additional_information_posts_on_to_where_she_was_going(client,
 
 @pytest.mark.django_db
 def test_edit_pro_additional_information_is_reserved_to_pros(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(EDIT_ADDITIONAL_INFORMATION_URL, follow=True)
 
@@ -137,7 +138,7 @@ def test_edit_pro_additional_information_is_reserved_to_pros(client, beneficiary
 def test_update_pro_additional_information_saves_her_profile_and_opens_the_funnel(client, pro):
     pro.structure_type = ""
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(UPDATE_ADDITIONAL_INFORMATION_URL, {"structure_type": "association"})
 
@@ -150,7 +151,7 @@ def test_update_pro_additional_information_saves_her_profile_and_opens_the_funne
 def test_update_pro_additional_information_goes_on_to_the_event_being_edited(client, pro, event):
     pro.structure_type = ""
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
     edit_url = reverse("edit_event", args=[event.pk])
 
     response = client.post(
@@ -165,7 +166,7 @@ def test_update_pro_additional_information_goes_on_to_the_event_being_edited(cli
 def test_update_pro_additional_information_ignores_a_next_off_the_site(client, pro):
     pro.structure_type = ""
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         f"{UPDATE_ADDITIONAL_INFORMATION_URL}?{urlencode({'next': 'https://evil.example/'})}",
@@ -179,7 +180,7 @@ def test_update_pro_additional_information_ignores_a_next_off_the_site(client, p
 def test_update_pro_additional_information_keeps_an_invalid_answer_on_screen(client, pro):
     pro.structure_type = ""
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(UPDATE_ADDITIONAL_INFORMATION_URL, {"structure_type": ""})
 
@@ -191,14 +192,14 @@ def test_update_pro_additional_information_keeps_an_invalid_answer_on_screen(cli
 
 @pytest.mark.django_db
 def test_update_pro_additional_information_rejects_a_get(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert client.get(UPDATE_ADDITIONAL_INFORMATION_URL).status_code == 405
 
 
 @pytest.mark.django_db
 def test_the_funnel_is_reserved_to_pros(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(NEW_EVENT_URL, follow=True)
 
@@ -216,7 +217,7 @@ def test_an_anonymous_visitor_is_sent_to_the_login_page(client):
 
 @pytest.mark.django_db
 def test_the_first_screen_asks_for_the_subcategory(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(NEW_EVENT_URL).content.decode()
 
@@ -226,7 +227,7 @@ def test_the_first_screen_asks_for_the_subcategory(client, pro):
 
 @pytest.mark.django_db
 def test_a_valid_category_leads_to_the_details_screen(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(CREATE_URL, {"action": "subcategory", **SUBCATEGORY}).content.decode()
 
@@ -236,7 +237,7 @@ def test_a_valid_category_leads_to_the_details_screen(client, pro):
 
 @pytest.mark.django_db
 def test_the_details_screen_prefills_the_organizer_with_her_structure_name(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(CREATE_URL, {"action": "subcategory", **SUBCATEGORY}).content.decode()
 
@@ -247,7 +248,7 @@ def test_the_details_screen_prefills_the_organizer_with_her_structure_name(clien
 def test_the_details_screen_leaves_the_organizer_blank_for_an_event_moderator(
     client, moderator_pro
 ):
-    client.force_login(moderator_pro)
+    client.force_login(moderator_pro.user)
 
     content = client.post(CREATE_URL, {"action": "subcategory", **SUBCATEGORY}).content.decode()
 
@@ -257,7 +258,7 @@ def test_the_details_screen_leaves_the_organizer_blank_for_an_event_moderator(
 @pytest.mark.django_db
 def test_the_details_screen_keeps_the_organizer_she_cleared(client, pro):
     """Once she has seen the screen, her answer travels with the others, even an empty one."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         CREATE_URL, {"action": "back", "to": "location", **SUBCATEGORY, **DETAILS, "organizer": ""}
@@ -268,7 +269,7 @@ def test_the_details_screen_keeps_the_organizer_she_cleared(client, pro):
 
 @pytest.mark.django_db
 def test_a_missing_category_stays_on_the_first_screen(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(CREATE_URL, {"action": "subcategory"}).content.decode()
 
@@ -277,7 +278,7 @@ def test_a_missing_category_stays_on_the_first_screen(client, pro):
 
 @pytest.mark.django_db
 def test_a_valid_details_screen_leads_to_the_location_screen(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         CREATE_URL, {"action": "details", **SUBCATEGORY, **DETAILS}
@@ -291,7 +292,7 @@ def test_a_valid_details_screen_leads_to_the_location_screen(client, pro):
 def test_the_price_question_is_asked_by_the_shared_segmented_component(client, pro):
     """Gratuit/Payant is a field of its own, so it renders as radios like the two questions
     above it rather than as buttons wired to the price input."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         CREATE_URL, {"action": "details", **SUBCATEGORY, **DETAILS}
@@ -304,7 +305,7 @@ def test_the_price_question_is_asked_by_the_shared_segmented_component(client, p
 
 @pytest.mark.django_db
 def test_the_details_screen_carries_the_category_forward(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(CREATE_URL, {"action": "subcategory", **SUBCATEGORY}).content.decode()
 
@@ -313,7 +314,7 @@ def test_the_details_screen_carries_the_category_forward(client, pro):
 
 @pytest.mark.django_db
 def test_going_back_re_renders_the_previous_screen_prefilled(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         CREATE_URL, {"action": "back", "to": "location", **SUBCATEGORY, **DETAILS}
@@ -328,7 +329,7 @@ def test_going_back_re_renders_the_previous_screen_prefilled(client, pro):
 @pytest.mark.django_db
 def test_an_unknown_action_falls_back_to_the_first_screen(client, pro):
     """A forged `action` must not skip a step: it is treated as the first one."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(CREATE_URL, {"action": "n-importe-quoi", **answers()}).content.decode()
 
@@ -337,7 +338,7 @@ def test_an_unknown_action_falls_back_to_the_first_screen(client, pro):
 
 @pytest.mark.django_db
 def test_going_back_from_an_unknown_step_lands_on_the_first_screen(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         CREATE_URL, {"action": "back", "to": "n-importe-quoi", **SUBCATEGORY}
@@ -349,7 +350,7 @@ def test_going_back_from_an_unknown_step_lands_on_the_first_screen(client, pro):
 @pytest.mark.django_db
 @new_event_recipients
 def test_publishing_creates_a_pending_event_and_sends_both_mails(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(CREATE_URL, {"action": "location", **answers()}).content.decode()
 
@@ -359,7 +360,7 @@ def test_publishing_creates_a_pending_event_and_sends_both_mails(client, pro):
     assert event.title == "Salon des métiers du numérique"
     assert "en cours de validation" in content
     assert {tuple(msg.to) for msg in mail.outbox} == {
-        (pro.email,),
+        (pro.user.email,),
         ("agir@techpourtoutes.io",),
     }
 
@@ -371,7 +372,7 @@ def test_publishing_stores_the_uploaded_image_and_its_alternative_text(
 ):
     settings.MEDIA_ROOT = tmp_path
     key = storages["public"].save("events/0123456789abcdef0123456789abcdef.png", ContentFile(b"p"))
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     client.post(
         CREATE_URL,
@@ -398,7 +399,7 @@ def test_publishing_stores_the_uploaded_image_and_its_alternative_text(
 def test_the_image_preview_takes_the_color_of_the_category_chosen_earlier(
     client, pro, subcategory, color
 ):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(CREATE_URL, {"action": "subcategory", **subcategory}).content.decode()
 
@@ -410,7 +411,7 @@ def test_the_image_preview_takes_the_color_of_the_category_chosen_earlier(
 def test_create_event_links_to_the_published_event_with_a_way_back_to_the_pro_events(
     client, moderator_pro
 ):
-    client.force_login(moderator_pro)
+    client.force_login(moderator_pro.user)
 
     content = client.post(CREATE_URL, {"action": "location", **answers()}).content.decode()
 
@@ -422,7 +423,7 @@ def test_create_event_links_to_the_published_event_with_a_way_back_to_the_pro_ev
 @pytest.mark.django_db
 @new_event_recipients
 def test_a_moderator_is_told_her_event_is_already_online(client, moderator_pro):
-    client.force_login(moderator_pro)
+    client.force_login(moderator_pro.user)
 
     content = client.post(CREATE_URL, {"action": "location", **answers()}).content.decode()
 
@@ -435,7 +436,7 @@ def test_a_moderator_is_told_her_event_is_already_online(client, moderator_pro):
 @new_event_recipients
 def test_publishing_re_validates_every_earlier_step(client, pro):
     """A forged payload must not slip past: the last screen replays all three validators."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         CREATE_URL, {"action": "location", **answers(end_date="2026-09-01")}
@@ -449,7 +450,7 @@ def test_publishing_re_validates_every_earlier_step(client, pro):
 @pytest.mark.django_db
 @new_event_recipients
 def test_publishing_an_online_event_stores_no_address(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     client.post(
         CREATE_URL,
@@ -478,7 +479,7 @@ def approved_event(pro, **overrides):
 
 @pytest.mark.django_db
 def test_index_pro_events_is_reserved_to_pros(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(MY_EVENTS_URL, follow=True)
 
@@ -491,7 +492,7 @@ def test_index_pro_events_lists_the_upcoming_events_from_the_nearest_to_the_furt
     for title, days in [("Dans deux mois", 60), ("Dans cinq jours", 5)]:
         day = today + timedelta(days=days)
         approved_event(pro, title=title, start_date=day, end_date=day).save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(MY_EVENTS_URL).content.decode()
 
@@ -502,7 +503,7 @@ def test_index_pro_events_lists_the_upcoming_events_from_the_nearest_to_the_furt
 def test_index_pro_events_cards_link_to_the_event_page(client, pro):
     salon = approved_event(pro, title="Salon des métiers du numérique")
     salon.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(MY_EVENTS_URL).content.decode()
 
@@ -511,10 +512,10 @@ def test_index_pro_events_cards_link_to_the_event_page(client, pro):
 
 @pytest.mark.django_db
 def test_index_pro_events_ignores_the_events_of_another_pro(client, pro, valid_pro_model_data):
-    other = Pro(**{**valid_pro_model_data, "username": "bea@example.com"})
+    other = build_pro(**{**valid_pro_model_data, "username": "bea@example.com"})
     other.save()
     approved_event(other, title="Forum d'une autre").save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert "une autre" not in client.get(MY_EVENTS_URL).content.decode()
 
@@ -523,7 +524,7 @@ def test_index_pro_events_ignores_the_events_of_another_pro(client, pro, valid_p
 def test_index_pro_events_lists_the_events_awaiting_validation(client, pro, event):
     """The `event` fixture is PENDING: its card sits under its own heading, and opens like
     any other — only its author can follow the link."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(MY_EVENTS_URL).content.decode()
 
@@ -535,7 +536,7 @@ def test_index_pro_events_lists_the_events_awaiting_validation(client, pro, even
 @pytest.mark.django_db
 def test_index_pro_events_hides_the_pending_section_when_nothing_waits(client, pro):
     approved_event(pro).save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert "en attente de validation" not in client.get(MY_EVENTS_URL).content.decode()
 
@@ -549,7 +550,7 @@ def test_index_pro_events_lists_the_past_events_under_their_own_heading(client, 
         start_date=today - timedelta(days=3),
         end_date=today - timedelta(days=1),
     ).save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(MY_EVENTS_URL).content.decode()
 
@@ -560,14 +561,14 @@ def test_index_pro_events_lists_the_past_events_under_their_own_heading(client, 
 @pytest.mark.django_db
 def test_index_pro_events_hides_the_past_section_when_there_is_none(client, pro):
     approved_event(pro).save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert "Événements passés" not in client.get(MY_EVENTS_URL).content.decode()
 
 
 @pytest.mark.django_db
 def test_index_pro_events_illustrates_the_empty_state(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(MY_EVENTS_URL).content.decode()
 
@@ -584,7 +585,7 @@ def edit_url(event):
 
 @pytest.mark.django_db
 def test_edit_event_opens_the_funnel_on_the_answers_the_event_already_holds(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(edit_url(event)).content.decode()
 
@@ -595,7 +596,7 @@ def test_edit_event_opens_the_funnel_on_the_answers_the_event_already_holds(clie
 
 @pytest.mark.django_db
 def test_edit_event_carries_the_dates_in_a_format_the_form_parses(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(edit_url(event)).content.decode()
 
@@ -605,9 +606,9 @@ def test_edit_event_carries_the_dates_in_a_format_the_form_parses(client, pro, e
 
 @pytest.mark.django_db
 def test_edit_event_is_reserved_to_the_pro_who_submitted_it(client, event, valid_pro_model_data):
-    other = Pro(**{**valid_pro_model_data, "username": "bea@example.com"})
+    other = build_pro(**{**valid_pro_model_data, "username": "bea@example.com"})
     other.save()
-    client.force_login(other)
+    client.force_login(other.user)
 
     assert client.get(edit_url(event)).status_code == 404
 
@@ -615,7 +616,7 @@ def test_edit_event_is_reserved_to_the_pro_who_submitted_it(client, event, valid
 @pytest.mark.django_db
 @new_event_recipients
 def test_editing_an_event_awaiting_validation_saves_it_without_asking(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         UPDATE_URL, {"action": "location", "event": str(event.pk), **answers(title="Nouveau nom")}
@@ -632,7 +633,7 @@ def test_editing_an_event_awaiting_validation_saves_it_without_asking(client, pr
 def test_editing_an_approved_event_asks_before_publishing(client, pro, event):
     event.status = Event.Status.APPROVED
     event.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         UPDATE_URL, {"action": "location", "event": str(event.pk), **answers(title="Nouveau nom")}
@@ -652,7 +653,7 @@ def test_confirming_the_edit_of_an_approved_event_publishes_it(client, pro, even
     event.status = Event.Status.APPROVED
     event.save()
     SavedEvent.objects.create(event=event, beneficiary=beneficiary)
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         UPDATE_URL,
@@ -669,8 +670,8 @@ def test_confirming_the_edit_of_an_approved_event_publishes_it(client, pro, even
     assert response["HX-Redirect"].startswith(reverse("show_event", args=[event.slug]))
     assert {tuple(msg.to) for msg in mail.outbox} == {
         ("agir@techpourtoutes.io",),
-        (pro.email,),
-        (beneficiary.email,),
+        (pro.user.email,),
+        (beneficiary.user.email,),
     }
 
 
@@ -679,9 +680,9 @@ def test_confirming_the_edit_of_an_approved_event_publishes_it(client, pro, even
 def test_editing_an_event_that_belongs_to_another_pro_is_a_404(
     client, pro, event, valid_pro_model_data
 ):
-    other = Pro(**{**valid_pro_model_data, "username": "bea@example.com"})
+    other = build_pro(**{**valid_pro_model_data, "username": "bea@example.com"})
     other.save()
-    client.force_login(other)
+    client.force_login(other.user)
 
     response = client.post(
         UPDATE_URL, {"action": "location", "event": str(event.pk), **answers(title="Nouveau nom")}
@@ -695,7 +696,7 @@ def test_editing_an_event_that_belongs_to_another_pro_is_a_404(
 @pytest.mark.django_db
 @new_event_recipients
 def test_a_forged_event_id_creates_nothing(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(UPDATE_URL, {"action": "location", "event": "pas-un-uuid", **answers()})
 
@@ -705,7 +706,7 @@ def test_a_forged_event_id_creates_nothing(client, pro):
 
 @pytest.mark.django_db
 def test_the_event_being_edited_travels_from_one_step_to_the_next(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         UPDATE_URL, {"action": "subcategory", "event": str(event.pk), **SUBCATEGORY}
@@ -716,7 +717,7 @@ def test_the_event_being_edited_travels_from_one_step_to_the_next(client, pro, e
 
 @pytest.mark.django_db
 def test_edit_event_carries_the_back_url_into_the_funnel(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(f"{edit_url(event)}?back=/mes-evenements/").content.decode()
 
@@ -725,7 +726,7 @@ def test_edit_event_carries_the_back_url_into_the_funnel(client, pro, event):
 
 @pytest.mark.django_db
 def test_edit_event_ignores_an_unsafe_back_url(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(
         f"{edit_url(event)}?back=https://evil.example.com/mes-evenements/"
@@ -737,7 +738,7 @@ def test_edit_event_ignores_an_unsafe_back_url(client, pro, event):
 @pytest.mark.django_db
 @new_event_recipients
 def test_updating_an_event_redirects_with_the_carried_back_url(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         UPDATE_URL,
@@ -756,7 +757,7 @@ def test_updating_an_event_redirects_with_the_carried_back_url(client, pro, even
 @pytest.mark.django_db
 @new_event_recipients
 def test_updating_an_event_without_a_back_url_redirects_to_the_pro_events(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         UPDATE_URL,
@@ -770,7 +771,7 @@ def test_updating_an_event_without_a_back_url_redirects_to_the_pro_events(client
 
 @pytest.mark.django_db
 def test_edit_event_quits_to_the_event_keeping_the_back_url(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(f"{edit_url(event)}?back=/evenements/").content.decode()
 
@@ -780,7 +781,7 @@ def test_edit_event_quits_to_the_event_keeping_the_back_url(client, pro, event):
 
 @pytest.mark.django_db
 def test_edit_event_quits_to_the_event_with_a_way_back_to_the_pro_events(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(edit_url(event)).content.decode()
 
@@ -790,7 +791,7 @@ def test_edit_event_quits_to_the_event_with_a_way_back_to_the_pro_events(client,
 
 @pytest.mark.django_db
 def test_new_event_still_quits_to_the_account(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(NEW_EVENT_URL).content.decode()
 
@@ -799,7 +800,7 @@ def test_new_event_still_quits_to_the_account(client, pro):
 
 @pytest.mark.django_db
 def test_edit_event_says_it_is_an_edit_rather_than_a_new_proposal(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(edit_url(event)).content.decode()
 
@@ -811,7 +812,7 @@ def test_edit_event_says_it_is_an_edit_rather_than_a_new_proposal(client, pro, e
 
 @pytest.mark.django_db
 def test_the_funnel_still_says_it_proposes_an_event_when_nothing_is_being_edited(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(NEW_EVENT_URL).content.decode()
 
@@ -821,7 +822,7 @@ def test_the_funnel_still_says_it_proposes_an_event_when_nothing_is_being_edited
 
 @pytest.mark.django_db
 def test_a_later_step_of_an_edit_keeps_saying_it_is_an_edit(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.post(
         UPDATE_URL, {"action": "subcategory", "event": str(event.pk), **SUBCATEGORY}
@@ -833,21 +834,21 @@ def test_a_later_step_of_an_edit_keeps_saying_it_is_an_edit(client, pro, event):
 @pytest.mark.django_db
 def test_create_event_rejects_a_get(client, pro):
     """The funnel's screens are posted: the first one has a route of its own."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert client.get(CREATE_URL).status_code == 405
 
 
 @pytest.mark.django_db
 def test_update_event_rejects_a_get(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert client.get(UPDATE_URL).status_code == 405
 
 
 @pytest.mark.django_db
 def test_update_event_without_an_event_to_edit_is_a_404(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert client.post(UPDATE_URL, {"action": "location", **answers()}).status_code == 404
 
@@ -856,7 +857,7 @@ def test_update_event_without_an_event_to_edit_is_a_404(client, pro):
 def test_the_funnel_page_renders_one_messages_block(client, pro):
     """The layout holds the only visible one: a step carries its own copy for htmx to swap
     in, and rendering both left two blocks — and two elements sharing an id."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(NEW_EVENT_URL).content.decode()
 
@@ -866,7 +867,7 @@ def test_the_funnel_page_renders_one_messages_block(client, pro):
 @pytest.mark.django_db
 def test_a_step_answering_alone_carries_the_messages_out_of_band(client, pro):
     """It replaces the block the layout holds instead of adding one of its own."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(CREATE_URL, SUBCATEGORY)
 
@@ -877,7 +878,7 @@ def test_a_step_answering_alone_carries_the_messages_out_of_band(client, pro):
 
 @pytest.mark.django_db
 def test_create_event_image_upload_signs_an_upload_to_the_public_storage(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         IMAGE_UPLOAD_URL, {"content_type": "image/png", "content_length": 1_000}
@@ -893,7 +894,7 @@ def test_create_event_image_upload_signs_an_upload_to_the_public_storage(client,
 @pytest.mark.django_db
 def test_create_event_image_upload_lets_through_a_compressed_image_only(client, pro):
     """The browser shrinks the image before its upload: what reaches the bucket is light."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     light = client.post(
         IMAGE_UPLOAD_URL, {"content_type": "image/webp", "content_length": 2 * 1024 * 1024}
@@ -909,7 +910,7 @@ def test_create_event_image_upload_lets_through_a_compressed_image_only(client, 
 
 @pytest.mark.django_db
 def test_create_event_image_upload_refuses_a_file_that_is_not_an_image(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         IMAGE_UPLOAD_URL, {"content_type": "application/pdf", "content_length": 1_000}
@@ -921,7 +922,7 @@ def test_create_event_image_upload_refuses_a_file_that_is_not_an_image(client, p
 
 @pytest.mark.django_db
 def test_create_event_image_upload_is_reserved_to_pros(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(IMAGE_UPLOAD_URL, {"content_type": "image/png"})
 
@@ -930,6 +931,6 @@ def test_create_event_image_upload_is_reserved_to_pros(client, beneficiary):
 
 @pytest.mark.django_db
 def test_create_event_image_upload_rejects_a_get(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert client.get(IMAGE_UPLOAD_URL).status_code == 405

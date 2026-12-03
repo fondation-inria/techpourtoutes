@@ -16,7 +16,7 @@ def test_form_prefills_from_experience(experience, higher_ed_school, higher_ed_f
 @pytest.mark.django_db
 def test_form_prefills_an_out_of_scope_experience_with_its_typed_names(pro):
     experience = TrainingExperience.objects.create(
-        user=pro,
+        user=pro.user,
         level=Level.BAC_5,
         out_of_scope_school_name="École du bout du monde",
         out_of_scope_formation_name="Master maréchalerie",

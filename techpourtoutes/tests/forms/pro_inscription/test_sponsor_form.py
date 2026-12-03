@@ -4,7 +4,7 @@ from techpourtoutes.models import Pro
 
 def test_sponsor_form_asks_what_her_profile_lacks_and_a_message(pro):
     pro.structure_type = Pro.StructureType.COMPANY
-    pro.phone = ""
+    pro.user.phone = ""
     assert set(ProSponsorForm(pro=pro).fields) == {"phone", "message"}
 
 

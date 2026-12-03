@@ -479,7 +479,7 @@ def test_unfolding_the_domains_from_the_keyboard_moves_the_focus_to_reduire(page
 
 
 def test_saving_from_the_page_marks_the_posting_saved(page, live_server, beneficiary, job_posting):
-    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/stages-alternances-emplois/{job_posting.pk}/")
 
     page.get_by_role("button", name="Enregistrer", exact=True).click()
@@ -494,7 +494,7 @@ def test_continuing_to_the_partner_records_the_click_and_opens_its_site(
     page, live_server, beneficiary, job_posting
 ):
     page.context.route("https://www.myfuture.fr/**", lambda route: route.fulfill(body="MyFuture"))
-    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/stages-alternances-emplois/{job_posting.pk}/")
     page.get_by_role("button", name="Postuler sur MyFuture").click()
     dialog = page.locator("dialog")
@@ -584,7 +584,7 @@ def test_logging_in_from_a_card_lands_back_on_that_card(page, live_server, benef
     listing = page.url
     page.get_by_role("button", name="Enregistrer l’offre Stage web 0").click()
     page.locator("dialog").get_by_role("link", name="Se connecter").click()
-    page.fill('input[name="email"]', beneficiary.email)
+    page.fill('input[name="email"]', beneficiary.user.email)
     page.get_by_role("button", name="Continuer").click()
 
     page.fill('input[name="code"]', re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1))
@@ -606,7 +606,7 @@ def test_logging_in_to_save_a_posting_lands_back_on_it_and_its_listing(
     page.get_by_role("link", name="Stage web 0", exact=True).click()
     page.get_by_role("button", name="Enregistrer", exact=True).click()
     page.locator("dialog").get_by_role("link", name="Se connecter").click()
-    page.fill('input[name="email"]', beneficiary.email)
+    page.fill('input[name="email"]', beneficiary.user.email)
     page.get_by_role("button", name="Continuer").click()
 
     page.fill('input[name="code"]', re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1))
@@ -624,7 +624,7 @@ def test_a_posting_saved_from_its_card_is_saved_on_its_page_and_back(
 ):
     """Going back or forward must not bring a page back from the browser cache, holding the
     bookmark as it was before the last toggle. « Retour » goes back through the history."""
-    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/stages-alternances-emplois/?category={job_posting.category}")
     page.get_by_role("button", name=f"Enregistrer l’offre {job_posting.title}").click()
     expect(page.locator('[data-bookmark] [aria-pressed="true"]')).to_have_count(1)

@@ -409,7 +409,7 @@ def test_saving_from_the_participation_modal_syncs_the_bookmarks_behind_it(
     event.access_type = Event.AccessType.REGISTRATION
     event.registration_url = "https://example.com/inscription"
     event.save()
-    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/evenements/{event.slug}/")
     page.get_by_role("button", name="Participer").click()
     bookmarks = page.locator(f'[data-bookmark="{event.pk}"]')
@@ -427,7 +427,7 @@ def test_an_event_saved_from_its_card_is_saved_on_its_page_and_back(
     bookmark as it was before the last toggle."""
     event.status = Event.Status.APPROVED
     event.save()
-    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/evenements/")
     page.get_by_role("button", name="Enregistrer cet événement").click()
     expect(page.locator('[data-bookmark] [aria-pressed="true"]')).to_have_count(1)

@@ -61,8 +61,8 @@ def test_an_approved_event_tells_the_team_its_author_and_everyone_who_saved_it(e
     recipients = {tuple(msg.to) for msg in mail.outbox}
     assert recipients == {
         ("agir@techpourtoutes.io",),
-        (event.created_by.email,),
-        (beneficiary.email,),
+        (event.created_by.user.email,),
+        (beneficiary.user.email,),
     }
     assert all("a été modifié" in msg.subject for msg in mail.outbox)
 
@@ -76,10 +76,10 @@ def test_the_mail_to_a_saver_recaps_the_new_details(event, beneficiary):
 
     UpdateEvent(event=event, forms=valid_forms())
 
-    to_beneficiary = next(msg for msg in mail.outbox if msg.to == [beneficiary.email])
+    to_beneficiary = next(msg for msg in mail.outbox if msg.to == [beneficiary.user.email])
     assert to_beneficiary.subject == "L'événement Salon des métiers du numérique a été modifié"
     assert to_beneficiary.from_email == "TechPourToutes <bonjour@techpourtoutes.io>"
-    assert beneficiary.first_name in to_beneficiary.body
+    assert beneficiary.user.first_name in to_beneficiary.body
     assert "8 Boulevard du Port" in to_beneficiary.body
     assert "gratuit" in to_beneficiary.body
     assert "Une journée pour rencontrer des professionnelles." in to_beneficiary.body

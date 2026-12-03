@@ -1,7 +1,6 @@
 # Whenever a row really changes and the caller did not write `updated_at` itself, the trigger
-# does. `save()` always writes it, as Django does: a pro's own fields live in another table than
-# her `updated_at`, so her row in that one would look unchanged. Postgres only computes a generated
-# column such as `search_vector` after this trigger, so it would always look changed.
+# does. `save()` always writes it, as Django does. Postgres only computes a generated column such
+# as `search_vector` after this trigger, so it would always look changed.
 SET_UPDATED_AT = """
 CREATE OR REPLACE FUNCTION techpourtoutes_set_updated_at() RETURNS trigger AS $$
 BEGIN

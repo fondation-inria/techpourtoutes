@@ -24,14 +24,14 @@ class MentoringStatusFilter(admin.SimpleListFilter):
 
     def queryset(self, _request, queryset):
         if self.value() == self.REGISTERED:
-            return queryset.exclude(jobirl_user_id=None)
+            return queryset.exclude(user__jobirl_user_id=None)
         if self.value() == self.PENDING:
             return queryset.filter(
-                jobirl_user_id=None, legal_representative_authorization__isnull=False
+                user__jobirl_user_id=None, legal_representative_authorization__isnull=False
             )
         if self.value() == self.NOT_CONCERNED:
             return queryset.filter(
-                jobirl_user_id=None, legal_representative_authorization__isnull=True
+                user__jobirl_user_id=None, legal_representative_authorization__isnull=True
             )
         return queryset
 

@@ -20,7 +20,7 @@ class CreateEvent(BaseService):
         self._notify()
 
     def _has_publishing_rights(self, pro):
-        return (pro.has_perm("techpourtoutes.change_event") or pro.is_superuser) and (
+        return (pro.user.has_perm("techpourtoutes.change_event") or pro.user.is_superuser) and (
             self.event.location_type == Event.LocationType.ONLINE
             or self.event.latitude is not None
         )

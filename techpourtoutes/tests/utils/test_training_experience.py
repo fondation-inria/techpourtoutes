@@ -18,7 +18,7 @@ def test_training_experience_slots_places_current_year_placeholder_after_future_
     beneficiary, school
 ):
     next_year = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         level=Level.BAC_1,
         start_date=next_school_year_start_date(),
@@ -26,7 +26,7 @@ def test_training_experience_slots_places_current_year_placeholder_after_future_
         out_of_scope_formation_name="Prépa",
     )
 
-    slots = training_experience_slots(beneficiary.training_experiences.all())
+    slots = training_experience_slots(beneficiary.user.training_experiences.all())
 
     assert slots == [next_year, None]
 
@@ -36,7 +36,7 @@ def test_training_experience_slots_omits_placeholder_when_current_year_experienc
     beneficiary, school
 ):
     current = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         level=Level.TERMINALE,
         start_date=current_school_year_start_date(),
@@ -44,7 +44,7 @@ def test_training_experience_slots_omits_placeholder_when_current_year_experienc
         out_of_scope_formation_name="Terminale",
     )
 
-    slots = training_experience_slots(beneficiary.training_experiences.all())
+    slots = training_experience_slots(beneficiary.user.training_experiences.all())
 
     assert slots == [current]
 
@@ -54,7 +54,7 @@ def test_training_experience_insertion_anchor_targets_current_year_slot_for_a_fu
     beneficiary, school
 ):
     current = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         level=Level.TERMINALE,
         start_date=current_school_year_start_date(),
@@ -62,7 +62,7 @@ def test_training_experience_insertion_anchor_targets_current_year_slot_for_a_fu
         out_of_scope_formation_name="Terminale",
     )
 
-    anchor = training_experience_insertion_anchor(beneficiary, next_school_year_start_date())
+    anchor = training_experience_insertion_anchor(beneficiary.user, next_school_year_start_date())
 
     assert anchor == current.pk
 
@@ -71,7 +71,7 @@ def test_training_experience_insertion_anchor_targets_current_year_slot_for_a_fu
 def test_training_experience_insertion_anchor_targets_current_year_placeholder_when_missing(
     beneficiary,
 ):
-    anchor = training_experience_insertion_anchor(beneficiary, next_school_year_start_date())
+    anchor = training_experience_insertion_anchor(beneficiary.user, next_school_year_start_date())
 
     assert anchor == "current-year"
 
@@ -81,7 +81,7 @@ def test_training_experience_insertion_anchor_returns_none_for_the_earliest_expe
     beneficiary, school
 ):
     TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         level=Level.SECONDE,
         start_date=date(2022, 9, 1),
@@ -89,7 +89,7 @@ def test_training_experience_insertion_anchor_returns_none_for_the_earliest_expe
         out_of_scope_formation_name="Seconde",
     )
 
-    anchor = training_experience_insertion_anchor(beneficiary, date(2018, 9, 1))
+    anchor = training_experience_insertion_anchor(beneficiary.user, date(2018, 9, 1))
 
     assert anchor is None
 
@@ -99,7 +99,7 @@ def test_training_experience_insertion_anchor_excludes_the_experience_being_edit
     beneficiary, school
 ):
     edited = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         level=Level.SECONDE,
         start_date=date(2022, 9, 1),
@@ -108,7 +108,7 @@ def test_training_experience_insertion_anchor_excludes_the_experience_being_edit
     )
 
     anchor = training_experience_insertion_anchor(
-        beneficiary, date(2022, 9, 1), exclude_pk=edited.pk
+        beneficiary.user, date(2022, 9, 1), exclude_pk=edited.pk
     )
 
     assert anchor is None

@@ -8,6 +8,8 @@ from ..fields import PhoneNumberField
 from ..mixins import StructureFormMixin
 from .workshop_request_form import OTHER_SCHOOL_MISSION, OUTSIDE_SCHOOL_JOBS
 
+ACCOUNT_FIELDS = ("phone", "postal_code")
+
 
 class ProAdditionalInformationForm(StructureFormMixin, forms.Form):
     structure_type = forms.ChoiceField(
@@ -65,12 +67,16 @@ class ProAdditionalInformationForm(StructureFormMixin, forms.Form):
 
     def save(self, pro):
         for name, value in self.cleaned_data.items():
-            setattr(pro, name, value)
+            setattr(_holder_of(name, pro), name, value)
         pro.save()
         return pro
 
     def _given_by(self, pro):
-        given = {name: getattr(pro, name) for name in self.fields if getattr(pro, name, None)}
+        given = {
+            name: getattr(_holder_of(name, pro), name)
+            for name in self.fields
+            if getattr(_holder_of(name, pro), name, None)
+        }
         if pro.structure_type in Pro.WITHOUT_STRUCTURE:
             given["structure_name"] = ""
         return given
@@ -82,3 +88,8 @@ class ProAdditionalInformationForm(StructureFormMixin, forms.Form):
         if "structure_name" in values:
             del self.fields["structure_school_search_id"]
             del self.fields["structure_school_not_found"]
+
+
+def _holder_of(name, pro):
+    """Her phone and postal code are her account's, the rest her profile's."""
+    return pro.user if name in ACCOUNT_FIELDS else pro

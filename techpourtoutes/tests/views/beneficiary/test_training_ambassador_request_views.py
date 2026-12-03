@@ -9,7 +9,7 @@ REQUEST_SUBJECT = "Nouvelle demande pour parler à une ambassadrice"
 
 @pytest.mark.django_db
 def test_new_training_ambassador_request_labels_the_topic_with_its_question(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(NEW_URL)
 
@@ -19,7 +19,7 @@ def test_new_training_ambassador_request_labels_the_topic_with_its_question(clie
 
 @pytest.mark.django_db
 def test_create_training_ambassador_request_records_it_and_mails_the_topic(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(CREATE_URL, {"topic": "Parcoursup et la vie sur le campus"})
 
@@ -33,7 +33,7 @@ def test_create_training_ambassador_request_records_it_and_mails_the_topic(clien
 
 @pytest.mark.django_db
 def test_create_training_ambassador_request_without_a_topic_records_nothing(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(CREATE_URL, {"topic": ""})
 
@@ -50,7 +50,7 @@ def test_a_second_training_ambassador_request_goes_back_to_the_account(
 ):
     beneficiary.has_requested_training_ambassador = True
     beneficiary.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = getattr(client, method)(url, {"topic": "Parcoursup"})
 

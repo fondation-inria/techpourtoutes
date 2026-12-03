@@ -1,4 +1,4 @@
-{% autoescape off %}Bonjour {{ event.created_by.first_name }},
+{% autoescape off %}Bonjour {{ event.created_by.user.first_name }},
 
 Votre événement {{ event.title }} a besoin d'être modifié avant de pouvoir être publié pour la ou les raisons suivantes :
 

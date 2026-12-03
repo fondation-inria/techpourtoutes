@@ -121,7 +121,7 @@ def _create_pro(request):
     return _render_step(
         request,
         "code",
-        email=result.pro.email,
+        email=result.pro.user.email,
         events_only=answers["engagements"] == [EVENTS],
     )
 

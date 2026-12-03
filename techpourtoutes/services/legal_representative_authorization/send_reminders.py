@@ -33,6 +33,6 @@ def _pending_requested(days_ago):
     today = timezone.localdate()
     return (
         LegalRepresentativeAuthorization.objects.pending()
-        .select_related("beneficiary")
+        .select_related("beneficiary__user")
         .filter(created_at__date__in=[today - timedelta(days=days) for days in days_ago])
     )

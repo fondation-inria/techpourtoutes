@@ -7,7 +7,7 @@ USER_CHANGELIST = "admin:techpourtoutes_user_changelist"
 @pytest.mark.django_db
 @pytest.mark.parametrize("model_name", ["user", "pro"])
 def test_admin_never_exposes_credential_fields(verified_admin_client, admin_pro, model_name):
-    admin_pro.issue_login_token()  # populates login_token_hash
+    admin_pro.user.issue_login_token()  # populates login_token_hash
     admin_pro.refresh_from_db()
     url = reverse(f"admin:techpourtoutes_{model_name}_change", args=[admin_pro.pk])
     content = verified_admin_client.get(url).content.decode()
@@ -15,8 +15,8 @@ def test_admin_never_exposes_credential_fields(verified_admin_client, admin_pro,
     # password set here would be stored unhashed
     assert 'name="password"' not in content
     assert 'name="login_token_hash"' not in content
-    assert admin_pro.password not in content
-    assert admin_pro.login_token_hash not in content
+    assert admin_pro.user.password not in content
+    assert admin_pro.user.login_token_hash not in content
 
 
 @pytest.mark.django_db

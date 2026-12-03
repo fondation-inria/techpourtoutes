@@ -102,7 +102,7 @@ def destroy_beneficiary_training_experience(request, pk):
 def _get_pro_training_experience(request, pk):
     if not hasattr(request.user, "pro"):
         raise Http404
-    return get_object_or_404(request.user.pro.training_experiences, pk=pk)
+    return get_object_or_404(request.user.training_experiences, pk=pk)
 
 
 def _render_beneficiary_training_experience_item(request, experience, oob_swap=None):
@@ -125,7 +125,7 @@ def _training_experience_oob_swap(experience):
 def _get_beneficiary_training_experience(request, pk):
     if not hasattr(request.user, "beneficiary"):
         raise Http404
-    return get_object_or_404(request.user.beneficiary.training_experiences, pk=pk)
+    return get_object_or_404(request.user.training_experiences, pk=pk)
 
 
 def _beneficiary_training_experience_form(request, beneficiary, experience, data=None):
@@ -172,7 +172,7 @@ def _save_beneficiary_training_experience(request, form, beneficiary, experience
                 return rejection
             experience.delete()
         return _render_beneficiary_training_experience_item(request, experience=None)
-    saved = form.save(experience or TrainingExperience(user=beneficiary))
+    saved = form.save(experience or TrainingExperience(user=beneficiary.user))
     report_missing_record(form, saved.user)
     return _render_beneficiary_training_experience_item(
         request, saved, oob_swap=_training_experience_oob_swap(saved)

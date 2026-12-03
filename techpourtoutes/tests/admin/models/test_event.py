@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from techpourtoutes.admin.models.saved_event import EventSavedByInline
 from techpourtoutes.models import Event, Pro, SavedEvent
+from techpourtoutes.tests.accounts import build_pro
 from techpourtoutes.tests.models.test_event import build_event
 
 CHANGELIST = "admin:techpourtoutes_event_changelist"
@@ -86,7 +87,7 @@ def test_event_changelist_searches_on_its_creator(verified_admin_client, event):
     """Django validates neither a search_fields path nor a fieldsets omission — tests do."""
     _decided(event, Event.Status.APPROVED)
 
-    response = verified_admin_client.get(reverse(CHANGELIST), {"q": event.created_by.email})
+    response = verified_admin_client.get(reverse(CHANGELIST), {"q": event.created_by.user.email})
 
     assert "Salon des métiers du numérique" in response.content.decode()
 
@@ -204,7 +205,7 @@ def test_publishing_saves_the_edits_it_travels_with(verified_admin_client, event
     event.refresh_from_db()
     assert event.status == Event.Status.APPROVED
     assert event.address == "12 rue Neuve"
-    assert mail.outbox[0].to == [event.created_by.email]
+    assert mail.outbox[0].to == [event.created_by.user.email]
     assert "Bravo !" in mail.outbox[0].body
 
 
@@ -394,7 +395,7 @@ def test_a_moderator_cannot_reach_other_admin_models(verified_moderator_client):
 
 def _event_by_a_pro_of(structure_type, title, status=Event.Status.APPROVED):
     email = f"{structure_type}@example.com"
-    author = Pro(
+    author = build_pro(
         username=email,
         email=email,
         first_name="Léa",
@@ -412,7 +413,7 @@ def _event_by_a_pro_of(structure_type, title, status=Event.Status.APPROVED):
 def test_a_moderator_only_lists_the_events_of_the_structure_types_she_follows(
     verified_moderator_client, moderator_pro, settings, status
 ):
-    settings.COALITION_SCHOOL_RECIPIENTS = [moderator_pro.email]
+    settings.COALITION_SCHOOL_RECIPIENTS = [moderator_pro.user.email]
     _event_by_a_pro_of(Pro.StructureType.SCHOOL, "Forum du lycée", status)
     _event_by_a_pro_of(Pro.StructureType.COMPANY, "Journée en entreprise", status)
 
@@ -514,7 +515,7 @@ def test_requesting_a_modification_notifies_the_organizer_without_deciding(
     assert response.status_code == 302
     event.refresh_from_db()
     assert event.status == Event.Status.PENDING
-    assert mail.outbox[0].to == [event.created_by.email]
+    assert mail.outbox[0].to == [event.created_by.user.email]
     assert "Merci de préciser l'adresse." in mail.outbox[0].body
 
 

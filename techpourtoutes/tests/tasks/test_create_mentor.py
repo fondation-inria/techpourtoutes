@@ -17,10 +17,10 @@ def test_task_registers_the_pro_and_saves_her_credentials(pro):
     with patch(REGISTER, return_value=registered) as MockRegister:
         create_mentor_task(str(pro.pk))
 
-    assert MockRegister.call_args.kwargs["user"].pk == pro.pk
+    assert MockRegister.call_args.kwargs["profile"].pk == pro.pk
     pro.refresh_from_db()
-    assert pro.jobirl_user_id == 287565
-    assert pro.jobirl_user_token == "tpt_abc"
+    assert pro.user.jobirl_user_id == 287565
+    assert pro.user.jobirl_user_token == "tpt_abc"
 
 
 def test_the_catch_up_replays_nothing_the_first_pass_already_did(pro):

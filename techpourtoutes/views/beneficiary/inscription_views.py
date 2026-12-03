@@ -164,7 +164,7 @@ def _create_beneficiary(request):
     return _render_step(
         request,
         "code",
-        email=result.beneficiary.email,
+        email=result.beneficiary.user.email,
         saved_event=answers.get("saved_event", ""),
         saved_job_posting=answers.get("saved_job_posting", ""),
         back=answers.get("back", ""),

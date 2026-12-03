@@ -1,0 +1,46 @@
+{% extends "admin/change_form.html" %}
+
+{% block after_field_sets %}
+  {{ block.super }}
+  {% if original %}
+    <div class="inline-group" id="training_experiences-group">
+      <div class="tabular inline-related">
+        <fieldset class="module" aria-labelledby="training_experiences-heading">
+          <h2 id="training_experiences-heading" class="inline-heading">Formations suivies</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Établissement</th>
+                <th scope="col">Formation</th>
+                <th scope="col">Niveau</th>
+                <th scope="col">Période</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for experience in training_experiences %}
+                <tr>
+                  <td>
+                    {% if experience.school %}
+                      <a href="{% url "admin:techpourtoutes_school_change" experience.school.pk %}">{{ experience.school_label }}</a>
+                    {% else %}
+                      {{ experience.out_of_scope_school_name }}
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if experience.formation %}
+                      <a href="{% url "admin:techpourtoutes_formation_change" experience.formation.pk %}">{{ experience.formation_label }}</a>
+                    {% else %}
+                      {{ experience.out_of_scope_formation_name }}
+                    {% endif %}
+                  </td>
+                  <td>{{ experience.get_level_display }}</td>
+                  <td>{{ experience.period_label }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </fieldset>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

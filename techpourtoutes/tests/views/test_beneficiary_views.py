@@ -21,6 +21,7 @@ from techpourtoutes.models import (
     SavedJobPosting,
     User,
 )
+from techpourtoutes.tests.accounts import build_pro
 from techpourtoutes.utils.territories import REGIONS
 from techpourtoutes.utils.time_zones import TimeZone
 from techpourtoutes.views.beneficiary_views import EVENTS_PER_PAGE
@@ -92,7 +93,7 @@ def test_new_mentoree_cta_for_anonymous_user(client):
 
 @pytest.mark.django_db
 def test_new_mentoree_cta_for_connected_unregistered_beneficiary(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(NEW_MENTOREE_URL)
 
@@ -104,9 +105,9 @@ def test_new_mentoree_cta_for_connected_unregistered_beneficiary(client, benefic
 
 @pytest.mark.django_db
 def test_new_mentoree_cta_for_connected_registered_beneficiary(client, beneficiary):
-    beneficiary.jobirl_user_id = 42
+    beneficiary.user.jobirl_user_id = 42
     beneficiary.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(NEW_MENTOREE_URL)
 
@@ -120,7 +121,7 @@ def test_new_mentoree_cta_for_connected_registered_beneficiary(client, beneficia
 def test_new_mentoree_cta_disabled_for_registration_pending_jobirl_account(
     client, beneficiary, authorization
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(NEW_MENTOREE_URL)
 
@@ -131,7 +132,7 @@ def test_new_mentoree_cta_disabled_for_registration_pending_jobirl_account(
 
 @pytest.mark.django_db
 def test_new_mentoree_cta_for_connected_non_beneficiary_points_to_mentoring_funnel(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(NEW_MENTOREE_URL)
 
@@ -157,7 +158,7 @@ def test_new_training_ambassador_beneficiary_cta_for_anonymous_user(client):
 def test_new_training_ambassador_beneficiary_cta_for_beneficiary_points_to_the_request(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(NEW_TRAINING_AMBASSADOR_BENEFICIARY_URL)
 
@@ -170,7 +171,7 @@ def test_new_training_ambassador_beneficiary_cta_once_requested_points_to_accoun
 ):
     beneficiary.has_requested_training_ambassador = True
     beneficiary.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(NEW_TRAINING_AMBASSADOR_BENEFICIARY_URL)
 
@@ -180,7 +181,7 @@ def test_new_training_ambassador_beneficiary_cta_once_requested_points_to_accoun
 
 @pytest.mark.django_db
 def test_new_training_ambassador_beneficiary_no_cta_for_pro(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(NEW_TRAINING_AMBASSADOR_BENEFICIARY_URL)
 
@@ -828,7 +829,7 @@ def test_show_job_posting_offers_no_save_button_to_a_signed_in_pro(client, pro):
     job_posting = save_job_posting("Stage", JobPosting.Category.HIGHER_ED_INTERNSHIP)
     assert "Enregistrer" in client.get(show_job_posting_url(job_posting)).content.decode()
 
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     assert "Enregistrer" not in client.get(show_job_posting_url(job_posting)).content.decode()
 
@@ -1047,7 +1048,7 @@ def test_show_job_posting_is_never_served_from_the_browser_cache(client, job_pos
 def test_index_job_postings_bookmark_posts_to_update_saved_job_posting(
     client, beneficiary, job_posting
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(INDEX_JOB_POSTINGS_URL, {"category": job_posting.category})
 
@@ -1064,7 +1065,7 @@ def test_index_job_postings_colours_the_bookmark_of_a_saved_posting_after_its_ca
 ):
     job_posting = save_job_posting("Alternance", JobPosting.Category.APPRENTICESHIP)
     SavedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(INDEX_JOB_POSTINGS_URL, {"category": job_posting.category})
 
@@ -1081,7 +1082,7 @@ def test_index_job_postings_saved_flag_costs_no_query_per_posting(client, benefi
 
     A first render warms the cache of the switches the layout reads."""
     save_job_posting("Stage 0", JobPosting.Category.HIGHER_ED_INTERNSHIP)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     client.get(INDEX_JOB_POSTINGS_URL)
     with CaptureQueriesContext(connection) as one_posting:
         client.get(INDEX_JOB_POSTINGS_URL)
@@ -1107,7 +1108,7 @@ def test_index_job_postings_anonymous_bookmark_opens_the_signup_modal(client, jo
 
 @pytest.mark.django_db
 def test_index_job_postings_gives_a_connected_pro_no_bookmark_at_all(client, pro, job_posting):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(
         INDEX_JOB_POSTINGS_URL, {"category": job_posting.category}
@@ -1121,7 +1122,7 @@ def test_index_job_postings_gives_a_connected_pro_no_bookmark_at_all(client, pro
 def test_show_job_posting_bookmark_posts_to_update_saved_job_posting(
     client, beneficiary, job_posting
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(show_job_posting_url(job_posting)).content.decode()
 
@@ -1132,7 +1133,7 @@ def test_show_job_posting_bookmark_posts_to_update_saved_job_posting(
 @pytest.mark.django_db
 def test_show_job_posting_marks_an_already_saved_posting(client, beneficiary, job_posting):
     SavedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(show_job_posting_url(job_posting)).content.decode()
 
@@ -1149,7 +1150,7 @@ def test_show_job_posting_anonymous_bookmark_opens_the_signup_modal(client, job_
 
 @pytest.mark.django_db
 def test_show_job_posting_gives_a_connected_pro_no_bookmark_at_all(client, pro, job_posting):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(show_job_posting_url(job_posting)).content.decode()
 
@@ -1160,7 +1161,7 @@ def test_show_job_posting_gives_a_connected_pro_no_bookmark_at_all(client, pro, 
 @pytest.mark.django_db
 def test_show_job_posting_welcomes_her_to_the_club_once(client, beneficiary, job_posting):
     """Signing up to save an offer lands her back on it: the welcome waits for her there."""
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     session = client.session
     session["show_welcome_modal"] = True
     session.save()
@@ -1208,7 +1209,7 @@ def test_show_job_posting_application_modal_offers_an_anonymous_visitor_to_save_
 def test_show_job_posting_application_modal_records_the_click_of_a_beneficiary(
     client, beneficiary, job_posting
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(application_modal_url(job_posting)).content.decode()
 
@@ -1221,7 +1222,7 @@ def test_show_job_posting_application_modal_records_the_click_of_a_beneficiary(
 def test_show_job_posting_application_modal_neither_saves_nor_records_for_a_pro(
     client, pro, job_posting
 ):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(application_modal_url(job_posting)).content.decode()
 
@@ -1242,7 +1243,7 @@ def test_show_job_posting_application_modal_ignores_an_unpublished_posting(clien
 def test_update_saved_job_posting_saves_the_posting_for_the_beneficiary(
     client, beneficiary, job_posting
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("update_saved_job_posting", args=[job_posting.pk]))
 
@@ -1257,7 +1258,7 @@ def test_update_saved_job_posting_saves_the_posting_for_the_beneficiary(
 def test_update_saved_job_posting_twice_takes_the_posting_back_out(
     client, beneficiary, job_posting
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     url = reverse("update_saved_job_posting", args=[job_posting.pk])
     client.post(url)
 
@@ -1275,7 +1276,7 @@ def test_update_saved_job_posting_swaps_every_bookmark_of_the_posting(
 ):
     """The page and the application modal each show the bookmark: one toggle from either has
     to leave the other in the same state."""
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.post(reverse("update_saved_job_posting", args=[job_posting.pk])).content
 
@@ -1286,7 +1287,7 @@ def test_update_saved_job_posting_swaps_every_bookmark_of_the_posting(
 def test_update_saved_job_posting_from_a_card_swaps_the_card_bookmark_back_in(
     client, beneficiary, job_posting
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.post(
         reverse("update_saved_job_posting", args=[job_posting.pk]), {"card": "true"}
@@ -1299,7 +1300,7 @@ def test_update_saved_job_posting_from_a_card_swaps_the_card_bookmark_back_in(
 
 @pytest.mark.django_db
 def test_update_saved_job_posting_rejects_a_get(client, beneficiary, job_posting):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("update_saved_job_posting", args=[job_posting.pk]))
 
@@ -1316,7 +1317,7 @@ def test_update_saved_job_posting_requires_a_login(client, job_posting):
 
 @pytest.mark.django_db
 def test_update_saved_job_posting_is_closed_to_pros(client, pro, job_posting):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("update_saved_job_posting", args=[job_posting.pk]))
 
@@ -1327,7 +1328,7 @@ def test_update_saved_job_posting_is_closed_to_pros(client, pro, job_posting):
 @pytest.mark.django_db
 def test_update_saved_job_posting_ignores_an_unpublished_posting(client, beneficiary):
     job_posting = save_job_posting("Stage", JobPosting.Category.HIGHER_ED_INTERNSHIP, hidden=True)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("update_saved_job_posting", args=[job_posting.pk]))
 
@@ -1356,7 +1357,7 @@ def test_index_beneficiary_job_postings_pages_each_list_on_its_own(client, benef
         ClickedJobPosting.objects.toggle(job_posting=clicked, beneficiary=beneficiary)
         saved = save_job_posting(f"Enregistrée {index:02d}", JobPosting.Category.APPRENTICESHIP)
         SavedJobPosting.objects.toggle(job_posting=saved, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(
         reverse("index_beneficiary_job_postings"),
@@ -1382,7 +1383,7 @@ def test_index_beneficiary_job_postings_anchors_a_posting_in_both_lists_apart(
 ):
     ClickedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
     SavedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(reverse("index_beneficiary_job_postings")).content.decode()
 
@@ -1396,7 +1397,7 @@ def test_index_beneficiary_job_postings_anchors_a_posting_in_both_lists_apart(
 def test_index_beneficiary_job_postings_is_never_served_from_the_browser_cache(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("index_beneficiary_job_postings"))
 
@@ -1407,7 +1408,7 @@ def test_index_beneficiary_job_postings_is_never_served_from_the_browser_cache(
 def test_index_beneficiary_job_postings_shows_one_empty_state_when_both_lists_are_empty(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(reverse("index_beneficiary_job_postings")).content.decode()
 
@@ -1429,7 +1430,7 @@ def test_index_beneficiary_job_postings_only_shows_the_list_holding_postings(
     client, beneficiary, job_posting, model, shown, hidden
 ):
     model.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(reverse("index_beneficiary_job_postings")).content.decode()
 
@@ -1450,7 +1451,7 @@ def test_index_beneficiary_job_postings_gives_each_list_its_own_removal_button(
     clicked = save_job_posting("Cliquée", JobPosting.Category.APPRENTICESHIP)
     ClickedJobPosting.objects.toggle(job_posting=clicked, beneficiary=beneficiary)
     SavedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(reverse("index_beneficiary_job_postings")).content.decode()
 
@@ -1470,7 +1471,7 @@ def test_index_beneficiary_job_postings_gives_each_list_its_own_removal_button(
 
 @pytest.mark.django_db
 def test_destroy_clicked_job_posting_modal_offers_both_ways_out(client, beneficiary, job_posting):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(
         reverse("destroy_clicked_job_posting_modal", args=[job_posting.pk])
@@ -1491,7 +1492,7 @@ def test_update_clicked_job_posting_toggles_it_in_and_out_of_her_follow_up(
 ):
     if already_clicked:
         ClickedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.post(
         reverse("update_clicked_job_posting", args=[job_posting.pk])
@@ -1506,7 +1507,7 @@ def test_update_clicked_job_posting_toggles_it_in_and_out_of_her_follow_up(
 
 @pytest.mark.django_db
 def test_update_clicked_job_posting_is_closed_to_pros(client, pro, job_posting):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("update_clicked_job_posting", args=[job_posting.pk]))
 
@@ -1517,7 +1518,7 @@ def test_update_clicked_job_posting_is_closed_to_pros(client, pro, job_posting):
 def test_destroy_saved_job_posting_modal_asks_before_taking_it_out(
     client, beneficiary, job_posting
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(
         reverse("destroy_saved_job_posting_modal", args=[job_posting.pk])
@@ -1535,7 +1536,7 @@ def test_destroy_saved_job_posting_brings_her_back_to_her_saved_postings(
     client, beneficiary, job_posting
 ):
     SavedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     listing = f"{reverse('index_beneficiary_job_postings')}?saved_job_postings_page=2"
 
     response = client.post(
@@ -1549,7 +1550,7 @@ def test_destroy_saved_job_posting_brings_her_back_to_her_saved_postings(
 
 @pytest.mark.django_db
 def test_destroy_saved_job_posting_is_closed_to_pros(client, pro, job_posting):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("destroy_saved_job_posting", args=[job_posting.pk]))
 
@@ -1573,7 +1574,7 @@ def test_destroy_saved_job_posting_is_closed_to_pros(client, pro, job_posting):
 def test_destroy_job_posting_removal_remembers_she_no_longer_wants_that_modal(
     client, beneficiary, job_posting, route, data, skipped
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     client.post(reverse(route, args=[job_posting.pk]), data)
 
@@ -1588,7 +1589,7 @@ def test_destroy_clicked_job_posting_takes_the_posting_out_of_her_follow_up(
     client, beneficiary, job_posting, data, saved
 ):
     ClickedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("destroy_clicked_job_posting", args=[job_posting.pk]), data)
 
@@ -1607,7 +1608,7 @@ def test_destroy_clicked_job_posting_brings_her_back_to_the_page_she_was_on(
     client, beneficiary, job_posting, data, anchor
 ):
     ClickedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     listing = f"{reverse('index_beneficiary_job_postings')}?saved_job_postings_page=2"
 
     response = client.post(
@@ -1621,7 +1622,7 @@ def test_destroy_clicked_job_posting_brings_her_back_to_the_page_she_was_on(
 
 @pytest.mark.django_db
 def test_destroy_clicked_job_posting_is_closed_to_pros(client, pro, job_posting):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("destroy_clicked_job_posting", args=[job_posting.pk]))
 
@@ -1637,7 +1638,7 @@ def _signed_in_on(client, user, url):
 
 @pytest.mark.django_db
 def test_show_job_posting_shows_a_pending_message_once(client, beneficiary, job_posting):
-    response = _signed_in_on(client, beneficiary, show_job_posting_url(job_posting))
+    response = _signed_in_on(client, beneficiary.user, show_job_posting_url(job_posting))
 
     assert response.content.decode().count("Bienvenue sur le compte") == 1
 
@@ -1741,7 +1742,7 @@ def test_create_saved_job_posting_modal_ignores_an_unpublished_posting(client):
 
 @pytest.mark.django_db
 def test_create_clicked_job_posting_records_the_click(client, beneficiary, job_posting):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("create_clicked_job_posting", args=[job_posting.pk]))
 
@@ -1751,7 +1752,7 @@ def test_create_clicked_job_posting_records_the_click(client, beneficiary, job_p
 
 @pytest.mark.django_db
 def test_create_clicked_job_posting_twice_keeps_the_click(client, beneficiary, job_posting):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     url = reverse("create_clicked_job_posting", args=[job_posting.pk])
     client.post(url)
 
@@ -1762,7 +1763,7 @@ def test_create_clicked_job_posting_twice_keeps_the_click(client, beneficiary, j
 
 @pytest.mark.django_db
 def test_create_clicked_job_posting_rejects_a_get(client, beneficiary, job_posting):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("create_clicked_job_posting", args=[job_posting.pk]))
 
@@ -1779,7 +1780,7 @@ def test_create_clicked_job_posting_requires_a_login(client, job_posting):
 
 @pytest.mark.django_db
 def test_create_clicked_job_posting_is_closed_to_pros(client, pro, job_posting):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("create_clicked_job_posting", args=[job_posting.pk]))
 
@@ -1952,7 +1953,7 @@ def approved_event(pro, **overrides):
 def other_pro(valid_pro_model_data):
     """A pro who is not the author of the fixture events."""
 
-    pro = Pro(**{**valid_pro_model_data, "username": "bea@example.com"})
+    pro = build_pro(**{**valid_pro_model_data, "username": "bea@example.com"})
     pro.save()
     return pro
 
@@ -2275,7 +2276,7 @@ def test_index_events_cards_link_to_the_event_detail_page(client, salon):
 @pytest.mark.django_db
 def test_index_events_marks_the_events_a_beneficiary_already_saved(client, beneficiary, salon):
     SavedEvent.objects.toggle(event=salon, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(INDEX_EVENTS_URL)
 
@@ -2285,7 +2286,7 @@ def test_index_events_marks_the_events_a_beneficiary_already_saved(client, benef
 
 @pytest.mark.django_db
 def test_index_events_leaves_an_unsaved_event_unmarked(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(INDEX_EVENTS_URL)
 
@@ -2300,7 +2301,7 @@ def test_index_events_saved_flag_costs_no_query_per_event(client, beneficiary, p
     A first render warms the cache of the switches the layout reads."""
 
     approved_event(pro, title="Événement 0").save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     client.get(INDEX_EVENTS_URL)
     with CaptureQueriesContext(connection) as one_event:
         client.get(INDEX_EVENTS_URL)
@@ -2315,7 +2316,7 @@ def test_index_events_saved_flag_costs_no_query_per_event(client, beneficiary, p
 
 @pytest.mark.django_db
 def test_index_events_bookmark_posts_to_update_saved_event(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(INDEX_EVENTS_URL).content
 
@@ -2331,7 +2332,7 @@ def test_index_events_anonymous_bookmark_opens_the_signup_modal(client, salon):
 
 @pytest.mark.django_db
 def test_index_events_gives_a_connected_pro_no_bookmark_at_all(client, pro, salon):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(INDEX_EVENTS_URL).content
 
@@ -2397,7 +2398,7 @@ def test_index_events_falls_back_to_the_first_page_on_a_bogus_number(client, sal
 
 @pytest.mark.django_db
 def test_update_saved_event_saves_the_event_for_the_beneficiary(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("update_saved_event", args=[salon.pk]))
 
@@ -2409,7 +2410,7 @@ def test_update_saved_event_saves_the_event_for_the_beneficiary(client, benefici
 
 @pytest.mark.django_db
 def test_update_saved_event_twice_takes_the_event_back_out(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     url = reverse("update_saved_event", args=[salon.pk])
     client.post(url)
 
@@ -2421,7 +2422,7 @@ def test_update_saved_event_twice_takes_the_event_back_out(client, beneficiary, 
 
 @pytest.mark.django_db
 def test_update_saved_event_twice_leaves_the_bookmark_transparent(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     url = reverse("update_saved_event", args=[salon.pk])
     client.post(url)
 
@@ -2432,7 +2433,7 @@ def test_update_saved_event_twice_leaves_the_bookmark_transparent(client, benefi
 
 @pytest.mark.django_db
 def test_update_saved_event_rejects_a_get(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("update_saved_event", args=[salon.pk]))
 
@@ -2449,7 +2450,7 @@ def test_update_saved_event_requires_a_login(client, salon):
 
 @pytest.mark.django_db
 def test_update_saved_event_is_closed_to_pros(client, pro, salon):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("update_saved_event", args=[salon.pk]))
 
@@ -2459,7 +2460,7 @@ def test_update_saved_event_is_closed_to_pros(client, pro, salon):
 
 @pytest.mark.django_db
 def test_update_saved_event_ignores_an_event_awaiting_validation(client, beneficiary, event):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("update_saved_event", args=[event.pk]))
 
@@ -2556,7 +2557,7 @@ def test_show_event_renders_the_event(client, salon):
 
 @pytest.mark.django_db
 def test_show_event_shows_a_pending_message_once(client, beneficiary, salon):
-    response = _signed_in_on(client, beneficiary, reverse("show_event", args=[salon.slug]))
+    response = _signed_in_on(client, beneficiary.user, reverse("show_event", args=[salon.slug]))
 
     assert response.content.decode().count("Bienvenue sur le compte") == 1
 
@@ -2752,7 +2753,7 @@ def test_show_event_shows_the_participation_cta_to_a_connected_pro(
 ):
     registration = approved_event(pro, access_type=Event.AccessType.REGISTRATION)
     registration.save()
-    client.force_login(other_pro(valid_pro_model_data))
+    client.force_login(other_pro(valid_pro_model_data).user)
 
     content = client.get(reverse("show_event", args=[registration.slug])).content
 
@@ -2761,7 +2762,7 @@ def test_show_event_shows_the_participation_cta_to_a_connected_pro(
 
 @pytest.mark.django_db
 def test_show_event_lets_the_author_open_her_event_awaiting_validation(client, pro, event):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_event", args=[event.slug]))
 
@@ -2773,7 +2774,7 @@ def test_show_event_lets_the_author_open_her_event_awaiting_validation(client, p
 def test_show_event_hides_an_event_awaiting_validation_from_another_pro(
     client, event, valid_pro_model_data
 ):
-    client.force_login(other_pro(valid_pro_model_data))
+    client.force_login(other_pro(valid_pro_model_data).user)
 
     assert client.get(reverse("show_event", args=[event.slug])).status_code == 404
 
@@ -2782,7 +2783,7 @@ def test_show_event_hides_an_event_awaiting_validation_from_another_pro(
 def test_show_event_hides_an_event_awaiting_validation_from_a_beneficiary(
     client, beneficiary, event
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     assert client.get(reverse("show_event", args=[event.slug])).status_code == 404
 
@@ -2819,7 +2820,7 @@ def test_show_event_hides_an_event_awaiting_validation_from_another_teams_staff(
 def test_show_event_offers_the_author_a_link_to_edit_instead_of_participating(client, pro):
     registration = approved_event(pro, access_type=Event.AccessType.REGISTRATION)
     registration.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_event", args=[registration.slug])).content.decode()
 
@@ -2834,7 +2835,7 @@ def test_show_event_offers_the_author_a_link_to_edit_an_event_open_to_all(client
 
     open_event = approved_event(pro, access_type=Event.AccessType.OPEN)
     open_event.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_event", args=[open_event.slug])).content.decode()
 
@@ -2844,7 +2845,7 @@ def test_show_event_offers_the_author_a_link_to_edit_an_event_open_to_all(client
 @pytest.mark.django_db
 def test_show_event_hides_every_cta_once_the_event_has_ended(client, beneficiary, pro):
 
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     yesterday = timezone.localdate() - timedelta(days=1)
     past = approved_event(
         pro,
@@ -2863,7 +2864,7 @@ def test_show_event_hides_every_cta_once_the_event_has_ended(client, beneficiary
 
 @pytest.mark.django_db
 def test_show_event_gives_a_connected_pro_no_bookmark_at_all(client, pro, salon):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(reverse("show_event", args=[salon.slug])).content
 
@@ -2881,7 +2882,7 @@ def test_show_event_anonymous_bookmark_opens_the_signup_modal(client, salon):
 @pytest.mark.django_db
 def test_show_event_marks_an_already_saved_event(client, beneficiary, salon):
     SavedEvent.objects.toggle(event=salon, beneficiary=beneficiary)
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_event", args=[salon.slug])).content
 
@@ -2890,7 +2891,7 @@ def test_show_event_marks_an_already_saved_event(client, beneficiary, salon):
 
 @pytest.mark.django_db
 def test_update_saved_event_with_label_shows_a_labeled_button(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("update_saved_event", args=[salon.pk]), {"label": "true"})
 
@@ -2899,7 +2900,7 @@ def test_update_saved_event_with_label_shows_a_labeled_button(client, beneficiar
 
 @pytest.mark.django_db
 def test_update_saved_event_with_label_shows_the_saved_confirmation(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("update_saved_event", args=[salon.pk]), {"label": "true"})
 
@@ -2908,7 +2909,7 @@ def test_update_saved_event_with_label_shows_the_saved_confirmation(client, bene
 
 @pytest.mark.django_db
 def test_update_saved_event_without_label_hides_the_labeled_button(client, beneficiary, salon):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("update_saved_event", args=[salon.pk]))
 
@@ -2919,7 +2920,7 @@ def test_update_saved_event_without_label_hides_the_labeled_button(client, benef
 def test_update_saved_event_removing_a_labeled_bookmark_shows_the_removed_confirmation(
     client, beneficiary, salon
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     url = reverse("update_saved_event", args=[salon.pk])
     client.post(url, {"label": "true"})
 
@@ -2968,7 +2969,7 @@ def test_show_participation_modal_offers_saving_the_event_to_a_connected_benefic
 ):
     registration = approved_event(pro, access_type=Event.AccessType.REGISTRATION)
     registration.save()
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("show_participation_modal", args=[registration.pk]))
 
@@ -2989,7 +2990,7 @@ def test_show_participation_modal_hides_saving_from_an_anonymous_visitor(client,
 def test_show_participation_modal_hides_saving_from_a_connected_pro(client, pro):
     registration = approved_event(pro, access_type=Event.AccessType.REGISTRATION)
     registration.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("show_participation_modal", args=[registration.pk]))
 
@@ -3075,7 +3076,7 @@ def test_show_event_back_link_ignores_a_referer_from_anywhere_else(client, salon
 def test_update_saved_event_swaps_every_bookmark_of_the_event(client, beneficiary, salon):
     """The detail page shows the bookmark twice and the modal a third time: one toggle from
     any of them has to leave the others in the same state."""
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.post(reverse("update_saved_event", args=[salon.pk])).content.decode()
 

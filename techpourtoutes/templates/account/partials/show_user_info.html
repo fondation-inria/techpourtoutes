@@ -8,15 +8,15 @@
 
             Numéro de téléphone : <span class="font-medium">{{ user.phone|phone_national }}</span>
             {% if is_beneficiary %}
-                Date de naissance : <span class="font-medium">{{ user.birth_date|date:"d/m/Y" }}</span>
+                Date de naissance : <span class="font-medium">{{ beneficiary.birth_date|date:"d/m/Y" }}</span>
             {% endif %}
             Code postal : <span class="font-medium">{{ user.postal_code }}</span>
             {% if is_pro %}
-                Type de structure : <span class="font-medium">{{ user.get_structure_type_display }}</span>
+                Type de structure : <span class="font-medium">{{ pro.get_structure_type_display }}</span>
 
-                Structure : <span class="font-medium">{{ user.structure_name }}</span>
+                Structure : <span class="font-medium">{{ pro.structure_name }}</span>
 
-                Métier : <span class="font-medium">{{ user.job_title }}</span>
+                Métier : <span class="font-medium">{{ pro.job_title }}</span>
             {% endif %}
         </c-components.text>
         <div class="flex mt-3 justify-end">

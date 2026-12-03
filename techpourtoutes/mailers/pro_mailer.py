@@ -13,7 +13,7 @@ class ProMailer(BaseMailer):
     def engagement_added(cls, *, pro):
         cls.send_mail(
             subject="Votre nouvelle demande d'engagement auprès de TechPourToutes",
-            recipient_list=[pro.email],
+            recipient_list=[pro.user.email],
             context={"pro": pro},
             tags=["utilisateur", "coalition", "nouvel engagement utilisateur"],
         )
@@ -22,7 +22,7 @@ class ProMailer(BaseMailer):
     def welcome(cls, *, pro, code):
         cls.send_mail(
             subject="Bienvenue dans la Coalition !",
-            recipient_list=[pro.email],
+            recipient_list=[pro.user.email],
             context={"pro": pro, "code": code},
             tags=["utilisateur", "coalition", "mail de bienvenue"],
         )
@@ -31,7 +31,7 @@ class ProMailer(BaseMailer):
     def event_submitted(cls, *, event):
         cls.send_mail(
             subject="Votre événement est en cours de validation",
-            recipient_list=[event.created_by.email],
+            recipient_list=[event.created_by.user.email],
             context={"event": event},
             tags=["utilisateur", "coalition", "événement soumis"],
         )
@@ -40,7 +40,7 @@ class ProMailer(BaseMailer):
     def event_updated(cls, *, event):
         cls.send_mail(
             subject=f"L'événement {event.title} a été modifié",
-            recipient_list=[event.created_by.email],
+            recipient_list=[event.created_by.user.email],
             context={"event": event},
             tags=["utilisateur", "coalition", "événement modifié"],
         )
@@ -49,7 +49,7 @@ class ProMailer(BaseMailer):
     def event_approved(cls, *, event, comment=""):
         cls.send_mail(
             subject="Votre événement est maintenant en ligne",
-            recipient_list=[event.created_by.email],
+            recipient_list=[event.created_by.user.email],
             context={"event": event, "comment": comment},
             tags=["utilisateur", "coalition", "événement publié"],
         )
@@ -58,14 +58,14 @@ class ProMailer(BaseMailer):
     def event_rejected(cls, *, event, comment=""):
         cls.send_mail(
             subject="Votre événement a été refusé",
-            recipient_list=[event.created_by.email],
+            recipient_list=[event.created_by.user.email],
             context={"event": event, "comment": comment},
             tags=["utilisateur", "coalition", "événement refusé"],
         )
 
     @classmethod
     def event_modification_requested(cls, *, event, message):
-        token = event.created_by.issue_login_token()
+        token = event.created_by.user.issue_login_token()
         edit_path = reverse("edit_event", args=[event.pk])
         login_url = (
             f"{settings.SITE_URL}{reverse('login_verify', args=[token])}"
@@ -73,7 +73,7 @@ class ProMailer(BaseMailer):
         )
         cls.send_mail(
             subject=f"Une modification est nécessaire pour l'événement {event.title}",
-            recipient_list=[event.created_by.email],
+            recipient_list=[event.created_by.user.email],
             context={"event": event, "message": message, "login_url": login_url},
             tags=["utilisateur", "coalition", "modification demandée"],
         )
@@ -82,7 +82,7 @@ class ProMailer(BaseMailer):
     def welcome_training_ambassador(cls, *, pro):
         cls.send_mail(
             subject="Une dernière étape pour devenir ambassadrice étudiante",
-            recipient_list=[pro.email],
+            recipient_list=[pro.user.email],
             context={"pro": pro},
             tags=["utilisateur", "coalition", "ambassadrice étudiante", "mail de bienvenue"],
         )

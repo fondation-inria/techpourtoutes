@@ -35,7 +35,7 @@ def test_an_anonymous_visitor_is_sent_to_the_login_page():
 
 @pytest.mark.django_db
 def test_a_beneficiary_is_turned_away_from_a_pro_page(beneficiary):
-    request, response = call(pro_view, beneficiary)
+    request, response = call(pro_view, beneficiary.user)
 
     assert response.status_code == 302
     assert response["Location"] == reverse("show_account")
@@ -44,7 +44,7 @@ def test_a_beneficiary_is_turned_away_from_a_pro_page(beneficiary):
 
 @pytest.mark.django_db
 def test_a_pro_is_turned_away_from_a_beneficiary_page(pro):
-    request, response = call(beneficiary_view, pro)
+    request, response = call(beneficiary_view, pro.user)
 
     assert response.status_code == 302
     assert response["Location"] == reverse("show_account")
@@ -53,5 +53,5 @@ def test_a_pro_is_turned_away_from_a_beneficiary_page(pro):
 
 @pytest.mark.django_db
 def test_each_role_reaches_its_own_page(pro, beneficiary):
-    assert call(pro_view, pro)[1].status_code == 200
-    assert call(beneficiary_view, beneficiary)[1].status_code == 200
+    assert call(pro_view, pro.user)[1].status_code == 200
+    assert call(beneficiary_view, beneficiary.user)[1].status_code == 200

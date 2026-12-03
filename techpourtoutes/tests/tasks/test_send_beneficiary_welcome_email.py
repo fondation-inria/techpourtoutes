@@ -3,15 +3,15 @@ from unittest.mock import patch
 import pytest
 from django.test import override_settings
 
-from techpourtoutes.models import Beneficiary
 from techpourtoutes.tasks.send_beneficiary_welcome_email import (
     send_beneficiary_welcome_email_task,
 )
+from techpourtoutes.tests.accounts import create_beneficiary
 
 
 @pytest.fixture
 def beneficiary(db):
-    return Beneficiary.objects.create(
+    return create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",

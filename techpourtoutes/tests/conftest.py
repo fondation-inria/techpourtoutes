@@ -79,25 +79,27 @@ def event_moderator_group(db):
 
 @pytest.fixture
 def moderator_pro(pro, event_moderator_group):
-    pro.is_staff = True
+    pro.user.is_staff = True
     pro.save()
-    pro.groups.add(event_moderator_group)
+    pro.user.groups.add(event_moderator_group)
     return pro
 
 
 @pytest.fixture
 def pro(db):
     pro = Pro(
-        username="alice@example.com",
-        civility=Pro.Civility.MADAME,
-        first_name="Alice",
-        last_name="Martin",
-        email="alice@example.com",
-        phone="+33612345678",
-        postal_code="75001",
+        user=User(
+            username="alice@example.com",
+            civility=User.Civility.MADAME,
+            first_name="Alice",
+            last_name="Martin",
+            email="alice@example.com",
+            phone="+33612345678",
+            postal_code="75001",
+            brevo_sync_enabled=True,
+        ),
         job_title="Chercheuse",
         structure_name="Inria",
-        brevo_sync_enabled=True,
     )
     pro.save()
     return pro
@@ -135,11 +137,13 @@ def school(db):
 def beneficiary(db):
 
     beneficiary = Beneficiary(
-        username="jade@example.com",
-        first_name="Jade",
-        last_name="Petit",
-        email="jade@example.com",
-        phone="+33612345678",
+        user=User(
+            username="jade@example.com",
+            first_name="Jade",
+            last_name="Petit",
+            email="jade@example.com",
+            phone="+33612345678",
+        ),
         birth_date=date(2008, 3, 15),
     )
     beneficiary.save()
@@ -178,7 +182,7 @@ def higher_ed_formation(higher_ed_school):
 def experience(pro, higher_ed_school, higher_ed_formation):
 
     return TrainingExperience.objects.create(
-        user=pro,
+        user=pro.user,
         school=higher_ed_school,
         formation=higher_ed_formation,
         level=Level.BAC_3,
@@ -191,7 +195,7 @@ def experience(pro, higher_ed_school, higher_ed_formation):
 def beneficiary_experience(beneficiary, school, formation):
 
     return TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         formation=formation,
         level=Level.TERMINALE,

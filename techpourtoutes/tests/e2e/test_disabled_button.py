@@ -17,7 +17,7 @@ def touch_page(browser):
 
 
 def _open_internships_as(page, live_server, beneficiary):
-    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/coalition/accueillir-une-stagiaire/")
 
 

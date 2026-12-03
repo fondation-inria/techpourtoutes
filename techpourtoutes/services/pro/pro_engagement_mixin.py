@@ -35,7 +35,7 @@ class ProEngagementMixin:
             self.pro.structure_name = training_ambassador_form.school.name
             self.pro.structure_school = training_ambassador_form.school
             if training_ambassador_form.cleaned_data["phone"]:
-                self.pro.phone = training_ambassador_form.cleaned_data["phone"]
+                self.pro.user.phone = training_ambassador_form.cleaned_data["phone"]
         if workshop_request_form:
             self._apply_workshop_request(workshop_request_form)
         if additional_information:
@@ -67,7 +67,7 @@ class ProEngagementMixin:
             ConsortiumMailer.training_ambassador_signed_up(
                 pro=self.pro, training_experience=self.training_experience
             )
-            report_missing_record(self.training_ambassador_form, self.pro)
+            report_missing_record(self.training_ambassador_form, self.pro.user)
             ProMailer.welcome_training_ambassador(pro=self.pro)
         if self.workshop_request_form:
             answers = self.workshop_request_form.cleaned_data
@@ -79,7 +79,7 @@ class ProEngagementMixin:
                 if self.workshop_request_form.school
                 else "",
             )
-            report_missing_record(self.workshop_request_form, self.pro)
+            report_missing_record(self.workshop_request_form, self.pro.user)
 
     # The school she asks a workshop for is her structure only when she works there, and the job
     # she gave hers only when the list named it.
@@ -92,8 +92,10 @@ class ProEngagementMixin:
                 self.pro.job_title = form.cleaned_data["job_title"]
 
     def _apply_additional_information(self, answers):
-        for field in ("structure_type", "structure_name", "job_title", "phone", "postal_code"):
+        for field in ("structure_type", "structure_name", "job_title"):
             setattr(self.pro, field, answers[field])
+        for field in ("phone", "postal_code"):
+            setattr(self.pro.user, field, answers[field])
         if "structure_school" in answers:
             self.pro.structure_school = answers["structure_school"]
 

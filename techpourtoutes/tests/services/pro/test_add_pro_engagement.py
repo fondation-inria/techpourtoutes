@@ -82,7 +82,7 @@ def test_add_pro_engagement_adds_it_with_what_she_completed(pro):
 def test_add_pro_engagement_tells_her_and_the_team(pro):
     _add(pro, Pro.Engagement.SPONSOR)
 
-    subjects = [message.subject for message in _sent_to(pro.email)]
+    subjects = [message.subject for message in _sent_to(pro.user.email)]
     assert "Votre nouvelle demande d'engagement auprès de TechPourToutes" in subjects
     assert len(_sent_to("sponsor@example.com")) == 1
 
@@ -111,7 +111,7 @@ def test_add_pro_engagement_registers_a_new_mentor_on_jobirl(pro):
     assert result.success
     pro.refresh_from_db()
     assert pro.engagements == ["mentor"]
-    assert pro.jobirl_user_id == 287565
+    assert pro.user.jobirl_user_id == 287565
 
 
 @pytest.mark.django_db(transaction=True)
@@ -144,7 +144,7 @@ def test_add_pro_engagement_makes_her_a_training_ambassador(
 
     pro.refresh_from_db()
     assert pro.engagements == ["training_ambassador"]
-    assert pro.training_experiences.get().school == higher_ed_school
+    assert pro.user.training_experiences.get().school == higher_ed_school
     assert len(_sent_to("training@example.com")) == 1
 
 
@@ -191,4 +191,4 @@ def test_add_pro_engagement_takes_the_workshop_school_for_hers_when_she_works_th
     pro.refresh_from_db()
     assert (pro.structure_type, pro.structure_name, pro.job_title) == profile
     assert pro.structure_school == (school if takes_the_school else None)
-    assert pro.postal_code == "75001"
+    assert pro.user.postal_code == "75001"

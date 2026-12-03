@@ -11,7 +11,7 @@ STRUCTURE_TYPE = "Type de structure*"
 def test_edit_user_hides_the_structure_name_of_a_pro_without_a_structure(page, live_server, pro):
     pro.structure_type = "company"
     pro.save()
-    page.goto(f"{live_server.url}/se-connecter/token/{pro.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{pro.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/mon-compte/profil/")
     page.get_by_role("button", name="Modifier").first.click()
     structure_name = page.locator('input[name="structure_name"]')
@@ -28,7 +28,7 @@ def test_edit_user_empties_the_school_search_of_another_structure_type(page, liv
     pro.structure_type = "school"
     pro.structure_name = "Lycée Voltaire"
     pro.save()
-    page.goto(f"{live_server.url}/se-connecter/token/{pro.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{pro.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/mon-compte/profil/")
     page.get_by_role("button", name="Modifier").first.click()
     saved_school = page.get_by_text("Lycée Voltaire", exact=True)
@@ -47,7 +47,7 @@ def test_edit_user_empties_the_structure_name_of_another_structure_type(page, li
     pro.structure_type = "company"
     pro.structure_name = "Inria"
     pro.save()
-    page.goto(f"{live_server.url}/se-connecter/token/{pro.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{pro.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/mon-compte/profil/")
     page.get_by_role("button", name="Modifier").first.click()
     structure_name = page.locator('input[name="structure_name"]')

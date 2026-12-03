@@ -13,7 +13,7 @@ def test_approving_publishes_the_event_and_notifies_its_author(event):
     event.refresh_from_db()
     assert event.status == Event.Status.APPROVED
     message = mail.outbox[0]
-    assert message.to == [event.created_by.email]
+    assert message.to == [event.created_by.user.email]
     assert "en ligne" in message.subject
     assert "Bravo !" in message.body
 
@@ -28,7 +28,7 @@ def test_rejecting_notifies_its_author_without_publishing(event):
     event.refresh_from_db()
     assert event.status == Event.Status.REJECTED
     message = mail.outbox[0]
-    assert message.to == [event.created_by.email]
+    assert message.to == [event.created_by.user.email]
     assert "refusé" in message.subject
     assert "Adresse incomplète." in message.body
 

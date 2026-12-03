@@ -1,7 +1,7 @@
 from django.db import transaction
 
 from ...mailers import AuthMailer, ConsortiumMailer
-from ...models import Beneficiary
+from ...models import Beneficiary, User
 from ...tasks import send_beneficiary_welcome_email_task
 from ...utils.dates import compute_age
 from ...utils.missing_record import report_missing_record
@@ -26,7 +26,7 @@ class UpsertBeneficiary(BaseService):
     ):
         is_new = beneficiary is None
         self.beneficiary = beneficiary or Beneficiary(
-            username=beneficiary_data["email"], email=beneficiary_data["email"]
+            user=User(username=beneficiary_data["email"], email=beneficiary_data["email"])
         )
         if beneficiary_data:
             self.beneficiary.birth_date = beneficiary_data["birth_date"]
@@ -51,7 +51,7 @@ class UpsertBeneficiary(BaseService):
                 beneficiary=self.beneficiary, **makeuse_project_submission_data
             )
         if training_experience_form:
-            report_missing_record(training_experience_form, self.beneficiary)
+            report_missing_record(training_experience_form, self.beneficiary.user)
         if is_new:
             self._trigger_onboarding()
 
@@ -65,20 +65,20 @@ class UpsertBeneficiary(BaseService):
     ):
         if beneficiary_data:
             self._apply_identity(beneficiary_data)
-        if training_experience_form and not self.beneficiary.postal_code:
-            self.beneficiary.postal_code = training_experience_form.out_of_scope_postal_code
+        if training_experience_form and not self.beneficiary.user.postal_code:
+            self.beneficiary.user.postal_code = training_experience_form.out_of_scope_postal_code
         if mentoring_signup_data:
-            self.beneficiary.phone = mentoring_signup_data["phone"]
+            self.beneficiary.user.phone = mentoring_signup_data["phone"]
             if mentoring_signup_data["postal_code"]:
-                self.beneficiary.postal_code = mentoring_signup_data["postal_code"]
+                self.beneficiary.user.postal_code = mentoring_signup_data["postal_code"]
         if training_ambassador_request_data:
             self.beneficiary.has_requested_training_ambassador = True
         self.beneficiary.save()
 
     def _apply_identity(self, beneficiary_data):
-        self.beneficiary.first_name = beneficiary_data["first_name"]
-        self.beneficiary.last_name = beneficiary_data["last_name"]
-        self.beneficiary.brevo_sync_enabled = beneficiary_data["newsletter_consent"]
+        self.beneficiary.user.first_name = beneficiary_data["first_name"]
+        self.beneficiary.user.last_name = beneficiary_data["last_name"]
+        self.beneficiary.user.brevo_sync_enabled = beneficiary_data["newsletter_consent"]
 
     def _create_training_experience(self, training_experience_form):
         training_experience_form.save(self.beneficiary)
@@ -93,7 +93,9 @@ class UpsertBeneficiary(BaseService):
             self.fail_with_errors(result)
 
     def _trigger_onboarding(self):
-        AuthMailer.login_code(user=self.beneficiary, code=self.beneficiary.issue_login_code())
+        AuthMailer.login_code(
+            user=self.beneficiary.user, code=self.beneficiary.user.issue_login_code()
+        )
         send_beneficiary_welcome_email_task.apply_async(
             kwargs={"beneficiary_pk": str(self.beneficiary.pk)},
             countdown=_WELCOME_EMAIL_DELAY_SECONDS,

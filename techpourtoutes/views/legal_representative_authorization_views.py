@@ -55,7 +55,7 @@ def update_legal_representative_authorization(request, token):
 
 def _find(token):
     return (
-        LegalRepresentativeAuthorization.objects.select_related("beneficiary")
+        LegalRepresentativeAuthorization.objects.select_related("beneficiary__user")
         .filter(token=token)
         .first()
     )

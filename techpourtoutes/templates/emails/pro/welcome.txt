@@ -1,4 +1,4 @@
-Bonjour {{ pro.first_name }},
+Bonjour {{ pro.user.first_name }},
 
 
 Bienvenue dans la Coalition TechPourToutes et merci beaucoup pour votre engagement !

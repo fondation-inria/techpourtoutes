@@ -2,15 +2,15 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from .profile import Profile
 from .school import School
 from .structure_type import StructureType
-from .user import User
 
 # Created by migration 0056, which keeps its own copy of the name.
 EVENT_MODERATOR_GROUP_NAME = "Chargée de mission"
 
 
-class Pro(User):
+class Pro(Profile):
     class Engagement(models.TextChoices):
         MENTOR = "mentor", _("mentorer")
         INTERNSHIPS = "internships", _("accueillir une stagiaire")
@@ -54,11 +54,6 @@ class Pro(User):
         verbose_name = _("pro")
         verbose_name_plural = _("pros")
 
-    def save(self, *args, **kwargs):
-        if not self.pk:
-            self.set_unusable_password()
-        super().save(*args, **kwargs)
-
     def add_engagement(self, engagement):
         engagement = str(engagement)
         if engagement not in self.engagements:
@@ -93,6 +88,9 @@ class Pro(User):
     @property
     def default_event_organizer(self):
         """A Chargée de mission proposes events on behalf of others"""
-        if self.groups.filter(name=EVENT_MODERATOR_GROUP_NAME).exists() or self.is_superuser:
+        if (
+            self.user.groups.filter(name=EVENT_MODERATOR_GROUP_NAME).exists()
+            or self.user.is_superuser
+        ):
             return ""
         return self.structure_name

@@ -1,4 +1,4 @@
-Bonjour {{ beneficiary.first_name }},
+Bonjour {{ beneficiary.user.first_name }},
 
 
 Bienvenue chez TechPourToutes, merci de ton inscription !

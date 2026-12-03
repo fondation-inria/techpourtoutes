@@ -7,48 +7,48 @@ from techpourtoutes.mailers import AccountMailer
 
 @pytest.mark.django_db
 def test_delete_account_sends_confirmation_email_with_vous_form_to_pro(pro):
-    AccountMailer.deletion_confirmation(user=pro)
+    AccountMailer.deletion_confirmation(user=pro.user)
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [pro.email]
+    assert message.to == [pro.user.email]
     assert message.subject == "Confirmation de suppression de votre compte"
-    assert pro.first_name in message.body
+    assert pro.user.first_name in message.body
     assert "vous confirmons" in message.body
 
 
 @pytest.mark.django_db
 def test_delete_account_sends_confirmation_email_with_tu_form_to_beneficiary(beneficiary):
-    AccountMailer.deletion_confirmation(user=beneficiary)
+    AccountMailer.deletion_confirmation(user=beneficiary.user)
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [beneficiary.email]
+    assert message.to == [beneficiary.user.email]
     assert message.subject == "Confirmation de suppression de ton compte"
-    assert beneficiary.first_name in message.body
+    assert beneficiary.user.first_name in message.body
     assert "te confirmons" in message.body
 
 
 @pytest.mark.django_db
 def test_delete_account_confirmation_sent_from_agir_address_for_pro(pro):
-    AccountMailer.deletion_confirmation(user=pro)
+    AccountMailer.deletion_confirmation(user=pro.user)
 
     assert mail.outbox[0].from_email == "TechPourToutes <agir@techpourtoutes.io>"
 
 
 @pytest.mark.django_db
 def test_delete_account_confirmation_sent_from_bonjour_address_for_beneficiary(beneficiary):
-    AccountMailer.deletion_confirmation(user=beneficiary)
+    AccountMailer.deletion_confirmation(user=beneficiary.user)
 
     assert mail.outbox[0].from_email == "TechPourToutes <bonjour@techpourtoutes.io>"
 
 
 @pytest.mark.django_db
 def test_delete_account_email_includes_jobirl_information_for_pro_with_jobirl_account(pro):
-    pro.jobirl_user_id = 12345
+    pro.user.jobirl_user_id = 12345
     pro.save()
 
-    AccountMailer.deletion_confirmation(user=pro)
+    AccountMailer.deletion_confirmation(user=pro.user)
 
     body = mail.outbox[0].body
 
@@ -58,7 +58,7 @@ def test_delete_account_email_includes_jobirl_information_for_pro_with_jobirl_ac
 
 @pytest.mark.django_db
 def test_delete_account_email_omits_jobirl_information_for_pro_without_jobirl_account(pro):
-    AccountMailer.deletion_confirmation(user=pro)
+    AccountMailer.deletion_confirmation(user=pro.user)
 
     body = mail.outbox[0].body
 
@@ -70,10 +70,10 @@ def test_delete_account_email_omits_jobirl_information_for_pro_without_jobirl_ac
 def test_delete_account_email_includes_jobirl_information_for_beneficiary_with_jobirl_account(
     beneficiary,
 ):
-    beneficiary.jobirl_user_id = 6789
+    beneficiary.user.jobirl_user_id = 6789
     beneficiary.save()
 
-    AccountMailer.deletion_confirmation(user=beneficiary)
+    AccountMailer.deletion_confirmation(user=beneficiary.user)
 
     body = mail.outbox[0].body
 
@@ -85,7 +85,7 @@ def test_delete_account_email_includes_jobirl_information_for_beneficiary_with_j
 def test_delete_account_email_omits_jobirl_information_for_beneficiary_without_jobirl_account(
     beneficiary,
 ):
-    AccountMailer.deletion_confirmation(user=beneficiary)
+    AccountMailer.deletion_confirmation(user=beneficiary.user)
 
     body = mail.outbox[0].body
 
@@ -95,7 +95,7 @@ def test_delete_account_email_omits_jobirl_information_for_beneficiary_without_j
 
 @pytest.mark.django_db
 def test_delete_account_confirmation_attaches_its_brevo_tags(pro):
-    AccountMailer.deletion_confirmation(user=pro)
+    AccountMailer.deletion_confirmation(user=pro.user)
 
     assert mail.outbox[0].tags == [
         "utilisateur",
@@ -108,10 +108,10 @@ def test_delete_account_confirmation_attaches_its_brevo_tags(pro):
     JOBIRL_ACCOUNT_DELETION_RECIPIENTS=["dpo@example.com"],
 )
 def test_delete_jobirl_account_request_sends_email_to_configured_recipients(pro):
-    pro.jobirl_user_id = 12345
+    pro.user.jobirl_user_id = 12345
     pro.save()
 
-    AccountMailer.request_jobirl_account_deletion(user=pro)
+    AccountMailer.request_jobirl_account_deletion(user=pro.user)
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
@@ -120,9 +120,9 @@ def test_delete_jobirl_account_request_sends_email_to_configured_recipients(pro)
     assert message.subject == "Demande de suppression de données personnelles"
 
     body = message.body
-    assert pro.first_name in body
-    assert pro.last_name in body
-    assert str(pro.jobirl_user_id) in body
+    assert pro.user.first_name in body
+    assert pro.user.last_name in body
+    assert str(pro.user.jobirl_user_id) in body
 
 
 @pytest.mark.django_db
@@ -130,7 +130,7 @@ def test_delete_jobirl_account_request_sends_email_to_configured_recipients(pro)
     JOBIRL_ACCOUNT_DELETION_RECIPIENTS=["dpo@example.com"],
 )
 def test_delete_jobirl_account_request_attaches_its_brevo_tags(pro):
-    AccountMailer.request_jobirl_account_deletion(user=pro)
+    AccountMailer.request_jobirl_account_deletion(user=pro.user)
 
     assert mail.outbox[0].tags == [
         "interne",
@@ -143,7 +143,7 @@ def test_delete_jobirl_account_request_attaches_its_brevo_tags(pro):
     LATITUDE_ACCOUNT_DELETION_RECIPIENTS=["latitudes@example.com"],
 )
 def test_delete_latitudes_account_request_sends_email_to_configured_recipients(pro):
-    AccountMailer.request_latitudes_account_deletion(user=pro)
+    AccountMailer.request_latitudes_account_deletion(user=pro.user)
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
@@ -152,8 +152,8 @@ def test_delete_latitudes_account_request_sends_email_to_configured_recipients(p
     assert message.subject == "Demande de suppression de données personnelles"
 
     body = message.body
-    assert pro.first_name in body
-    assert pro.last_name in body
+    assert pro.user.first_name in body
+    assert pro.user.last_name in body
 
 
 @pytest.mark.django_db
@@ -161,7 +161,7 @@ def test_delete_latitudes_account_request_sends_email_to_configured_recipients(p
     LATITUDE_ACCOUNT_DELETION_RECIPIENTS=["latitudes@example.com"],
 )
 def test_delete_latitudes_account_request_attaches_its_brevo_tags(pro):
-    AccountMailer.request_latitudes_account_deletion(user=pro)
+    AccountMailer.request_latitudes_account_deletion(user=pro.user)
 
     assert mail.outbox[0].tags == [
         "interne",

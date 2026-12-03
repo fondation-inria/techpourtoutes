@@ -8,7 +8,7 @@ from techpourtoutes.services.legal_representative_authorization.send_proof impor
 
 @shared_task
 def send_legal_representative_authorization_proof_task(authorization_pk: str):
-    authorization = LegalRepresentativeAuthorization.objects.select_related("beneficiary").get(
-        pk=authorization_pk
-    )
+    authorization = LegalRepresentativeAuthorization.objects.select_related(
+        "beneficiary__user"
+    ).get(pk=authorization_pk)
     SendLegalRepresentativeAuthorizationProof(authorization=authorization)

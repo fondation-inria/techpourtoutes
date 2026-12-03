@@ -70,12 +70,12 @@ def test_create_beneficiary_saves_beneficiary_with_expected_fields():
     result = _create_beneficiary()
 
     assert result.success is True
-    beneficiary = Beneficiary.objects.get(email="lea@example.com")
-    assert beneficiary.first_name == "Léa"
-    assert beneficiary.last_name == "Petit"
+    beneficiary = Beneficiary.objects.get(user__email="lea@example.com")
+    assert beneficiary.user.first_name == "Léa"
+    assert beneficiary.user.last_name == "Petit"
     assert beneficiary.birth_date == date(1995, 1, 1)
-    assert beneficiary.brevo_sync_enabled is True
-    assert beneficiary.phone == ""
+    assert beneficiary.user.brevo_sync_enabled is True
+    assert beneficiary.user.phone == ""
     assert result.beneficiary == beneficiary
 
 
@@ -95,7 +95,7 @@ def test_create_beneficiary_saves_the_postal_code_of_her_parcours():
 
     _create_beneficiary(training_experience_form=form)
 
-    assert Beneficiary.objects.get(email="lea@example.com").postal_code == "29200"
+    assert Beneficiary.objects.get(user__email="lea@example.com").user.postal_code == "29200"
 
 
 @pytest.mark.django_db
@@ -127,7 +127,7 @@ def test_create_beneficiary_wants_mentor_and_minor_hands_over_her_legal_represen
             mentoring_signup_data=_minor_mentoring_data(),
         )
 
-    assert result.beneficiary.phone == "+33612345678"
+    assert result.beneficiary.user.phone == "+33612345678"
     assert MockSignUp.call_args.kwargs["is_minor"] is True
     assert MockSignUp.call_args.kwargs["mentoring_signup_data"] == _minor_mentoring_data()
 
@@ -145,7 +145,7 @@ def test_create_beneficiary_wants_mentor_and_adult_signs_up_for_mentoring():
         is_minor=False,
         mentoring_signup_data=_minor_mentoring_data(),
     )
-    assert result.beneficiary.phone == "+33612345678"
+    assert result.beneficiary.user.phone == "+33612345678"
 
 
 @pytest.mark.django_db
@@ -164,7 +164,7 @@ def test_a_refused_mentoring_sign_up_rolls_the_whole_account_back():
 
     assert result.failure is True
     assert result.errors == ["EMAIL ALREADY EXISTS"]
-    assert not Beneficiary.objects.filter(email="lea@example.com").exists()
+    assert not Beneficiary.objects.filter(user__email="lea@example.com").exists()
     assert mail.outbox == []
     apply_async.assert_not_called()
 
@@ -181,7 +181,7 @@ def test_updates_phone_and_signs_up_an_adult(beneficiary):
 
     assert result.success is True
     beneficiary.refresh_from_db()
-    assert beneficiary.phone == "+33612345678"
+    assert beneficiary.user.phone == "+33612345678"
     MockSignUp.assert_called_once_with(
         beneficiary=beneficiary, is_minor=False, mentoring_signup_data=_minor_mentoring_data()
     )
@@ -212,7 +212,7 @@ def test_saves_the_postal_code_she_gives_before_signing_up(beneficiary):
     postal_code_at_sign_up = []
 
     def sign_up(**kwargs):
-        postal_code_at_sign_up.append(kwargs["beneficiary"].postal_code)
+        postal_code_at_sign_up.append(kwargs["beneficiary"].user.postal_code)
         return _signed_up()
 
     with patch(SIGN_UP, side_effect=sign_up):
@@ -220,12 +220,12 @@ def test_saves_the_postal_code_she_gives_before_signing_up(beneficiary):
 
     assert postal_code_at_sign_up == ["29200"]
     beneficiary.refresh_from_db()
-    assert beneficiary.postal_code == "29200"
+    assert beneficiary.user.postal_code == "29200"
 
 
 @pytest.mark.django_db
 def test_keeps_her_postal_code_when_none_is_asked(beneficiary):
-    beneficiary.postal_code = "75011"
+    beneficiary.user.postal_code = "75011"
     beneficiary.save()
     data = {**_minor_mentoring_data(), "postal_code": ""}
 
@@ -233,7 +233,7 @@ def test_keeps_her_postal_code_when_none_is_asked(beneficiary):
         UpsertBeneficiary(beneficiary=beneficiary, mentoring_signup_data=data)
 
     beneficiary.refresh_from_db()
-    assert beneficiary.postal_code == "75011"
+    assert beneficiary.user.postal_code == "75011"
 
 
 @pytest.mark.django_db
@@ -260,7 +260,7 @@ def test_adding_mentoring_to_an_existing_beneficiary_sends_no_onboarding_email(b
 
 @pytest.mark.django_db
 def test_keeps_her_postal_code_over_the_one_of_her_parcours(beneficiary):
-    beneficiary.postal_code = "75011"
+    beneficiary.user.postal_code = "75011"
     beneficiary.save()
     form = _training_experience_form()
     form.out_of_scope_postal_code = "29200"
@@ -268,4 +268,4 @@ def test_keeps_her_postal_code_over_the_one_of_her_parcours(beneficiary):
     UpsertBeneficiary(beneficiary=beneficiary, training_experience_form=form)
 
     beneficiary.refresh_from_db()
-    assert beneficiary.postal_code == "75011"
+    assert beneficiary.user.postal_code == "75011"

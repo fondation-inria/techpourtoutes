@@ -23,7 +23,7 @@ def test_admin_mounts_at_configured_url(client):
 
 @pytest.mark.django_db
 def test_admin_requires_verified_otp_device(client, admin_pro):
-    client.force_login(admin_pro)  # authenticated, but no verified second factor
+    client.force_login(admin_pro.user)  # authenticated, but no verified second factor
     assert client.get(reverse("admin:index")).status_code == 302
 
 
@@ -34,6 +34,6 @@ def test_admin_accessible_with_verified_otp_device(verified_admin_client):
 
 @pytest.mark.django_db
 def test_admin_2fa_can_be_disabled_outside_debug(client, admin_pro):
-    client.force_login(admin_pro)  # authenticated, no verified second factor
+    client.force_login(admin_pro.user)  # authenticated, no verified second factor
     with override_settings(DISABLE_ADMIN_2FA=True):
         assert client.get(reverse("admin:index")).status_code == 200

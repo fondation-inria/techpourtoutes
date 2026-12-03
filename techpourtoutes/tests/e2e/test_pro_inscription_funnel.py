@@ -61,7 +61,7 @@ def test_retired_sponsor_joins_with_a_message_for_the_team(page, new_funnel_url)
     page.get_by_role("button", name="Rejoindre la coalition").click()
 
     expect(page.get_by_text("Saisissez le code reçu par mail")).to_be_visible()
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert pro.engagements == ["sponsor"]
     assert pro.structure_type == "retired"
     assert any("Je peux aussi relire des CV." in m.body for m in mail.outbox)
@@ -97,7 +97,7 @@ def test_a_teacher_picks_her_school_where_others_name_their_structure(page, new_
     page.get_by_role("button", name="Rejoindre la coalition").click()
 
     expect(page.get_by_text("Saisissez le code reçu par mail")).to_be_visible()
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert pro.structure_type == "school"
     assert pro.structure_name == "Lycée Voltaire"
 

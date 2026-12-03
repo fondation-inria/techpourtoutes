@@ -27,7 +27,7 @@ def test_form_prefills_from_experience_with_higher_ed_school(
     beneficiary, higher_ed_school, higher_ed_formation
 ):
     experience = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=higher_ed_school,
         formation=higher_ed_formation,
         level=Level.BAC_1,
@@ -45,7 +45,7 @@ def test_form_locks_period_label_for_current_school_year_experience(
     beneficiary, school, formation
 ):
     current = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         formation=formation,
         level=Level.TERMINALE,
@@ -75,7 +75,7 @@ def test_form_locks_period_label_for_current_school_year_experience(
 @pytest.mark.django_db
 def test_form_rejects_duplicate_period_label_for_same_beneficiary(beneficiary, school, formation):
     TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         formation=formation,
         level=Level.TERMINALE,
@@ -101,7 +101,7 @@ def test_form_rejects_duplicate_period_label_for_same_beneficiary(beneficiary, s
 @pytest.mark.django_db
 def test_form_allows_keeping_own_period_label_when_editing(beneficiary, school, formation):
     experience = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         formation=formation,
         level=Level.TERMINALE,
@@ -211,7 +211,7 @@ def test_a_missing_formation_keeps_the_school_and_saves_nothing_else(beneficiary
     )
     assert form.is_valid(), form.errors
 
-    experience = form.save(TrainingExperience(user=beneficiary))
+    experience = form.save(TrainingExperience(user=beneficiary.user))
 
     assert experience.school == school
     assert experience.formation is None
@@ -221,7 +221,7 @@ def test_a_missing_formation_keeps_the_school_and_saves_nothing_else(beneficiary
 @pytest.mark.django_db
 def test_form_prefills_an_out_of_scope_experience_with_its_typed_names(beneficiary):
     experience = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         level=Level.TERMINALE,
         start_date=date(2024, 9, 1),
         end_date=date(2025, 8, 31),
@@ -240,7 +240,7 @@ def test_form_prefills_an_out_of_scope_experience_with_its_typed_names(beneficia
 @pytest.mark.django_db
 def test_finding_the_school_again_erases_its_typed_name(beneficiary, school, formation):
     experience = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         level=Level.TERMINALE,
         start_date=date(2024, 9, 1),
         end_date=date(2025, 8, 31),
@@ -313,7 +313,7 @@ def test_form_for_current_year_creates_experience_when_not_enrolled_is_unchecked
     )
     assert form.is_valid(), form.errors
 
-    experience = form.save(TrainingExperience(user=beneficiary))
+    experience = form.save(TrainingExperience(user=beneficiary.user))
     experience.refresh_from_db()
     assert experience.start_date == current_school_year_start_date()
     assert experience.school == school
