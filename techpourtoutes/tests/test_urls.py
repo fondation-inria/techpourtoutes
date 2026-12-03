@@ -28,3 +28,23 @@ def test_legacy_sign_up_page_redirects_permanently_to_beneficiary_inscription_fu
 
     assert (reverse("new_beneficiary_inscription_funnel"), 301) in response.redirect_chain
     assert response.redirect_chain[-1] == (reverse("beneficiary_inscription_funnel"), 302)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("legacy_path", "url_name"),
+    [
+        ("/techpourtoutes-c-est-quoi-596446/", "home"),
+        ("/techpourtoutes-pour-qui-458112/", "home"),
+        ("/les-metiers-du-numerique-300966/", "home"),
+        ("/questions/", "home"),
+        ("/mentions-legales-044601/", "mentions_legales"),
+        ("/rejoignez-l-equipe-621403/", "notre_manifeste"),
+        ("/qui-sommes-nous-008851/", "qui_sommes_nous"),
+    ],
+)
+def test_legacy_page_redirects_permanently(client, legacy_path, url_name):
+    response = client.get(legacy_path)
+
+    assert response.status_code == 301
+    assert response["Location"] == reverse(url_name)

@@ -241,3 +241,28 @@ Le nombre de workers et de threads est configurable via des variables d'environn
 
 Ces valeurs sont lues par `gunicorn.conf.py` à la racine du projet.
 
+
+## Licence
+
+Copyright © 2026 Fondation Inria
+
+Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le modifier selon les termes de la GNU Affero General Public License publiée par la Free Software Foundation, soit la version 3 de la licence, soit (à votre choix) toute version ultérieure. Il est distribué dans l'espoir qu'il sera utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite de QUALITÉ MARCHANDE ou d'ADÉQUATION À UN USAGE PARTICULIER. Le texte complet de la licence est dans le fichier [`LICENSE`](LICENSE).
+
+### Éléments tiers
+
+Les éléments suivants, inclus dans le dépôt, restent sous leur propre licence et ne sont pas couverts par l'AGPL :
+
+| Élément | Emplacement | Auteur | Licence |
+| --- | --- | --- | --- |
+| Police Mazius Display | `ui/static/fonts/mazius-display/` | Collletttivo | SIL Open Font License 1.1 ([`LICENSE.txt`](ui/static/fonts/mazius-display/LICENSE.txt)) |
+| Police Satoshi | `ui/static/fonts/satoshi/` | Indian Type Foundry (Fontshare) | ITF Free Font License ([`FFL.txt`](ui/static/fonts/satoshi/FFL.txt)) |
+| htmx | `ui/static/js/htmx.min.js` | Big Sky Software | Zero-Clause BSD |
+| Alpine.js | `ui/static/js/alpine.min.js` | Caleb Porzio et contributrices | MIT |
+| Sentry JavaScript SDK | `ui/static/js/sentry.min.js` | Functional Software, Inc. (Sentry) | MIT |
+| Tailwind CSS, daisyUI | `ui/static/css/tailwind.css` (généré) | Tailwind Labs, Pouya Saadeghi | MIT |
+
+Les dépendances Python et npm sont distribuées sous leurs propres licences, indiquées dans leurs paquets.
+
+Les noms, logos et identités visuelles de TechPourToutes et de la Fondation Inria, les logos des partenaires (Apec, Carif-Oref, MyFuture, Onisep, Accenture, Dusens, La Poste…) et les photographies des témoignages ne sont pas couverts par l'AGPL : ils appartiennent à leurs titulaires respectifs et ne peuvent être réutilisés sans leur accord.
+
+Les échantillons de données sous `data/` proviennent de leurs producteurs (Onisep, Insee, Apec, MyFuture) et restent soumis à leurs conditions de réutilisation.

@@ -14,6 +14,22 @@ urlpatterns = [
         RedirectView.as_view(pattern_name="new_beneficiary_inscription_funnel", permanent=True),
     ),
     path(
+        "techpourtoutes-c-est-quoi-596446/",
+        RedirectView.as_view(pattern_name="home", permanent=True),
+    ),
+    path(
+        "techpourtoutes-pour-qui-458112/",
+        RedirectView.as_view(pattern_name="home", permanent=True),
+    ),
+    path(
+        "les-metiers-du-numerique-300966/",
+        RedirectView.as_view(pattern_name="home", permanent=True),
+    ),
+    path(
+        "questions/",
+        RedirectView.as_view(pattern_name="home", permanent=True),
+    ),
+    path(
         "inscription/", views.beneficiary_inscription_funnel, name="beneficiary_inscription_funnel"
     ),
     path(
