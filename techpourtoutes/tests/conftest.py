@@ -278,6 +278,7 @@ def school_record():
             "region_cog": "84",
             "longitude_x": 5.76804,
             "latitude_y": 45.1935,
+            "journees_portes_ouvertes": "le 18/11/2026 de 13h30 à 17h30",
             "url_et_id_onisep": f"{ONISEP}/etablissement/slug/ENS.{onisep_id}",
             **overrides,
         }

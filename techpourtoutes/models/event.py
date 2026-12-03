@@ -21,6 +21,7 @@ from ..utils.time_zones import TimeZone, time_zone_for
 from .base import BaseModel, BaseQuerySet
 from .mixins import SearchableQuerySetMixin, SlugFromTitleMixin
 from .pro import Pro
+from .school import School
 
 # The instant an event ends: its end date and time, read on its own clock.
 _ENDS_AT = models.Func(
@@ -224,6 +225,7 @@ class Event(SlugFromTitleMixin, BaseModel):
     end_date = models.DateField(verbose_name=_("date de fin"))
     start_time = models.TimeField(verbose_name=_("heure de début"))
     end_time = models.TimeField(verbose_name=_("heure de fin"))
+    shows_times = models.BooleanField(default=True, verbose_name=_("afficher les horaires"))
     time_zone = models.CharField(
         max_length=40,
         choices=TimeZone.choices,
@@ -277,6 +279,15 @@ class Event(SlugFromTitleMixin, BaseModel):
         max_length=255, blank=True, verbose_name=_("alternative textuelle du visuel")
     )
     image_credit = models.CharField(max_length=255, blank=True, verbose_name=_("crédit du visuel"))
+    # The open houses imported from Onisep: re-importing finds them back by school and date.
+    school = models.ForeignKey(
+        School,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="open_houses",
+        verbose_name=_("établissement"),
+    )
     search_vector = models.GeneratedField(
         expression=search_vector(("title", "A"), ("organizer", "B"), ("description", "C")),
         output_field=SearchVectorField(),
@@ -292,6 +303,11 @@ class Event(SlugFromTitleMixin, BaseModel):
         ordering = ["start_date", "start_time"]
         indexes = [GinIndex(fields=["search_vector"], name="event_search_vector")]
         constraints = [
+            models.UniqueConstraint(
+                fields=["school", "start_date"],
+                condition=models.Q(school__isnull=False),
+                name="one_open_house_per_school_and_day",
+            ),
             models.CheckConstraint(
                 condition=models.Q(end_date__gt=models.F("start_date"))
                 | models.Q(end_date=models.F("start_date"), end_time__gte=models.F("start_time")),

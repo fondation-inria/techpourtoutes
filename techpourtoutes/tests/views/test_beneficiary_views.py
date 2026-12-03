@@ -2671,6 +2671,17 @@ def test_show_event_names_the_time_zone_of_an_event_away_from_paris(client, pro)
 
 
 @pytest.mark.django_db
+def test_show_event_leaves_out_the_hours_it_does_not_show(client, pro):
+    event = approved_event(pro, start_time=time(9, 30), end_time=time(17, 45), shows_times=False)
+    event.save()
+
+    content = client.get(reverse("show_event", args=[event.slug])).content.decode()
+
+    assert event.date_range_label in content
+    assert "9h30" not in content
+
+
+@pytest.mark.django_db
 def test_show_event_hides_events_awaiting_validation(client, event):
     response = client.get(reverse("show_event", args=[event.slug]))
 
@@ -2725,8 +2736,24 @@ def test_show_event_shows_no_cta_for_an_open_event(client, pro):
 
 
 @pytest.mark.django_db
+def test_show_event_shows_a_participate_cta_for_an_open_event_with_a_link(client, pro):
+    open_house = approved_event(
+        pro, access_type=Event.AccessType.OPEN, registration_url="https://example.com/jpo"
+    )
+    open_house.save()
+
+    content = client.get(reverse("show_event", args=[open_house.slug])).content
+
+    assert reverse("show_participation_modal", args=[open_house.pk]).encode() in content
+
+
+@pytest.mark.django_db
 def test_show_event_shows_a_participate_cta_for_a_registration_event(client, pro):
-    registration = approved_event(pro, access_type=Event.AccessType.REGISTRATION)
+    registration = approved_event(
+        pro,
+        access_type=Event.AccessType.REGISTRATION,
+        registration_url="https://example.com/inscription",
+    )
     registration.save()
 
     response = client.get(reverse("show_event", args=[registration.slug]))
@@ -2737,7 +2764,11 @@ def test_show_event_shows_a_participate_cta_for_a_registration_event(client, pro
 
 @pytest.mark.django_db
 def test_show_event_shows_a_candidacy_cta_for_a_candidacy_event(client, pro):
-    candidacy = approved_event(pro, access_type=Event.AccessType.CANDIDACY)
+    candidacy = approved_event(
+        pro,
+        access_type=Event.AccessType.CANDIDACY,
+        registration_url="https://example.com/inscription",
+    )
     candidacy.save()
 
     response = client.get(reverse("show_event", args=[candidacy.slug]))
@@ -2750,7 +2781,11 @@ def test_show_event_shows_a_candidacy_cta_for_a_candidacy_event(client, pro):
 def test_show_event_shows_the_participation_cta_to_a_connected_pro(
     client, pro, valid_pro_model_data
 ):
-    registration = approved_event(pro, access_type=Event.AccessType.REGISTRATION)
+    registration = approved_event(
+        pro,
+        access_type=Event.AccessType.REGISTRATION,
+        registration_url="https://example.com/inscription",
+    )
     registration.save()
     client.force_login(other_pro(valid_pro_model_data))
 
@@ -2945,6 +2980,21 @@ def test_show_participation_modal_offers_the_external_link_for_registration(clie
     assert response.status_code == 200
     assert "pour t'inscrire" in response.content.decode()
     assert b"https://example.com/inscription" in response.content
+
+
+@pytest.mark.django_db
+def test_show_participation_modal_says_an_open_event_needs_no_registration(client, pro):
+    open_house = approved_event(
+        pro, access_type=Event.AccessType.OPEN, registration_url="https://example.com/jpo"
+    )
+    open_house.save()
+
+    content = client.get(reverse("show_participation_modal", args=[open_house.pk])).content
+    content = content.decode()
+
+    assert "Tu vas être redirigée vers le site de l'établissement" in content
+    assert "inscription" not in content
+    assert "https://example.com/jpo" in content
 
 
 @pytest.mark.django_db

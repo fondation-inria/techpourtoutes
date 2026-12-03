@@ -49,6 +49,19 @@ def test_event_updated_links_to_the_event(event, beneficiary):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("shows_times", [True, False])
+def test_event_updated_only_gives_the_times_the_event_shows(event, beneficiary, shows_times):
+    event.shows_times = shows_times
+
+    BeneficiaryMailer.event_updated(event=event, beneficiary=beneficiary)
+
+    message = mail.outbox[0]
+    for content in (message.body, message.alternatives[0][0]):
+        assert event.date_range_label in content
+        assert ("entre 9h00 et 18h00" in content) == shows_times
+
+
+@pytest.mark.django_db
 def test_legal_representative_authorization_signed_names_the_signatory(authorization):
     authorization.legal_representative_name = "Marie Dupont"
 

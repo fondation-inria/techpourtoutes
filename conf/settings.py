@@ -193,6 +193,9 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
 
+# The pro account authoring the events the platform imports, such as the schools' open houses.
+PLATFORM_PRO_EMAIL = env("PLATFORM_PRO_EMAIL", default="plateforme@techpourtoutes.io")
+
 # Email
 DEFAULT_FROM_EMAIL = env(
     "DEFAULT_FROM_EMAIL", default="TechPourToutes <noreply@techpourtoutes.io>"

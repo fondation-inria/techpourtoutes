@@ -30,6 +30,7 @@ def test_import_maps_every_kept_column(school_record):
     assert school.region_code == "84"
     assert school.longitude == 5.76804
     assert school.latitude == 45.1935
+    assert school.open_house_label == "le 18/11/2026 de 13h30 à 17h30"
     assert school.name_normalized == "Ecole nationale superieure d'informatique"
 
 

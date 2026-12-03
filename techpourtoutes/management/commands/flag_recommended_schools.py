@@ -5,7 +5,7 @@ from techpourtoutes.services.school.flag_recommended_schools import FlagRecommen
 
 
 class Command(BaseCommand):
-    help = "Flag the schools matching one of the recommendation criteria"
+    help = "Flag the schools of the curated recommendation lists"
 
     def add_arguments(self, parser):
         parser.add_argument(

@@ -10,6 +10,7 @@ from .import_myfuture_job_postings import import_myfuture_job_postings_task
 from .import_onisep_formation_actions import import_onisep_formation_actions_task
 from .import_onisep_formations import import_onisep_formations_task
 from .import_onisep_schools import import_onisep_schools_task
+from .import_school_open_houses import import_school_open_houses_task
 from .notify_workshop_request import notify_workshop_request_task
 from .send_beneficiary_welcome_email import send_beneficiary_welcome_email_task
 from .send_event_updated_email import send_event_updated_email_task
@@ -34,6 +35,7 @@ __all__ = (
     "import_onisep_formation_actions_task",
     "import_onisep_formations_task",
     "import_onisep_schools_task",
+    "import_school_open_houses_task",
     "notify_workshop_request_task",
     "send_beneficiary_welcome_email_task",
     "send_event_updated_email_task",

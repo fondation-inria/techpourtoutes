@@ -1,6 +1,7 @@
 from techpourtoutes.models import Formation, FormationAction, School
 from techpourtoutes.services.base import BaseService
 from techpourtoutes.utils.onisep import onisep_id_from_url
+from techpourtoutes.utils.urls import valid_url
 
 UNKNOWN_SCOPE_MESSAGE = "Périmètre d'import inconnu : {scope}."
 
@@ -24,17 +25,25 @@ class UpsertFormationActions(BaseService):
         formation_pks = dict(Formation.objects.values_list("onisep_id", "pk"))
         school_pks = dict(School.objects.values_list("onisep_id", "pk"))
 
-        actions = {}
+        actions, websites = {}, {}
         for record in records:
             action = self._action(record, formation_pks, school_pks)
             if action is not None:
                 actions[action.onisep_id] = action
+                if website := valid_url(record.get("ens_site_web")):
+                    websites[action.school_id] = website
 
         FormationAction.objects.bulk_create(
             list(actions.values()),
             update_conflicts=True,
             unique_fields=["onisep_id"],
             update_fields=["formation_id", "school_id"],
+            batch_size=1000,
+        )
+
+        School.objects.bulk_update(
+            [School(pk=pk, website=website) for pk, website in websites.items()],
+            ["website"],
             batch_size=1000,
         )
 
