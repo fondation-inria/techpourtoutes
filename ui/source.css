@@ -240,8 +240,9 @@
   }
 }
 
-@plugin "daisyui";
-@plugin "daisyui/theme" {
+@source not "../.django_tailwind_cli/daisyui{,*}.mjs";
+@plugin "../.django_tailwind_cli/daisyui.mjs";
+@plugin "../.django_tailwind_cli/daisyui-theme.mjs" {
   name: "techpourtoutes";
   default: true;
 
