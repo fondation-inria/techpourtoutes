@@ -1,4 +1,4 @@
-{% if not user.is_training_ambassador %}
+{% if not pro.is_training_ambassador %}
     {% if user.jobirl_user_id %}
         <c-components.card-link color="yellow" title="Mentorat" button="Rejoindre mon espace mentorat" href="{% url "login_to_jobirl" %}" target="_blank">
             Retrouvez les échanges avec votre mentorée et des conseils directement dans l'espace dédié.
@@ -10,11 +10,11 @@
     {% endif %}
 {% endif %}
 
-{% if user.events.upcoming.approved.exists %}
+{% if pro.events.upcoming.approved.exists %}
     <c-components.card-link color="blue" title="Événements"
                             button="Gérer mes événements"
                             href="{% url "index_pro_events" %}">
-    {% with approved_upcoming_event_count=user.events.upcoming.approved.count %}
+    {% with approved_upcoming_event_count=pro.events.upcoming.approved.count %}
         Vous avez {{ approved_upcoming_event_count }} événement{% if approved_upcoming_event_count > 1 %}s{% endif %} en cours ou à venir.
     {% endwith %}
     </c-components.card-link>
@@ -26,8 +26,8 @@
     </c-components.card-link>
 {% endif %}
 
-{% if user.may_be_training_ambassador %}
-    {% if user.is_training_ambassador %}
+{% if pro.may_be_training_ambassador %}
+    {% if pro.is_training_ambassador %}
         <c-components.card-link color="green" title="Ambassadorat étudiant" button="Rejoindre le forum" href="{% url "new_upcoming_feature_notification" %}">
             Retrouvez vos discussions en cours et participez à de nouveaux échanges.
         </c-components.card-link>
@@ -38,8 +38,8 @@
     {% endif %}
 {% endif %}
 
-{% if not user.is_training_ambassador %}
-    {% if user.is_work_ambassador %}
+{% if not pro.is_training_ambassador %}
+    {% if pro.is_work_ambassador %}
         <c-components.card-link color="orange" title="Ambassadorat métier" button="Rejoindre le forum" href="{% url "new_upcoming_feature_notification" %}">
             Retrouvez vos discussions en cours et participez à de nouveaux échanges.
         </c-components.card-link>
@@ -49,7 +49,7 @@
         </c-components.card-link>
     {% endif %}
 
-    {% if user.has_internships %}
+    {% if pro.has_internships %}
         <c-components.card-link color="purple" title="Stages &amp; alternances" button="Aller sur la plateforme de stages" href="https://stages.techpourtoutes.io/professionnels" target="_blank">
             Retrouvez vos offres de stage et d'alternance.
         </c-components.card-link>
@@ -59,9 +59,9 @@
         </c-components.card-link>
     {% endif %}
 
-    {% if user.has_workshops %}
+    {% if pro.has_workshops %}
         <c-components.card-link color="yellow" title="Ateliers en classe" button="Demander un nouvel atelier" href="{% url "new_workshop_request" %}">
-            {% with request_count=user.workshop_requests.count %}
+            {% with request_count=pro.workshop_requests.count %}
                 Vous avez soumis {{ request_count }} demande{% if request_count > 1 %}s{% endif %} d'atelier.
             {% endwith %}
         </c-components.card-link>

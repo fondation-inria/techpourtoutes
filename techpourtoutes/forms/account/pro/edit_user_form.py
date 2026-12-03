@@ -31,13 +31,13 @@ class ProEditUserForm(StructureFormMixin, forms.Form):
             kwargs.setdefault(
                 "initial",
                 {
-                    "first_name": pro.first_name,
-                    "last_name": pro.last_name,
-                    "phone": pro.phone.as_national if pro.phone else "",
+                    "first_name": pro.user.first_name,
+                    "last_name": pro.user.last_name,
+                    "phone": pro.user.phone.as_national if pro.user.phone else "",
                     "structure_type": pro.structure_type,
                     "structure_name": pro.structure_name,
                     "job_title": pro.job_title,
-                    "postal_code": pro.postal_code,
+                    "postal_code": pro.user.postal_code,
                 },
             )
             self.saved_structure = (pro.structure_type, pro.structure_name)
@@ -50,14 +50,14 @@ class ProEditUserForm(StructureFormMixin, forms.Form):
 
     def save(self, pro):
         data = self.cleaned_data
-        pro.first_name = data["first_name"]
-        pro.last_name = data["last_name"]
-        pro.phone = data["phone"]
+        pro.user.first_name = data["first_name"]
+        pro.user.last_name = data["last_name"]
+        pro.user.phone = data["phone"]
         pro.structure_type = data["structure_type"]
         pro.structure_name = data["structure_name"]
         if "structure_school" in data:
             pro.structure_school = data["structure_school"]
         pro.job_title = data["job_title"]
-        pro.postal_code = data["postal_code"]
+        pro.user.postal_code = data["postal_code"]
         pro.save()
         return pro

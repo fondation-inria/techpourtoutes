@@ -16,6 +16,7 @@ from techpourtoutes.models import (
     MakeuseProject,
     Pro,
     TrainingExperience,
+    User,
 )
 from techpourtoutes.models.beneficiary import Beneficiary
 from techpourtoutes.models.makeuse_project import IMAGE_PREFIX
@@ -77,48 +78,52 @@ class Command(BaseCommand):
             self._create_admin_pro(_alias(email, "pro"), first_name="Pro")
 
     def _create_admin_pro(self, email, *, first_name):
-        if Pro.objects.filter(email=email).exists():
+        if Pro.objects.filter(user__email=email).exists():
             self.stdout.write(f"  Admin pro {email} already exists, skipping.")
             return
         pro = Pro(
-            username=email,
-            email=email,
-            first_name=first_name,
-            last_name="TechPourToutes",
-            civility=Pro.Civility.MADAME,
-            phone="+33600000000",
-            postal_code="75001",
+            user=User(
+                username=email,
+                email=email,
+                first_name=first_name,
+                last_name="TechPourToutes",
+                civility=User.Civility.MADAME,
+                phone="+33600000000",
+                postal_code="75001",
+                is_superuser=True,
+                is_staff=True,
+            ),
             structure_type=Pro.StructureType.PUBLIC_INSTITUTION,
             job_title="Admin",
             structure_name="Inria",
-            is_superuser=True,
-            is_staff=True,
         )
         pro.save()
-        pro.set_password(settings.SEED_ADMIN_PASSWORD)
-        pro.save(update_fields=["password"])
+        pro.user.set_password(settings.SEED_ADMIN_PASSWORD)
+        pro.user.save(update_fields=["password"])
         self.stdout.write(self.style.SUCCESS(f"  Admin pro created: {email}"))
 
     def _create_beneficiary(self, email, *, first_name, birth_date, level, formations):
-        if Beneficiary.objects.filter(email=email).exists():
+        if Beneficiary.objects.filter(user__email=email).exists():
             self.stdout.write(f"  Beneficiary {email} already exists, skipping.")
             return
         beneficiary = Beneficiary(
-            username=email,
-            email=email,
-            first_name=first_name,
-            last_name="TechPourToutes",
-            civility=Beneficiary.Civility.MADAME,
+            user=User(
+                username=email,
+                email=email,
+                first_name=first_name,
+                last_name="TechPourToutes",
+                civility=User.Civility.MADAME,
+                phone="+33600000000",
+                postal_code="75001",
+            ),
             birth_date=birth_date,
-            phone="+33600000000",
-            postal_code="75001",
         )
         beneficiary.save()
-        beneficiary.save(update_fields=["password"])
+        beneficiary.user.save(update_fields=["password"])
 
         formation = formations.order_by("name").first()
         TrainingExperience.objects.create(
-            user=beneficiary,
+            user=beneficiary.user,
             school=formation.schools.order_by("name").first(),
             formation=formation,
             level=level,
@@ -129,7 +134,7 @@ class Command(BaseCommand):
 
     def _create_events(self):
         """Approved and upcoming, one a week: enough of them to scroll past the first page."""
-        pro = Pro.objects.filter(is_superuser=True).earliest("created_at")
+        pro = Pro.objects.filter(user__is_superuser=True).earliest("created_at")
         if Event.objects.filter(created_by=pro).upcoming().exists():
             self.stdout.write("  Events already exist, skipping.")
             return

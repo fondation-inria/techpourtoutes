@@ -1,10 +1,11 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from .profile import Profile
 from .user import User
 
 
-class Beneficiary(User):
+class Beneficiary(Profile):
     birth_date = models.DateField(null=True, blank=True, verbose_name=_("date de naissance"))
     has_requested_training_ambassador = models.BooleanField(
         default=False, verbose_name=_("a demandé à être mise en contact avec une ambassadrice")
@@ -24,16 +25,15 @@ class Beneficiary(User):
 
     @property
     def is_registered_for_mentoring(self):
-        return bool(self.jobirl_user_id) or self.has_legal_representative_authorization
+        return bool(self.user.jobirl_user_id) or self.has_legal_representative_authorization
 
     @property
     def has_legal_representative_authorization(self):
         return hasattr(self, "legal_representative_authorization")
 
     def save(self, *args, **kwargs):
-        if not self.pk:
-            self.set_unusable_password()
-            self.civility = User.Civility.MADAME
+        if self._state.adding:
+            self.user.civility = User.Civility.MADAME
         super().save(*args, **kwargs)
 
     def soft_delete(self):

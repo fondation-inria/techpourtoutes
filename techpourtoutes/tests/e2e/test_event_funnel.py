@@ -10,7 +10,8 @@ from django.test import override_settings
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from techpourtoutes.models import Event, Pro
+from techpourtoutes.models import Event, Pro, User
+from techpourtoutes.tests.accounts import build_pro
 from techpourtoutes.utils.time_zones import TimeZone
 
 from .helpers import select_option
@@ -27,16 +28,16 @@ START = timezone.localdate() + timedelta(days=30)
 
 
 def open_the_funnel_as(live_server, page, **profile):
-    pro = Pro(
+    pro = build_pro(
         username="alice@example.com",
-        civility=Pro.Civility.MADAME,
+        civility=User.Civility.MADAME,
         first_name="Alice",
         last_name="Martin",
         email="alice@example.com",
         **profile,
     )
     pro.save()
-    page.goto(f"{live_server.url}/se-connecter/token/{pro.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{pro.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/coalition/proposer-un-evenement/")
     return pro
 
@@ -404,7 +405,7 @@ def test_an_event_is_edited_through_the_same_funnel(page, live_server, pro, even
     event.status = Event.Status.APPROVED
     event.description = "Une journée pour rencontrer des professionnelles."
     event.save()
-    page.goto(f"{live_server.url}/se-connecter/token/{pro.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{pro.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/coalition/evenements/{event.pk}/modifier/")
 
     expect(page.get_by_text("Modifier un événement")).to_be_visible()

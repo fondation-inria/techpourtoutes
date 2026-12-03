@@ -81,7 +81,7 @@ def test_pro_signed_up_relays_the_message_of_another_engagement(pro):
     assert "s'engager autrement" in message.subject
     assert "Je veux aider autrement." in message.body
     assert "Je veux aider autrement." in message.alternatives[0][0]
-    assert pro.email in message.body
+    assert pro.user.email in message.body
 
 
 @pytest.mark.django_db
@@ -118,7 +118,7 @@ def test_training_ambassador_signed_up_includes_experience_in_body(pro, higher_e
     formation = Formation(onisep_id="9701", name="Master IA")
     formation.save()
     experience = TrainingExperience.objects.create(
-        user=pro, school=higher_ed_school, formation=formation
+        user=pro.user, school=higher_ed_school, formation=formation
     )
     ConsortiumMailer.training_ambassador_signed_up(pro=pro, training_experience=experience)
 
@@ -136,9 +136,9 @@ def test_pro_signed_up_includes_pro_details_in_body(pro):
     ConsortiumMailer.pro_signed_up(pro=pro, engagement=Pro.Engagement.WORK_AMBASSADOR)
 
     body = mail.outbox[0].body
-    assert pro.first_name in body
-    assert pro.last_name in body
-    assert pro.email in body
+    assert pro.user.first_name in body
+    assert pro.user.last_name in body
+    assert pro.user.email in body
 
 
 @pytest.mark.django_db
@@ -152,7 +152,7 @@ def test_event_submitted_notifies_the_moderation_team(event):
     message = mail.outbox[0]
     assert message.to == ["association@example.com"]
     assert event.title in message.body
-    assert event.created_by.email in message.body
+    assert event.created_by.user.email in message.body
     assert message.tags == ["interne", "coalition", "nouvel événement"]
 
 

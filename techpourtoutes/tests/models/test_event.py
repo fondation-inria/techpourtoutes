@@ -12,6 +12,7 @@ from django.db.models.signals import pre_save
 from django.utils import timezone
 
 from techpourtoutes.models import Event, Pro, User
+from techpourtoutes.tests.accounts import build_pro
 from techpourtoutes.tests.services.event.test_create_event import valid_forms
 from techpourtoutes.utils.time_zones import TimeZone
 
@@ -624,7 +625,7 @@ def _staff(email, **fields):
 
 def _author(structure_type):
     email = f"{structure_type}@example.com"
-    author = Pro(
+    author = build_pro(
         username=email,
         email=email,
         first_name="Léa",
@@ -646,10 +647,10 @@ def test_visible_to_hides_an_event_awaiting_validation_from_everyone_but_its_aut
     waiting = build_event(pro)
     waiting.save()
 
-    assert list(Event.objects.visible_to(pro)) == [waiting]
+    assert list(Event.objects.visible_to(pro.user)) == [waiting]
     assert list(Event.objects.visible_to(_staff("staff@example.com"))) == [waiting]
     assert not Event.objects.visible_to(_staff("other-team@example.com")).exists()
-    assert not Event.objects.visible_to(beneficiary).exists()
+    assert not Event.objects.visible_to(beneficiary.user).exists()
     assert not Event.objects.visible_to(AnonymousUser()).exists()
 
 
@@ -687,7 +688,7 @@ def test_visible_to_hides_a_rejected_event_from_its_author(pro):
 
     build_event(pro, status=Event.Status.REJECTED).save()
 
-    assert not Event.objects.visible_to(pro).exists()
+    assert not Event.objects.visible_to(pro.user).exists()
 
 
 @pytest.mark.django_db
@@ -697,7 +698,7 @@ def test_visible_to_asks_the_database_once(pro, django_assert_num_queries):
     build_event(pro, status=Event.Status.APPROVED).save()
 
     with django_assert_num_queries(1):
-        list(Event.objects.visible_to(pro))
+        list(Event.objects.visible_to(pro.user))
 
 
 @pytest.mark.django_db

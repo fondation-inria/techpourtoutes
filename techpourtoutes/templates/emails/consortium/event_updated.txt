@@ -1,6 +1,6 @@
 {% autoescape off %}Bonjour,
 
-L'événement {{ event.title }} a été modifié par {{ event.created_by.full_name }} de {{ event.created_by.structure_name }}.
+L'événement {{ event.title }} a été modifié par {{ event.created_by.user.full_name }} de {{ event.created_by.structure_name }}.
 
 Voici un récapitulatif des informations :
 

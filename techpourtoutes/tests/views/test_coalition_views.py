@@ -61,7 +61,7 @@ def test_pages_send_anonymous_visitor_to_inscription_funnel_before_events(client
 @pytest.mark.django_db
 @pytest.mark.parametrize("page", ["new_internship", "new_structure_engagement"])
 def test_pages_send_signed_in_pro_to_new_event(client, pro, page):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     html = client.get(reverse(page)).content.decode()
 
@@ -72,7 +72,7 @@ def test_pages_send_signed_in_pro_to_new_event(client, pro, page):
 @pytest.mark.django_db
 @pytest.mark.parametrize("page", ["new_internship", "new_structure_engagement"])
 def test_pages_show_beneficiary_events_disabled_with_its_reason(client, beneficiary, page):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(reverse(page)).content.decode()
 
@@ -83,7 +83,7 @@ def test_pages_show_beneficiary_events_disabled_with_its_reason(client, benefici
 
 @pytest.mark.django_db
 def test_new_internship_shows_beneficiary_internships_disabled(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(reverse("new_internship")).content.decode()
 
@@ -125,7 +125,7 @@ def test_engagement_pages_send_anonymous_visitor_to_inscription_funnel(client, p
 def test_engagement_pages_link_pro_with_a_screen_left_to_new_pro_engagement(
     client, pro, page, engagement
 ):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     html = client.get(reverse(page)).content.decode()
 
@@ -136,7 +136,7 @@ def test_engagement_pages_link_pro_with_a_screen_left_to_new_pro_engagement(
 def test_new_mentor_lets_pro_with_nothing_left_to_give_add_the_engagement_at_once(client, pro):
     pro.structure_type = "company"
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     html = client.get(reverse("new_mentor")).content.decode()
 
@@ -151,7 +151,7 @@ def test_new_structure_engagement_always_links_pro_to_the_sponsor_screen(client,
     pro.structure_type = "company"
     pro.engagements = engagements
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     html = client.get(reverse("new_structure_engagement")).content.decode()
 
@@ -163,7 +163,7 @@ def test_new_structure_engagement_always_links_pro_to_the_sponsor_screen(client,
 def test_new_mentor_sends_mentor_to_her_mentoring_space(client, pro):
     pro.engagements = ["mentor"]
     pro.save()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     html = client.get(reverse("new_mentor")).content.decode()
 
@@ -177,7 +177,7 @@ def test_new_mentor_sends_mentor_to_her_mentoring_space(client, pro):
 def test_engagement_pages_show_beneficiary_the_engagement_disabled_with_its_reason(
     client, beneficiary, page, engagement
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     html = client.get(reverse(page)).content.decode()
 
@@ -191,7 +191,7 @@ def test_engagement_pages_show_beneficiary_the_engagement_disabled_with_its_reas
 def test_new_structure_engagement_shows_signed_in_user_no_button_to_mobilize_a_structure(
     client, request, user
 ):
-    client.force_login(request.getfixturevalue(user))
+    client.force_login(request.getfixturevalue(user).user)
 
     html = client.get(reverse("new_structure_engagement")).content.decode()
 

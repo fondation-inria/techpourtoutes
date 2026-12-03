@@ -51,7 +51,9 @@ class BeneficiaryTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form)
         kwargs.setdefault("auto_id", f"id_{self.dom_id}_%s")
         super().__init__(*args, **kwargs)
         self._experience = experience
-        self._beneficiary = beneficiary or (experience.user if experience else None)
+        self._account = (
+            beneficiary.user if beneficiary else (experience.user if experience else None)
+        )
         self._setup_period_label()
         self._setup_not_enrolled()
 
@@ -96,10 +98,10 @@ class BeneficiaryTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form)
             self.fields["level"].required = False
 
     def _has_duplicate_period_label(self, period_label):
-        if self._beneficiary is None:
+        if self._account is None:
             return False
         start_date = school_year_dates(period_label)[0]
-        duplicates = self._beneficiary.training_experiences.filter(start_date=start_date)
+        duplicates = self._account.training_experiences.filter(start_date=start_date)
         if self._experience is not None:
             duplicates = duplicates.exclude(pk=self._experience.pk)
         return duplicates.exists()

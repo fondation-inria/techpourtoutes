@@ -15,7 +15,7 @@ def test_training_ambassador_form_saves_the_training_of_the_pro(
 
     experience = form.save(pro)
 
-    assert experience.user == pro
+    assert experience.user == pro.user
     assert experience.school == higher_ed_school
     assert experience.formation == higher_ed_formation
 

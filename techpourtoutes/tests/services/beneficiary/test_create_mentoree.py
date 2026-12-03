@@ -15,11 +15,11 @@ def test_create_mentoree_calls_jobirl_with_user_and_saves_result(beneficiary):
     with patch(REGISTER, return_value=mock) as MockRegister:
         result = CreateMentoree(beneficiary=beneficiary)
 
-    MockRegister.assert_called_once_with(user=beneficiary, is_pro=False)
+    MockRegister.assert_called_once_with(profile=beneficiary, is_pro=False)
     assert result.success is True
     beneficiary.refresh_from_db()
-    assert beneficiary.jobirl_user_id == 287565
-    assert beneficiary.jobirl_user_token == "tpt_abc"
+    assert beneficiary.user.jobirl_user_id == 287565
+    assert beneficiary.user.jobirl_user_token == "tpt_abc"
 
 
 @pytest.mark.django_db
@@ -39,4 +39,4 @@ def test_create_mentoree_relays_the_registration_failure_and_its_kind(beneficiar
     assert result.errors == ["Jobirl est indisponible."]
     assert result.error_kind is ErrorKind.TRANSIENT
     beneficiary.refresh_from_db()
-    assert beneficiary.jobirl_user_id is None
+    assert beneficiary.user.jobirl_user_id is None

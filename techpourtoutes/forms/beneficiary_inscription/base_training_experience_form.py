@@ -58,7 +58,7 @@ class BaseTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form):
     def save(self, beneficiary):
         start_date, end_date = self.training_dates()
         return self.save_training(
-            TrainingExperience(user=beneficiary, start_date=start_date, end_date=end_date)
+            TrainingExperience(user=beneficiary.user, start_date=start_date, end_date=end_date)
         )
 
     def training_dates(self):

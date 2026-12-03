@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 def test_the_deletion_modal_gives_its_first_tab_to_the_confirmation_checkbox(
     page, live_server, pro
 ):
-    page.goto(f"{live_server.url}/se-connecter/token/{pro.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{pro.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/mon-compte/profil/")
     page.get_by_role("button", name="Supprimer mon compte").click()
     expect(page.get_by_text("vraiment supprimer")).to_be_visible()

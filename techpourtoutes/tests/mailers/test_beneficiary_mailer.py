@@ -3,12 +3,12 @@ from django.core import mail
 from django.test import override_settings
 
 from techpourtoutes.mailers import BeneficiaryMailer
-from techpourtoutes.models import Beneficiary
+from techpourtoutes.tests.accounts import create_beneficiary
 
 
 @pytest.fixture
 def beneficiary(db):
-    return Beneficiary.objects.create(
+    return create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
@@ -22,10 +22,10 @@ def test_beneficiary_welcome_sends_email(beneficiary):
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [beneficiary.email]
+    assert message.to == [beneficiary.user.email]
     assert message.subject == "Bienvenue au club"
     assert message.from_email == "TechPourToutes <bonjour@techpourtoutes.io>"
-    assert beneficiary.first_name in message.body
+    assert beneficiary.user.first_name in message.body
 
 
 @pytest.mark.django_db

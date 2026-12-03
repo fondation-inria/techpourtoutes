@@ -1,7 +1,7 @@
 <c-layout.email>
   <p style="font-size:15px;color:#374151;">Bonjour,</p>
   <p style="font-size:15px;color:#374151;">
-    <strong>{{ beneficiary.first_name }} {{ beneficiary.last_name }}</strong> a transmis une proposition de projet Makeuse&nbsp;:
+    <strong>{{ beneficiary.user.first_name }} {{ beneficiary.user.last_name }}</strong> a transmis une proposition de projet Makeuse&nbsp;:
   </p>
   <p style="font-size:15px;color:#374151;">
     Nom du projet&nbsp;: {{ project_name }}
@@ -11,7 +11,7 @@
     Description du projet&nbsp;: {{ project_description|linebreaksbr }}
   </p>
   <p style="font-size:15px;color:#374151;">
-    Tu peux la contacter à cette adresse mail&nbsp;: <c-components.inline-link label="{{ beneficiary.email }}" href="mailto:{{ beneficiary.email }}" />.
+    Tu peux la contacter à cette adresse mail&nbsp;: <c-components.inline-link label="{{ beneficiary.user.email }}" href="mailto:{{ beneficiary.user.email }}" />.
     <br>
     Merci  
   </p>

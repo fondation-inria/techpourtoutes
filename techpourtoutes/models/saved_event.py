@@ -46,4 +46,4 @@ class SavedEvent(BaseModel):
         ]
 
     def __str__(self):
-        return f"{self.beneficiary.full_name} – {self.event.title}"
+        return f"{self.beneficiary.user.full_name} – {self.event.title}"

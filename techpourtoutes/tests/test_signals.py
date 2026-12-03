@@ -10,6 +10,7 @@ from django.test import override_settings
 from techpourtoutes.models import LegalRepresentativeAuthorization, Pro
 from techpourtoutes.signals import legal_representative_authorization_signed
 from techpourtoutes.tasks import import_apec_job_postings_task
+from techpourtoutes.tests.accounts import build_pro
 
 APEC_TASK = "techpourtoutes.tasks.import_apec_job_postings.import_apec_job_postings_task"
 
@@ -29,7 +30,7 @@ def test_post_save_signal_dispatches_upsert_task_after_commit(valid_pro_model_da
     upsert_task, _delete_task = mock_tasks
 
     with transaction.atomic():
-        pro = Pro(
+        pro = build_pro(
             username=valid_pro_model_data["email"],
             brevo_sync_enabled=True,
             **valid_pro_model_data,
@@ -61,7 +62,7 @@ def test_pre_delete_signal_dispatches_delete_task_after_commit(pro, mock_tasks):
 def test_signal_skipped_when_brevo_sync_disabled(valid_pro_model_data, mock_tasks):
     upsert_task, _ = mock_tasks
 
-    pro = Pro(
+    pro = build_pro(
         username=valid_pro_model_data["email"],
         brevo_sync_enabled=False,
         **valid_pro_model_data,
@@ -77,7 +78,7 @@ def test_signal_skipped_when_brevo_sync_globally_disabled(valid_pro_model_data, 
     upsert_task, _ = mock_tasks
 
     with transaction.atomic():
-        Pro(username=valid_pro_model_data["email"], **valid_pro_model_data).save()
+        build_pro(username=valid_pro_model_data["email"], **valid_pro_model_data).save()
 
     upsert_task.delay.assert_not_called()
 
@@ -104,7 +105,7 @@ def test_opt_out_transition_dispatches_delete(pro, mock_tasks):
     delete_task.delay.reset_mock()
 
     with transaction.atomic():
-        reloaded.brevo_sync_enabled = False
+        reloaded.user.brevo_sync_enabled = False
         reloaded.save()
 
     delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
@@ -120,7 +121,7 @@ def test_opt_out_delete_dispatched_only_once_across_saves(pro, mock_tasks):
     delete_task.delay.reset_mock()
 
     with transaction.atomic():
-        reloaded.brevo_sync_enabled = False
+        reloaded.user.brevo_sync_enabled = False
         reloaded.save()
         reloaded.save()
 
@@ -133,7 +134,7 @@ def test_new_unsynced_pro_does_not_dispatch_delete(valid_pro_model_data, mock_ta
     upsert_task, delete_task = mock_tasks
 
     with transaction.atomic():
-        Pro(
+        build_pro(
             username=valid_pro_model_data["email"],
             brevo_sync_enabled=False,
             **valid_pro_model_data,
@@ -153,7 +154,7 @@ def test_signal_does_not_dispatch_on_rolled_back_transaction(valid_pro_model_dat
 
     with pytest.raises(Boom):
         with transaction.atomic():
-            Pro(username=valid_pro_model_data["email"], **valid_pro_model_data).save()
+            build_pro(username=valid_pro_model_data["email"], **valid_pro_model_data).save()
             raise Boom
 
     upsert_task.delay.assert_not_called()
@@ -163,28 +164,28 @@ def test_signal_does_not_dispatch_on_rolled_back_transaction(valid_pro_model_dat
 def test_joining_a_group_opens_the_admin_door(pro, event_moderator_group):
     """A group carries permissions, and they only apply behind the door `is_staff` opens:
     handing out a role is the whole gesture, nothing else to remember to tick."""
-    pro.groups.add(event_moderator_group)
+    pro.user.groups.add(event_moderator_group)
 
     pro.refresh_from_db()
-    assert pro.is_staff
+    assert pro.user.is_staff
 
 
 @pytest.mark.django_db
 def test_leaving_every_group_closes_the_admin_door(pro, event_moderator_group):
-    pro.groups.add(event_moderator_group)
-    pro.groups.remove(event_moderator_group)
+    pro.user.groups.add(event_moderator_group)
+    pro.user.groups.remove(event_moderator_group)
 
     pro.refresh_from_db()
-    assert not pro.is_staff
+    assert not pro.user.is_staff
 
 
 @pytest.mark.django_db
 def test_clearing_the_groups_closes_the_admin_door(pro, event_moderator_group):
-    pro.groups.add(event_moderator_group)
-    pro.groups.clear()
+    pro.user.groups.add(event_moderator_group)
+    pro.user.groups.clear()
 
     pro.refresh_from_db()
-    assert not pro.is_staff
+    assert not pro.user.is_staff
 
 
 @pytest.mark.django_db

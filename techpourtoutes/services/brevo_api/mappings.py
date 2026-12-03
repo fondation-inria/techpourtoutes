@@ -29,27 +29,29 @@ FIELD_TO_BREVO_ATTR = {
     "birth_date": "DATE_DE_NAISSANCE",
 }
 
-USER_FIELDS = ["email", "first_name", "last_name"]
+USER_FIELDS = ["email", "first_name", "last_name", "civility"]
 
-PRO_FIELDS = USER_FIELDS + [
-    "civility",
-    "job_title",
-    "structure_type",
-    "structure_name",
-    "postal_code",
-    "engagements",
-]
+PRO_USER_FIELDS = USER_FIELDS + ["postal_code"]
+PRO_FIELDS = ["job_title", "structure_type", "structure_name", "engagements"]
 
-BENEFICIARY_FIELDS = USER_FIELDS + ["civility", "birth_date"]
+BENEFICIARY_FIELDS = ["birth_date"]
 
 
 def brevo_attributes_for(instance) -> dict | None:
     if _is_pro(instance):
-        attrs = _attributes_from(instance, PRO_FIELDS)
-        return {**attrs, **_phone_attributes(instance), **BREVO_PRO_CONSTANT_ATTRIBUTES}
+        attrs = _attributes_from(instance.user, PRO_USER_FIELDS) | _attributes_from(
+            instance, PRO_FIELDS
+        )
+        return {**attrs, **_phone_attributes(instance.user), **BREVO_PRO_CONSTANT_ATTRIBUTES}
     if _is_beneficiary(instance):
-        attrs = _attributes_from(instance, BENEFICIARY_FIELDS)
-        return {**attrs, **_phone_attributes(instance), **BREVO_BENEFICIARY_CONSTANT_ATTRIBUTES}
+        attrs = _attributes_from(instance.user, USER_FIELDS) | _attributes_from(
+            instance, BENEFICIARY_FIELDS
+        )
+        return {
+            **attrs,
+            **_phone_attributes(instance.user),
+            **BREVO_BENEFICIARY_CONSTANT_ATTRIBUTES,
+        }
     return None
 
 

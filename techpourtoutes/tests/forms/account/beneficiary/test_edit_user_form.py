@@ -43,9 +43,9 @@ def test_form_save_updates_beneficiary(beneficiary):
     form.save(beneficiary)
 
     beneficiary.refresh_from_db()
-    assert beneficiary.first_name == "Léa"
-    assert beneficiary.postal_code == "69001"
-    assert beneficiary.phone == "+33698765432"
+    assert beneficiary.user.first_name == "Léa"
+    assert beneficiary.user.postal_code == "69001"
+    assert beneficiary.user.phone == "+33698765432"
 
 
 @pytest.mark.django_db

@@ -1,4 +1,4 @@
-{% autoescape off %}Bonjour {{ beneficiary.first_name }},
+{% autoescape off %}Bonjour {{ beneficiary.user.first_name }},
 
 L'événement {{ event.title }} a été modifié par son organisatrice. Voici un récapitulatif des informations :
 

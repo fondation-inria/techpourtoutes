@@ -6,7 +6,8 @@ from django.contrib.messages import get_messages
 from django.core import mail
 from django.urls import reverse
 
-from techpourtoutes.models import Beneficiary, Formation, Level, Pro, School, TrainingExperience
+from techpourtoutes.models import Formation, Level, School, TrainingExperience
+from techpourtoutes.tests.accounts import build_beneficiary, build_pro
 from techpourtoutes.utils.school_year import (
     current_school_year_start_date,
     next_school_year_start_date,
@@ -15,7 +16,7 @@ from techpourtoutes.utils.school_year import (
 
 @pytest.mark.django_db
 def test_show_user_lists_a_card_per_pro_training_experience(client, pro, experience):
-    client.force_login(pro)
+    client.force_login(pro.user)
     content = client.get(reverse("show_user")).content.decode()
     assert f"training-experience-{experience.pk}" in content
     assert "Master Informatique" in content
@@ -25,7 +26,7 @@ def test_show_user_lists_a_card_per_pro_training_experience(client, pro, experie
 
 @pytest.mark.django_db
 def test_edit_pro_training_experience_get_prefills_form(client, pro, experience):
-    client.force_login(pro)
+    client.force_login(pro.user)
     response = client.get(reverse("edit_pro_training_experience", args=[experience.pk]))
     assert response.status_code == 200
     assert response.context["form"].initial["formation_label"] == "Master Informatique"
@@ -36,7 +37,7 @@ def test_edit_pro_training_experience_get_prefills_form(client, pro, experience)
 def test_update_pro_training_experience_updates_experience(client, pro, experience):
     other = _another_school()
     ingenieur = _another_formation()
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         reverse("update_pro_training_experience", args=[experience.pk]),
@@ -56,7 +57,7 @@ def test_update_pro_training_experience_updates_experience(client, pro, experien
 
 @pytest.mark.django_db
 def test_edit_pro_training_experience_rejects_another_pro(client, experience):
-    intruder = Pro(
+    intruder = build_pro(
         username="eve@example.com",
         email="eve@example.com",
         first_name="Eve",
@@ -65,7 +66,7 @@ def test_edit_pro_training_experience_rejects_another_pro(client, experience):
         job_title="Étudiante",
     )
     intruder.save()
-    client.force_login(intruder)
+    client.force_login(intruder.user)
 
     response = client.get(reverse("edit_pro_training_experience", args=[experience.pk]))
     assert response.status_code == 404
@@ -89,7 +90,7 @@ def _another_formation():
 def test_show_user_lists_a_card_per_beneficiary_training_experience(
     client, beneficiary, beneficiary_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     content = client.get(reverse("show_user")).content.decode()
     assert f"beneficiary-training-experience-{beneficiary_experience.pk}" in content
     assert "Spécialité mathématiques" in content
@@ -98,14 +99,14 @@ def test_show_user_lists_a_card_per_beneficiary_training_experience(
 @pytest.mark.django_db
 def test_show_user_places_current_year_placeholder_after_future_experience(client, beneficiary):
     next_year = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         out_of_scope_school_name="École du bout du monde",
         out_of_scope_formation_name="Licence du bout du monde",
         level=Level.BAC_1,
         start_date=next_school_year_start_date(),
         end_date=date(next_school_year_start_date().year + 1, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_user")).content.decode()
 
@@ -116,7 +117,7 @@ def test_show_user_places_current_year_placeholder_after_future_experience(clien
 
 @pytest.mark.django_db
 def test_new_beneficiary_training_experience_get_returns_empty_form(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     response = client.get(reverse("new_beneficiary_training_experience"))
     assert response.status_code == 200
     assert response.context["form"].initial == {}
@@ -126,7 +127,7 @@ def test_new_beneficiary_training_experience_get_returns_empty_form(client, bene
 def test_create_beneficiary_training_experience_creates_experience(
     client, beneficiary, school, formation
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("create_beneficiary_training_experience"),
@@ -140,8 +141,8 @@ def test_create_beneficiary_training_experience_creates_experience(
     )
 
     assert response.status_code == 200
-    assert beneficiary.training_experiences.count() == 1
-    created = beneficiary.training_experiences.get()
+    assert beneficiary.user.training_experiences.count() == 1
+    created = beneficiary.user.training_experiences.get()
     assert created.school == school
     assert created.formation == formation
 
@@ -150,7 +151,7 @@ def test_create_beneficiary_training_experience_creates_experience(
 def test_beneficiary_missing_formation_is_saved_reported_and_displayed(
     client, beneficiary, school
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("create_beneficiary_training_experience"),
@@ -166,7 +167,7 @@ def test_beneficiary_missing_formation_is_saved_reported_and_displayed(
     )
 
     assert response.status_code == 200
-    created = beneficiary.training_experiences.get()
+    created = beneficiary.user.training_experiences.get()
     assert created.school == school
     assert created.formation is None
     assert created.out_of_scope_formation_name == "Bac pro maréchalerie"
@@ -183,14 +184,14 @@ def test_create_beneficiary_training_experience_repositions_card_before_older_ex
     client, beneficiary, school, formation
 ):
     older = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         formation=formation,
         level=Level.SECONDE,
         start_date=date(2020, 9, 1),
         end_date=date(2021, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("create_beneficiary_training_experience"),
@@ -206,7 +207,7 @@ def test_create_beneficiary_training_experience_repositions_card_before_older_ex
     assert response.status_code == 200
     content = response.content.decode()
     assert f'hx-swap-oob="beforebegin:#beneficiary-training-experience-{older.pk}"' in content
-    created = beneficiary.training_experiences.exclude(pk=older.pk).get()
+    created = beneficiary.user.training_experiences.exclude(pk=older.pk).get()
     # htmx drops the oob-carrying element itself for non-outerHTML swap styles and only
     # inserts its children, so the id must live on a nested element, not the oob element.
     id_tag_start = content.index(f'id="beneficiary-training-experience-{created.pk}"')
@@ -219,7 +220,7 @@ def test_create_beneficiary_training_experience_repositions_card_before_older_ex
 def test_create_beneficiary_training_experience_appends_when_it_is_the_earliest(
     client, beneficiary, beneficiary_experience, school, formation
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("create_beneficiary_training_experience"),
@@ -241,14 +242,14 @@ def test_update_beneficiary_training_experience_repositions_when_period_changes(
     client, beneficiary, beneficiary_experience, school, formation
 ):
     older = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         formation=formation,
         level=Level.SECONDE,
         start_date=date(2020, 9, 1),
         end_date=date(2021, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("update_beneficiary_training_experience", args=[beneficiary_experience.pk]),
@@ -270,7 +271,7 @@ def test_update_beneficiary_training_experience_repositions_when_period_changes(
 
 @pytest.mark.django_db
 def test_new_beneficiary_training_experience_requires_beneficiary_account(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
     response = client.get(reverse("new_beneficiary_training_experience"))
     assert response.status_code == 302
     assert response["Location"] == reverse("show_account")
@@ -280,7 +281,7 @@ def test_new_beneficiary_training_experience_requires_beneficiary_account(client
 def test_edit_beneficiary_training_experience_get_prefills_form(
     client, beneficiary, beneficiary_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     response = client.get(
         reverse("edit_beneficiary_training_experience", args=[beneficiary_experience.pk])
     )
@@ -292,7 +293,7 @@ def test_edit_beneficiary_training_experience_get_prefills_form(
 def test_update_beneficiary_training_experience_updates_experience(
     client, beneficiary, beneficiary_experience, higher_ed_school, higher_ed_formation
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("update_beneficiary_training_experience", args=[beneficiary_experience.pk]),
@@ -315,7 +316,7 @@ def test_edit_beneficiary_training_experience_rejects_another_beneficiary(
     client, beneficiary_experience
 ):
 
-    intruder = Beneficiary(
+    intruder = build_beneficiary(
         username="eve@example.com",
         first_name="Eve",
         last_name="X",
@@ -323,7 +324,7 @@ def test_edit_beneficiary_training_experience_rejects_another_beneficiary(
         birth_date=date(2007, 1, 1),
     )
     intruder.save()
-    client.force_login(intruder)
+    client.force_login(intruder.user)
 
     response = client.get(
         reverse("edit_beneficiary_training_experience", args=[beneficiary_experience.pk])
@@ -333,7 +334,7 @@ def test_edit_beneficiary_training_experience_rejects_another_beneficiary(
 
 @pytest.mark.django_db
 def test_edit_beneficiary_training_experience_rejects_a_pro(client, beneficiary_experience, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
     response = client.get(
         reverse("edit_beneficiary_training_experience", args=[beneficiary_experience.pk])
     )
@@ -345,46 +346,46 @@ def test_destroy_beneficiary_training_experience_removes_experience(
     client, beneficiary, beneficiary_experience
 ):
     TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         out_of_scope_school_name="Lycée du bout du monde",
         out_of_scope_formation_name="Terminale générale",
         level=Level.TERMINALE,
         start_date=current_school_year_start_date(),
         end_date=date(current_school_year_start_date().year + 1, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("destroy_beneficiary_training_experience", args=[beneficiary_experience.pk])
     )
 
     assert response.status_code == 200
-    assert not beneficiary.training_experiences.filter(pk=beneficiary_experience.pk).exists()
+    assert not beneficiary.user.training_experiences.filter(pk=beneficiary_experience.pk).exists()
 
 
 @pytest.mark.django_db
 def test_destroy_beneficiary_training_experience_rejects_current_school_year(client, beneficiary):
     current = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         out_of_scope_school_name="Lycée du bout du monde",
         out_of_scope_formation_name="Terminale générale",
         level=Level.TERMINALE,
         start_date=current_school_year_start_date(),
         end_date=date(current_school_year_start_date().year + 1, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(reverse("destroy_beneficiary_training_experience", args=[current.pk]))
 
     assert response.status_code == 403
-    assert beneficiary.training_experiences.filter(pk=current.pk).exists()
+    assert beneficiary.user.training_experiences.filter(pk=current.pk).exists()
 
 
 @pytest.mark.django_db
 def test_destroy_beneficiary_training_experience_rejects_last_remaining_experience(
     client, beneficiary, beneficiary_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("destroy_beneficiary_training_experience", args=[beneficiary_experience.pk])
@@ -392,7 +393,7 @@ def test_destroy_beneficiary_training_experience_rejects_last_remaining_experien
 
     assert response.status_code == 200
     assert response["HX-Redirect"] == reverse("show_account")
-    assert beneficiary.training_experiences.filter(pk=beneficiary_experience.pk).exists()
+    assert beneficiary.user.training_experiences.filter(pk=beneficiary_experience.pk).exists()
     stored = [str(m) for m in get_messages(response.wsgi_request)]
     assert any("Au moins une formation doit être renseignée." in m for m in stored)
 
@@ -402,7 +403,7 @@ def test_destroy_beneficiary_training_experience_rejects_another_beneficiary(
     client, beneficiary_experience
 ):
 
-    intruder = Beneficiary(
+    intruder = build_beneficiary(
         username="eve@example.com",
         first_name="Eve",
         last_name="X",
@@ -410,7 +411,7 @@ def test_destroy_beneficiary_training_experience_rejects_another_beneficiary(
         birth_date=date(2007, 1, 1),
     )
     intruder.save()
-    client.force_login(intruder)
+    client.force_login(intruder.user)
 
     response = client.post(
         reverse("destroy_beneficiary_training_experience", args=[beneficiary_experience.pk])
@@ -426,7 +427,7 @@ def test_destroy_beneficiary_training_experience_rejects_another_beneficiary(
 def test_destroy_beneficiary_training_experience_rejects_a_pro(
     client, beneficiary_experience, pro
 ):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         reverse("destroy_beneficiary_training_experience", args=[beneficiary_experience.pk])
@@ -443,14 +444,14 @@ def test_edit_beneficiary_training_experience_forms_have_unique_search_result_id
     client, beneficiary, beneficiary_experience, school
 ):
     other = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         out_of_scope_formation_name="Seconde générale",
         level=Level.SECONDE,
         start_date=date(2022, 9, 1),
         end_date=date(2023, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     first = client.get(
         reverse("edit_beneficiary_training_experience", args=[beneficiary_experience.pk])
@@ -467,7 +468,7 @@ def test_edit_beneficiary_training_experience_forms_have_unique_search_result_id
 
 @pytest.mark.django_db
 def test_show_user_shows_not_enrolled_status_when_no_current_year_experience(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_user")).content.decode()
 
@@ -479,7 +480,7 @@ def test_show_user_shows_not_enrolled_status_when_no_current_year_experience(cli
 def test_new_beneficiary_training_experience_get_current_year_returns_checked_form(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(reverse("new_beneficiary_training_experience"), {"current_year": "true"})
 
@@ -493,14 +494,14 @@ def test_new_beneficiary_training_experience_get_current_year_returns_checked_fo
 @pytest.mark.django_db
 def test_show_user_does_not_duplicate_existing_current_year_experience(client, beneficiary):
     current = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         out_of_scope_school_name="Lycée du bout du monde",
         out_of_scope_formation_name="Terminale générale",
         level=Level.TERMINALE,
         start_date=current_school_year_start_date(),
         end_date=date(current_school_year_start_date().year + 1, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_user")).content.decode()
 
@@ -512,7 +513,7 @@ def test_show_user_does_not_duplicate_existing_current_year_experience(client, b
 def test_create_beneficiary_training_experience_current_year_not_enrolled_creates_nothing(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("create_beneficiary_training_experience") + "?current_year=true",
@@ -520,7 +521,7 @@ def test_create_beneficiary_training_experience_current_year_not_enrolled_create
     )
 
     assert response.status_code == 200
-    assert beneficiary.training_experiences.count() == 0
+    assert beneficiary.user.training_experiences.count() == 0
     content = response.content.decode()
     assert "Je ne suis pas inscrite dans une formation" in content
     assert re.search(r'<input[^>]*id="id_not_enrolled"[^>]*>', content) is None
@@ -530,7 +531,7 @@ def test_create_beneficiary_training_experience_current_year_not_enrolled_create
 def test_create_beneficiary_training_experience_current_year_creates_experience(
     client, beneficiary, school, formation
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("create_beneficiary_training_experience") + "?current_year=true",
@@ -543,8 +544,8 @@ def test_create_beneficiary_training_experience_current_year_creates_experience(
     )
 
     assert response.status_code == 200
-    assert beneficiary.training_experiences.count() == 1
-    created = beneficiary.training_experiences.get()
+    assert beneficiary.user.training_experiences.count() == 1
+    created = beneficiary.user.training_experiences.get()
     assert created.start_date == current_school_year_start_date()
     assert created.school == school
 
@@ -554,14 +555,14 @@ def test_update_beneficiary_training_experience_not_enrolled_deletes_current_yea
     client, beneficiary, beneficiary_experience
 ):
     current = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         out_of_scope_school_name="Lycée du bout du monde",
         out_of_scope_formation_name="Terminale générale",
         level=Level.TERMINALE,
         start_date=current_school_year_start_date(),
         end_date=date(current_school_year_start_date().year + 1, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("update_beneficiary_training_experience", args=[current.pk]),
@@ -569,7 +570,7 @@ def test_update_beneficiary_training_experience_not_enrolled_deletes_current_yea
     )
 
     assert response.status_code == 200
-    assert not beneficiary.training_experiences.filter(pk=current.pk).exists()
+    assert not beneficiary.user.training_experiences.filter(pk=current.pk).exists()
     content = response.content.decode()
     assert "Je ne suis pas inscrite dans une formation" in content
     assert re.search(r'<input[^>]*id="id_not_enrolled"[^>]*>', content) is None
@@ -579,7 +580,7 @@ def test_update_beneficiary_training_experience_not_enrolled_deletes_current_yea
 def test_edit_beneficiary_training_experience_form_targets_itself_via_htmx(
     client, beneficiary, beneficiary_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     for response in (
         client.get(reverse("new_beneficiary_training_experience")),
@@ -596,7 +597,7 @@ def test_edit_beneficiary_training_experience_form_targets_itself_via_htmx(
 def test_beneficiary_training_experience_card_modifier_targets_closest_ancestor(
     client, beneficiary, beneficiary_experience
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_user")).content.decode()
 
@@ -606,7 +607,7 @@ def test_beneficiary_training_experience_card_modifier_targets_closest_ancestor(
 
 @pytest.mark.django_db
 def test_new_beneficiary_training_experience_forms_get_distinct_dom_ids(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     first = client.get(reverse("new_beneficiary_training_experience"))
     second = client.get(reverse("new_beneficiary_training_experience"))
@@ -624,7 +625,7 @@ def test_new_beneficiary_training_experience_forms_get_distinct_dom_ids(client, 
 def test_beneficiary_training_experience_current_year_and_new_year_forms_do_not_collide(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     current_year_content = client.get(
         reverse("new_beneficiary_training_experience"), {"current_year": "true"}
@@ -639,7 +640,7 @@ def test_beneficiary_training_experience_current_year_and_new_year_forms_do_not_
 def test_create_beneficiary_training_experience_invalid_rerenders_form_with_consistent_ids(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("create_beneficiary_training_experience"),
@@ -658,7 +659,7 @@ def test_create_beneficiary_training_experience_invalid_rerenders_form_with_cons
 def test_create_beneficiary_training_experience_invalid_keeps_current_year_form(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(
         reverse("create_beneficiary_training_experience") + "?current_year=true",
@@ -678,14 +679,14 @@ def test_edit_beneficiary_training_experience_forms_get_distinct_dom_ids(
     client, beneficiary, beneficiary_experience, school
 ):
     other = TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         out_of_scope_formation_name="Seconde générale",
         level=Level.SECONDE,
         start_date=date(2022, 9, 1),
         end_date=date(2023, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     first = client.get(
         reverse("edit_beneficiary_training_experience", args=[beneficiary_experience.pk])
@@ -703,12 +704,12 @@ def test_editing_an_out_of_scope_parcours_reopens_its_free_text_fields(client, p
     """Both search components read their own state back, names typed included."""
 
     experience = TrainingExperience.objects.create(
-        user=pro,
+        user=pro.user,
         level=Level.BAC_5,
         out_of_scope_school_name="École du bout du monde",
         out_of_scope_formation_name="Master maréchalerie",
     )
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     content = client.get(
         reverse("edit_pro_training_experience", args=[experience.pk])
@@ -726,7 +727,7 @@ def test_a_parcours_without_a_linked_formation_shows_the_name_she_typed(
     """A formation absent from the catalogue is displayed like any other."""
 
     TrainingExperience.objects.create(
-        user=beneficiary,
+        user=beneficiary.user,
         school=school,
         formation=None,
         out_of_scope_formation_name="Spécialité mathématiques",
@@ -734,7 +735,7 @@ def test_a_parcours_without_a_linked_formation_shows_the_name_she_typed(
         start_date=date(2023, 9, 1),
         end_date=date(2024, 8, 31),
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     content = client.get(reverse("show_user")).content.decode()
 

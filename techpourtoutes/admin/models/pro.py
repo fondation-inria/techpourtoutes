@@ -6,13 +6,29 @@ from techpourtoutes.models import Pro
 
 from ..filters import EngagementFilter
 from ..stats import pro_stats
-from .training_experience import TrainingExperienceInline
-from .user import PERSONAL_FIELDS, AccountCreationFieldsMixin
+from .profile import ProfileAdmin, ProfileAdminForm, account_formfield
+from .user import PERSONAL_FIELDS
 from .workshop_request import WorkshopRequestInline
 
 
+class ProAdminForm(ProfileAdminForm):
+    """A role is ticked, not picked from a list: checkboxes read as selected on their own."""
+
+    groups = account_formfield("groups", widget=forms.CheckboxSelectMultiple)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.user_id:
+            self.initial.setdefault("groups", list(self.account.groups.all()))
+
+    def _save_m2m(self):
+        super()._save_m2m()
+        self.account.groups.set(self.cleaned_data["groups"])
+
+
 @admin.register(Pro)
-class ProAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
+class ProAdmin(ProfileAdmin):
+    form = ProAdminForm
     readonly_fields = (
         "last_login",
         "created_at",
@@ -60,24 +76,17 @@ class ProAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
         ),
     )
 
-    list_display = ("first_name", "last_name", "email", "display_engagements", "created_at")
+    list_display = (
+        "user__first_name",
+        "user__last_name",
+        "user__email",
+        "display_engagements",
+        "created_at",
+    )
     list_display_links = list_display
-    search_fields = ("first_name", "last_name", "email")
+    search_fields = ("user__first_name", "user__last_name", "user__email")
     list_filter = (EngagementFilter, ("created_at", admin.DateFieldListFilter))
-    inlines = [TrainingExperienceInline, WorkshopRequestInline]
-
-    def formfield_for_dbfield(self, db_field, request, **kwargs):
-        """A role is ticked, not picked from a list: checkboxes read as selected on their own,
-        and the wrapper's add/change/delete shortcuts are dropped."""
-        if db_field.name == "groups":
-            kwargs["widget"] = forms.CheckboxSelectMultiple
-        formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
-        if db_field.name == "groups":
-            formfield.widget.can_add_related = False
-            formfield.widget.can_change_related = False
-            formfield.widget.can_delete_related = False
-            formfield.widget.can_view_related = False
-        return formfield
+    inlines = [WorkshopRequestInline]
 
     @admin.display(description=_("engagements"))
     def display_engagements(self, obj):

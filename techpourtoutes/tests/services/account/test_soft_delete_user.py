@@ -7,19 +7,19 @@ from techpourtoutes.services.account.soft_delete_user import SoftDeleteUser
 
 @pytest.mark.django_db
 def test_soft_delete_user_deactivates_pro(pro):
-    SoftDeleteUser(user=pro)
+    SoftDeleteUser(user=pro.user)
 
     pro.refresh_from_db()
-    assert not pro.is_active
+    assert not pro.user.is_active
 
 
 @pytest.mark.django_db
 def test_soft_delete_user_sends_vous_confirmation_and_internal_notice_for_pro(pro):
-    pro.jobirl_user_id = 12345
-    pro.jobirl_user_token = "tok-abc"
+    pro.user.jobirl_user_id = 12345
+    pro.user.jobirl_user_token = "tok-abc"
     pro.save()
 
-    SoftDeleteUser(user=pro)
+    SoftDeleteUser(user=pro.user)
 
     assert len(mail.outbox) == 2
     confirmation, internal_notice = mail.outbox
@@ -34,7 +34,7 @@ def test_soft_delete_user_sends_internal_notice_for_pro_with_workshops_engagemen
     pro.add_engagement(Pro.Engagement.WORKSHOPS)
     pro.save()
 
-    SoftDeleteUser(user=pro)
+    SoftDeleteUser(user=pro.user)
 
     assert len(mail.outbox) == 2
     confirmation, internal_notice = mail.outbox
@@ -44,12 +44,12 @@ def test_soft_delete_user_sends_internal_notice_for_pro_with_workshops_engagemen
 
 @pytest.mark.django_db
 def test_soft_delete_user_sends_two_internal_notices_for_pro_with_jobirl_and_workshops(pro):
-    pro.jobirl_user_id = 12345
-    pro.jobirl_user_token = "tok-abc"
+    pro.user.jobirl_user_id = 12345
+    pro.user.jobirl_user_token = "tok-abc"
     pro.add_engagement(Pro.Engagement.WORKSHOPS)
     pro.save()
 
-    SoftDeleteUser(user=pro)
+    SoftDeleteUser(user=pro.user)
 
     assert len(mail.outbox) == 3
     confirmation, jobirl_notice, latitudes_notice = mail.outbox
@@ -60,15 +60,15 @@ def test_soft_delete_user_sends_two_internal_notices_for_pro_with_jobirl_and_wor
 
 @pytest.mark.django_db
 def test_soft_delete_user_deactivates_beneficiary(beneficiary):
-    SoftDeleteUser(user=beneficiary)
+    SoftDeleteUser(user=beneficiary.user)
 
     beneficiary.refresh_from_db()
-    assert not beneficiary.is_active
+    assert not beneficiary.user.is_active
 
 
 @pytest.mark.django_db
 def test_soft_delete_user_sends_only_tu_confirmation_for_beneficiary(beneficiary):
-    SoftDeleteUser(user=beneficiary)
+    SoftDeleteUser(user=beneficiary.user)
 
     assert len(mail.outbox) == 1
     confirmation = mail.outbox[0]
@@ -81,11 +81,11 @@ def test_soft_delete_user_sends_only_tu_confirmation_for_beneficiary(beneficiary
 def test_soft_delete_user_sends_internal_notice_for_beneficiary_with_jobirl_account(
     beneficiary,
 ):
-    beneficiary.jobirl_user_id = 6789
-    beneficiary.jobirl_user_token = "tok-xyz"
+    beneficiary.user.jobirl_user_id = 6789
+    beneficiary.user.jobirl_user_token = "tok-xyz"
     beneficiary.save()
 
-    SoftDeleteUser(user=beneficiary)
+    SoftDeleteUser(user=beneficiary.user)
 
     assert len(mail.outbox) == 2
     confirmation, internal_notice = mail.outbox

@@ -22,4 +22,4 @@ class JobPostingSavedByInline(ReadOnlyTabularInline):
     readonly_fields = fields
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related("beneficiary")
+        return super().get_queryset(request).select_related("beneficiary__user")

@@ -1,13 +1,13 @@
 <c-layout.email>
   <p style="font-size:15px;color:#374151;">Bonjour,</p>
   <p style="font-size:15px;color:#374151;">
-    {{ beneficiary.first_name }} {{ beneficiary.last_name }} souhaite parler à une ambassadrice étudiante. Voici son message :
+    {{ beneficiary.user.first_name }} {{ beneficiary.user.last_name }} souhaite parler à une ambassadrice étudiante. Voici son message :
   </p>
   <p style="font-size:15px;color:#374151;">
     {{ topic|linebreaksbr }}
   </p>
   <p style="font-size:15px;color:#374151;">
-    Voici son adresse pour la recontacter : {{ beneficiary.email }}
+    Voici son adresse pour la recontacter : {{ beneficiary.user.email }}
   </p>
   <p style="font-size:15px;color:#374151;">
     Bonne journée

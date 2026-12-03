@@ -424,7 +424,7 @@ def test_school_search_escapes_reflected_value_for_js_context(client, pro):
     # into the Alpine x-data JS strings. escapejs emits ' for a single quote (safe in
     # the JS context); plain HTML autoescaping would emit &#x27; which the browser decodes
     # back to a real quote, breaking out of the string.
-    client.force_login(pro)
+    client.force_login(pro.user)
     response = client.post(
         reverse("create_pro_engagement", args=["workshops"]), {"workshop-school_label": "Test'X"}
     )
@@ -437,7 +437,7 @@ def test_school_search_escapes_reflected_value_for_js_context(client, pro):
 
 @pytest.mark.django_db
 def test_higher_ed_school_search_escapes_reflected_value_for_js_context(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
     response = client.post(
         reverse("create_pro_engagement", args=["training_ambassador"]), {"school_label": "Test'X"}
     )

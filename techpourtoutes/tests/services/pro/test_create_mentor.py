@@ -6,6 +6,7 @@ from django.core import mail
 from techpourtoutes.models import Pro
 from techpourtoutes.services.base import ErrorKind
 from techpourtoutes.services.pro.create_mentor import CreateMentor
+from techpourtoutes.tests.accounts import build_pro
 
 REGISTER = "techpourtoutes.services.pro.create_mentor.RegisterUserOnJobirl"
 TASK = "techpourtoutes.services.pro.create_mentor.create_mentor_task"
@@ -14,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 
 def _unsaved_pro(valid_pro_model_data):
-    return Pro(**valid_pro_model_data, username=valid_pro_model_data["email"])
+    return build_pro(**valid_pro_model_data, username=valid_pro_model_data["email"])
 
 
 def _registered():
@@ -37,12 +38,12 @@ def test_create_mentor_saves_the_pro_with_its_engagement_and_jobirl_fields(valid
     with patch(REGISTER, return_value=_registered()) as MockRegister:
         result = CreateMentor(pro=pro)
 
-    MockRegister.assert_called_once_with(user=pro, is_pro=True)
+    MockRegister.assert_called_once_with(profile=pro, is_pro=True)
     assert result.success is True
-    db_pro = Pro.objects.get(email=valid_pro_model_data["email"])
+    db_pro = Pro.objects.get(user__email=valid_pro_model_data["email"])
     assert "mentor" in db_pro.engagements
-    assert db_pro.jobirl_user_id == 287565
-    assert db_pro.jobirl_user_token == "tpt_abc"
+    assert db_pro.user.jobirl_user_id == 287565
+    assert db_pro.user.jobirl_user_token == "tpt_abc"
 
 
 def test_create_mentor_leaves_the_mail_to_the_pro_to_its_caller(valid_pro_model_data):
@@ -55,7 +56,7 @@ def test_create_mentor_leaves_the_mail_to_the_pro_to_its_caller(valid_pro_model_
 @pytest.mark.django_db(transaction=True)
 def test_create_mentor_syncs_contact_to_brevo(valid_pro_model_data, mock_brevo_sdk):
     pro = _unsaved_pro(valid_pro_model_data)
-    pro.brevo_sync_enabled = True
+    pro.user.brevo_sync_enabled = True
 
     with patch(REGISTER, return_value=_registered()):
         result = CreateMentor(pro=pro)
@@ -78,7 +79,7 @@ def test_a_transient_jobirl_failure_is_handed_to_a_task_without_blocking(valid_p
         result = CreateMentor(pro=pro)
 
     assert result.success is True
-    assert Pro.objects.filter(email=valid_pro_model_data["email"]).exists()
+    assert Pro.objects.filter(user__email=valid_pro_model_data["email"]).exists()
     task.delay.assert_called_once_with(pro_pk=str(pro.pk))
 
 
@@ -104,6 +105,6 @@ def test_a_refused_jobirl_registration_rolls_the_whole_pro_back(valid_pro_model_
 
     assert result.failure is True
     assert result.errors == ["EMAIL ALREADY EXISTS"]
-    assert not Pro.objects.filter(email=valid_pro_model_data["email"]).exists()
+    assert not Pro.objects.filter(user__email=valid_pro_model_data["email"]).exists()
     assert mail.outbox == []
     task.delay.assert_not_called()

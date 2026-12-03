@@ -86,7 +86,7 @@ def new_mentoree(request):
     if not request.user.is_authenticated:
         cta_href = f"{reverse('new_beneficiary_inscription_funnel')}?wants_mentor=1"
     if beneficiary is not None:
-        if beneficiary.jobirl_user_id:
+        if beneficiary.user.jobirl_user_id:
             cta_href = reverse("login_to_jobirl")
             cta_label = "Rejoindre mon espace mentorat"
         elif beneficiary.is_registered_for_mentoring:
@@ -132,7 +132,7 @@ def index_makeuses(request):
         {
             "cta_href": cta_href,
             "makeuse_projects": Paginator(
-                MakeuseProject.objects.select_related("beneficiary").order_by("-created_at"),
+                MakeuseProject.objects.select_related("beneficiary__user").order_by("-created_at"),
                 MAKEUSE_PROJECTS_PER_PAGE,
             ).get_page(request.GET.get("page")),
         },

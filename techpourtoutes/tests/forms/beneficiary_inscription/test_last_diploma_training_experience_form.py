@@ -51,7 +51,7 @@ def test_save_creates_a_training_experience_for_the_chosen_school_year(
 
     experience = form.save(beneficiary)
 
-    assert experience.user == beneficiary
+    assert experience.user == beneficiary.user
     assert experience.school == school
     assert experience.level == Level.TERMINALE
     assert experience.formation == formation

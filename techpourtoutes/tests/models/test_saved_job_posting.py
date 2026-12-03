@@ -1,7 +1,8 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from techpourtoutes.models import Beneficiary, SavedJobPosting
+from techpourtoutes.models import SavedJobPosting
+from techpourtoutes.tests.accounts import build_beneficiary
 
 
 @pytest.mark.django_db
@@ -34,7 +35,7 @@ def test_toggle_puts_a_job_posting_aside_then_takes_it_back_out(job_posting, ben
 
 @pytest.mark.django_db
 def test_toggle_leaves_another_beneficiarys_save_alone(job_posting, beneficiary):
-    other = Beneficiary(
+    other = build_beneficiary(
         username="lou@example.com", email="lou@example.com", first_name="Lou", last_name="Bernard"
     )
     other.save()

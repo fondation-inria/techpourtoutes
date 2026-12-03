@@ -14,17 +14,17 @@ def login_url(live_server):
 
 
 def test_login_with_valid_code_signs_the_pro_in(page, login_url, pro):
-    _request_code(page, login_url, pro.email)
+    _request_code(page, login_url, pro.user.email)
 
     page.fill('input[name="code"]', _last_code_sent())
     page.get_by_role("button", name="Continuer").click()
 
     expect(page).to_have_url(re.compile(r"/mon-compte/$"))
-    expect(page.get_by_text(f"Bienvenue sur le compte {pro.email}")).to_be_visible()
+    expect(page.get_by_text(f"Bienvenue sur le compte {pro.user.email}")).to_be_visible()
 
 
 def test_login_with_invalid_code_shows_an_error(page, login_url, pro):
-    _request_code(page, login_url, pro.email)
+    _request_code(page, login_url, pro.user.email)
 
     page.fill('input[name="code"]', "000000")
     page.get_by_role("button", name="Continuer").click()

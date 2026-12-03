@@ -89,21 +89,25 @@ def test_create_pro_saves_her_identity_and_information():
     result = _create("sponsor", additional_information=_additional_information())
 
     assert result.success
-    pro = Pro.objects.get(email="hedy@example.com")
-    assert (pro.civility, pro.first_name, pro.last_name) == ("Madame", "Hedy", "Lamarr")
-    assert pro.brevo_sync_enabled is True
+    pro = Pro.objects.get(user__email="hedy@example.com")
+    assert (pro.user.civility, pro.user.first_name, pro.user.last_name) == (
+        "Madame",
+        "Hedy",
+        "Lamarr",
+    )
+    assert pro.user.brevo_sync_enabled is True
     assert pro.structure_type == "company"
     assert pro.structure_name == "Inria"
     assert pro.job_title == "Chercheuse"
-    assert pro.postal_code == "75011"
-    assert pro.phone == "+33612345678"
-    assert not pro.has_usable_password()
+    assert pro.user.postal_code == "75011"
+    assert pro.user.phone == "+33612345678"
+    assert not pro.user.has_usable_password()
 
 
 def test_create_pro_stores_neither_events_nor_other_as_engagements():
     _create("sponsor", "events", "other", additional_information=_additional_information())
 
-    assert Pro.objects.get(email="hedy@example.com").engagements == ["sponsor"]
+    assert Pro.objects.get(user__email="hedy@example.com").engagements == ["sponsor"]
 
 
 # ------------------- training ambassador -------------------
@@ -119,10 +123,10 @@ def test_create_pro_saves_the_training_of_a_training_ambassador(
         ),
     )
 
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert pro.engagements == ["training_ambassador"]
-    assert pro.phone == "+33612345678"
-    assert pro.training_experiences.get().school == higher_ed_school
+    assert pro.user.phone == "+33612345678"
+    assert pro.user.training_experiences.get().school == higher_ed_school
 
 
 def test_create_pro_takes_the_school_of_a_training_ambassador_for_her_structure(
@@ -133,7 +137,7 @@ def test_create_pro_takes_the_school_of_a_training_ambassador_for_her_structure(
         training_ambassador_form=_training_ambassador_form(higher_ed_school, higher_ed_formation),
     )
 
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert (pro.structure_type, pro.structure_name) == ("higher_ed", "Université Paris-Saclay")
     assert pro.structure_school == higher_ed_school
 
@@ -162,12 +166,12 @@ def test_create_pro_records_one_workshop_request_per_workshop(school):
             workshop_request_form=_workshop_request_form(school),
         )
 
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert pro.structure_type == "school"
     assert pro.structure_name == "Lycée Voltaire"
     assert pro.structure_school == school
     assert pro.job_title == "Enseignante"
-    assert pro.postal_code == ""
+    assert pro.user.postal_code == ""
     assert sorted(pro.workshop_requests.values_list("type", flat=True)) == [
         "future_of_ia",
         "future_of_tech",
@@ -195,8 +199,8 @@ def test_create_pro_does_not_take_the_workshop_school_for_hers_when_she_works_el
             workshop_request_form=_workshop_request_form(school, job_title=job_title),
         )
 
-    pro = Pro.objects.get(email="hedy@example.com")
-    assert (pro.structure_type, pro.structure_name, pro.job_title, pro.postal_code) == (
+    pro = Pro.objects.get(user__email="hedy@example.com")
+    assert (pro.structure_type, pro.structure_name, pro.job_title, pro.user.postal_code) == (
         "",
         "",
         "",
@@ -215,7 +219,7 @@ def test_create_pro_leaves_the_job_of_another_mission_at_the_school_blank(school
         ),
     )
 
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert (pro.structure_type, pro.structure_name, pro.job_title) == (
         "school",
         "Lycée Voltaire",
@@ -231,7 +235,7 @@ def test_create_pro_keeps_the_additional_information_over_the_workshop_ones(scho
         additional_information=_additional_information(),
     )
 
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert pro.job_title == "Chercheuse"
     assert (pro.structure_name, pro.structure_school) == ("Inria", None)
 
@@ -244,7 +248,7 @@ def test_create_pro_welcomes_her_with_a_login_code():
 
     welcome = next(m for m in _sent_to("hedy@example.com") if "Bienvenue" in m.subject)
     code = re.search(r"\b(\d{6})\b", welcome.body).group(1)
-    assert Pro.objects.get(email="hedy@example.com").consume_login_code(code)
+    assert Pro.objects.get(user__email="hedy@example.com").user.consume_login_code(code)
 
 
 def test_create_pro_tells_the_team_about_a_structure_to_mobilize():
@@ -291,9 +295,9 @@ def test_create_pro_registers_a_mentor_on_jobirl():
         result = _create("mentor", additional_information=_additional_information())
 
     assert result.success
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert pro.engagements == ["mentor"]
-    assert pro.jobirl_user_id == 287565
+    assert pro.user.jobirl_user_id == 287565
 
 
 @pytest.mark.django_db(transaction=True)
@@ -310,5 +314,5 @@ def test_create_pro_saves_nothing_when_jobirl_refuses_the_mentor():
 
     assert result.failure
     assert result.errors == ["EMAIL ALREADY EXISTS"]
-    assert not Pro.objects.filter(email="hedy@example.com").exists()
+    assert not Pro.objects.filter(user__email="hedy@example.com").exists()
     assert mail.outbox == []

@@ -12,7 +12,7 @@ PROJECT = {
 
 @pytest.mark.django_db
 def test_create_makeuse_project_submission_mails_the_team_and_her(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(CREATE_URL, PROJECT)
 
@@ -21,12 +21,12 @@ def test_create_makeuse_project_submission_mails_the_team_and_her(client, benefi
     assert team_mail.subject == "Nouvelle proposition de projet Makeuse"
     assert "Robot trieur" in team_mail.body
     assert "https://example.com/robot" in team_mail.body
-    assert beneficiary_mail.to == [beneficiary.email]
+    assert beneficiary_mail.to == [beneficiary.user.email]
 
 
 @pytest.mark.django_db
 def test_create_makeuse_project_submission_without_a_name_sends_nothing(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(CREATE_URL, PROJECT | {"project_name": ""})
 
@@ -36,7 +36,7 @@ def test_create_makeuse_project_submission_without_a_name_sends_nothing(client, 
 
 @pytest.mark.django_db
 def test_create_makeuse_project_submission_with_an_invalid_link_sends_nothing(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.post(CREATE_URL, PROJECT | {"project_link": "mon drive"})
 
@@ -46,7 +46,7 @@ def test_create_makeuse_project_submission_with_an_invalid_link_sends_nothing(cl
 
 @pytest.mark.django_db
 def test_create_makeuse_project_submission_accepts_a_second_project(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     client.post(CREATE_URL, PROJECT)
 
     client.post(CREATE_URL, PROJECT | {"project_name": "Appli de covoiturage"})

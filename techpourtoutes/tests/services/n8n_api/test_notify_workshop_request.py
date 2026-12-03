@@ -4,9 +4,10 @@ import httpx
 import pytest
 from django.test import override_settings
 
-from techpourtoutes.models import Pro
+from techpourtoutes.models import User
 from techpourtoutes.services.base import ErrorKind
 from techpourtoutes.services.n8n_api.notify_workshop_request import NotifyWorkshopRequest
+from techpourtoutes.tests.accounts import build_pro
 
 WEBHOOK_URL = "https://n8n.example.test/webhook/atelier"
 
@@ -20,9 +21,9 @@ def _response(status_code):
 
 @pytest.fixture
 def pro(db):
-    pro = Pro(
+    pro = build_pro(
         username="manon@example.com",
-        civility=Pro.Civility.MADAME,
+        civility=User.Civility.MADAME,
         first_name="Manon",
         last_name="Desbordes",
         email="manon@example.com",

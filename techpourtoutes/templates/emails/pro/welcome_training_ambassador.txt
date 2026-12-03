@@ -1,4 +1,4 @@
-Bonjour {{ pro.first_name }},
+Bonjour {{ pro.user.first_name }},
 
 Un grand merci de ton intérêt pour le programme TechPourToutes, et plus particulièrement pour le rôle d'ambassadrice étudiante.
 

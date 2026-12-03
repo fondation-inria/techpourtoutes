@@ -91,8 +91,8 @@ class MakeuseProject(SlugFromTitleMixin, BaseModel):
 
     @property
     def creator_label(self):
-        return self.creator_name or self.beneficiary.get_full_name()
+        return self.creator_name or self.beneficiary.user.get_full_name()
 
     @property
     def contact_label(self):
-        return self.contact_email or self.beneficiary.email
+        return self.contact_email or self.beneficiary.user.email

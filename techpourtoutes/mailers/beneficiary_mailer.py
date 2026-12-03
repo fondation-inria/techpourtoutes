@@ -11,7 +11,7 @@ class BeneficiaryMailer(BaseMailer):
     def welcome(cls, *, beneficiary):
         cls.send_mail(
             subject="Bienvenue au club",
-            recipient_list=[beneficiary.email],
+            recipient_list=[beneficiary.user.email],
             context={
                 "beneficiary": beneficiary,
                 "booking_url": settings.BENEFICIARY_BOOKING_URL,
@@ -24,7 +24,7 @@ class BeneficiaryMailer(BaseMailer):
     def event_updated(cls, *, event, beneficiary):
         cls.send_mail(
             subject=f"L'événement {event.title} a été modifié",
-            recipient_list=[beneficiary.email],
+            recipient_list=[beneficiary.user.email],
             context={
                 "event": event,
                 "beneficiary": beneficiary,
@@ -37,7 +37,7 @@ class BeneficiaryMailer(BaseMailer):
     def makeuse_project_submitted(cls, *, beneficiary):
         cls.send_mail(
             subject="Merci pour ta proposition de projet Makeuse !",
-            recipient_list=[beneficiary.email],
+            recipient_list=[beneficiary.user.email],
             context={"beneficiary": beneficiary},
             tags=["utilisateur", "beneficiaire", "nouvelle proposition de projet Makeuse"],
         )
@@ -49,7 +49,7 @@ class BeneficiaryMailer(BaseMailer):
                 f"{authorization.legal_representative_name} a signé l'autorisation pour que tu "
                 "puisses bénéficier du programme TechPourToutes"
             ),
-            recipient_list=[authorization.beneficiary.email],
+            recipient_list=[authorization.beneficiary.user.email],
             context={"authorization": authorization, "beneficiary": authorization.beneficiary},
             tags=["utilisateur", "beneficiaire", "autorisation signée"],
         )
@@ -61,7 +61,7 @@ class BeneficiaryMailer(BaseMailer):
                 f"{authorization.legal_representative_name} n'a pas encore signé l'autorisation "
                 "pour que tu puisses bénéficier du programme TechPourToutes"
             ),
-            recipient_list=[authorization.beneficiary.email],
+            recipient_list=[authorization.beneficiary.user.email],
             context={"authorization": authorization, "beneficiary": authorization.beneficiary},
             tags=["utilisateur", "beneficiaire", "relance autorisation"],
         )

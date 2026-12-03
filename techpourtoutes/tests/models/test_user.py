@@ -68,52 +68,52 @@ def test_save_lowercases_an_explicit_username():
 @pytest.mark.django_db
 def test_saving_a_case_variant_of_an_existing_email_is_rejected(pro):
     with pytest.raises(ValidationError):
-        _save_user(email=pro.email.upper())
+        _save_user(email=pro.user.email.upper())
 
 
 @pytest.mark.django_db
 def test_issue_login_token_returns_plaintext_and_stores_hash(pro):
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
 
     assert plaintext
     expected_hash = hashlib.sha256(plaintext.encode()).hexdigest()
     pro.refresh_from_db()
-    assert pro.login_token_hash == expected_hash
-    assert pro.login_token_hash != plaintext
+    assert pro.user.login_token_hash == expected_hash
+    assert pro.user.login_token_hash != plaintext
 
 
 @pytest.mark.django_db
 def test_issue_login_token_sets_expiry_one_hour_ahead(pro):
     before = timezone.now()
-    pro.issue_login_token()
+    pro.user.issue_login_token()
     after = timezone.now()
 
     pro.refresh_from_db()
-    assert before + timedelta(hours=1) - timedelta(seconds=5) <= pro.login_token_expires_at
-    assert pro.login_token_expires_at <= after + timedelta(hours=1) + timedelta(seconds=5)
+    assert before + timedelta(hours=1) - timedelta(seconds=5) <= pro.user.login_token_expires_at
+    assert pro.user.login_token_expires_at <= after + timedelta(hours=1) + timedelta(seconds=5)
 
 
 @pytest.mark.django_db
 def test_issue_login_token_twice_overwrites_previous(pro):
-    first = pro.issue_login_token()
-    second = pro.issue_login_token()
+    first = pro.user.issue_login_token()
+    second = pro.user.issue_login_token()
 
     assert first != second
     pro.refresh_from_db()
-    assert pro.login_token_hash == hashlib.sha256(second.encode()).hexdigest()
+    assert pro.user.login_token_hash == hashlib.sha256(second.encode()).hexdigest()
 
 
 @pytest.mark.django_db
 def test_consume_login_token_returns_user_and_clears_hash(pro):
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
 
     consumed = User.consume_login_token(plaintext=plaintext)
 
     assert consumed is not None
     assert consumed.pk == pro.pk
     pro.refresh_from_db()
-    assert pro.login_token_hash == ""
-    assert pro.login_token_expires_at is None
+    assert pro.user.login_token_hash == ""
+    assert pro.user.login_token_expires_at is None
 
 
 @pytest.mark.django_db
@@ -123,8 +123,8 @@ def test_consume_login_token_returns_none_for_garbage():
 
 @pytest.mark.django_db
 def test_consume_login_token_returns_none_when_expired(pro):
-    plaintext = pro.issue_login_token()
-    pro.login_token_expires_at = timezone.now() - timedelta(minutes=1)
+    plaintext = pro.user.issue_login_token()
+    pro.user.login_token_expires_at = timezone.now() - timedelta(minutes=1)
     pro.save()
 
     assert User.consume_login_token(plaintext=plaintext) is None
@@ -132,44 +132,44 @@ def test_consume_login_token_returns_none_when_expired(pro):
 
 @pytest.mark.django_db
 def test_consume_login_token_returns_none_on_second_use(pro):
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
     assert User.consume_login_token(plaintext=plaintext) is not None
     assert User.consume_login_token(plaintext=plaintext) is None
 
 
 @pytest.mark.django_db
 def test_issue_login_code_stores_hash_and_resets_attempts(pro):
-    pro.login_code_attempts = 3
+    pro.user.login_code_attempts = 3
     pro.save()
 
-    code = pro.issue_login_code()
+    code = pro.user.issue_login_code()
 
     assert len(code) == 6 and code.isdigit()
     pro.refresh_from_db()
-    assert pro.login_code_hash == hashlib.sha256(code.encode()).hexdigest()
-    assert pro.login_code_hash != code
-    assert pro.login_code_attempts == 0
-    assert pro.login_code_expires_at > timezone.now()
+    assert pro.user.login_code_hash == hashlib.sha256(code.encode()).hexdigest()
+    assert pro.user.login_code_hash != code
+    assert pro.user.login_code_attempts == 0
+    assert pro.user.login_code_expires_at > timezone.now()
 
 
 @pytest.mark.django_db
 def test_issue_login_code_is_the_fixed_one_when_configured(pro):
     with override_settings(FIXED_VERIFICATION_CODE="111111"):
-        assert pro.issue_login_code() == "111111"
+        assert pro.user.issue_login_code() == "111111"
 
 
 @pytest.mark.django_db
 def test_consume_login_code_returns_true_on_match(pro):
-    code = pro.issue_login_code()
+    code = pro.user.issue_login_code()
 
-    assert pro.consume_login_code(code) is True
+    assert pro.user.consume_login_code(code) is True
 
 
 @pytest.mark.django_db
 def test_consume_login_code_consumes_code_on_success(pro):
-    code = pro.issue_login_code()
+    code = pro.user.issue_login_code()
 
-    assert pro.consume_login_code(code) is True
+    assert pro.user.consume_login_code(code) is True
 
     fresh = User.objects.get(pk=pro.pk)
     assert fresh.login_code_hash == ""
@@ -178,7 +178,7 @@ def test_consume_login_code_consumes_code_on_success(pro):
 
 @pytest.mark.django_db
 def test_consume_login_code_is_single_use_under_concurrent_verify(pro):
-    code = pro.issue_login_code()
+    code = pro.user.issue_login_code()
     first = User.objects.get(pk=pro.pk)
     second = User.objects.get(pk=pro.pk)
 
@@ -189,74 +189,74 @@ def test_consume_login_code_is_single_use_under_concurrent_verify(pro):
 
 @pytest.mark.django_db
 def test_consume_login_code_wrong_increments_attempts(pro):
-    pro.issue_login_code()
+    pro.user.issue_login_code()
 
-    assert pro.consume_login_code("000000") is False
+    assert pro.user.consume_login_code("000000") is False
     pro.refresh_from_db()
-    assert pro.login_code_attempts == 1
+    assert pro.user.login_code_attempts == 1
 
 
 @pytest.mark.django_db
 def test_consume_login_code_false_when_no_code(pro):
-    assert pro.consume_login_code("123456") is False
+    assert pro.user.consume_login_code("123456") is False
 
 
 @pytest.mark.django_db
 def test_consume_login_code_false_when_expired(pro):
-    code = pro.issue_login_code()
-    pro.login_code_expires_at = timezone.now() - timedelta(minutes=1)
+    code = pro.user.issue_login_code()
+    pro.user.login_code_expires_at = timezone.now() - timedelta(minutes=1)
     pro.save()
 
-    assert pro.consume_login_code(code) is False
+    assert pro.user.consume_login_code(code) is False
 
 
 @pytest.mark.django_db
 def test_consume_login_code_false_when_locked(pro):
-    code = pro.issue_login_code()
-    pro.login_code_attempts = VERIFICATION_CODE_MAX_ATTEMPTS
+    code = pro.user.issue_login_code()
+    pro.user.login_code_attempts = VERIFICATION_CODE_MAX_ATTEMPTS
     pro.save()
 
-    assert pro.consume_login_code(code) is False
+    assert pro.user.consume_login_code(code) is False
 
 
 @pytest.mark.django_db
 def test_consume_login_code_clears_code_on_final_wrong_attempt(pro):
-    pro.issue_login_code()
-    pro.login_code_attempts = VERIFICATION_CODE_MAX_ATTEMPTS - 1
+    pro.user.issue_login_code()
+    pro.user.login_code_attempts = VERIFICATION_CODE_MAX_ATTEMPTS - 1
     pro.save()
 
-    assert pro.consume_login_code("000000") is False
+    assert pro.user.consume_login_code("000000") is False
     pro.refresh_from_db()
-    assert pro.login_code_hash == ""
+    assert pro.user.login_code_hash == ""
 
 
 @pytest.mark.django_db
 def test_set_email_change_code_stores_hash_and_resets_attempts(pro):
-    pro.email_change_attempts = 3
+    pro.user.email_change_attempts = 3
     pro.save()
 
-    code = pro.set_email_change_code()
+    code = pro.user.set_email_change_code()
 
     assert code
     assert len(code) == 6 and code.isdigit()
     pro.refresh_from_db()
-    assert pro.email_change_code_hash == hashlib.sha256(code.encode()).hexdigest()
-    assert pro.email_change_code_hash != code
-    assert pro.email_change_attempts == 0
+    assert pro.user.email_change_code_hash == hashlib.sha256(code.encode()).hexdigest()
+    assert pro.user.email_change_code_hash != code
+    assert pro.user.email_change_attempts == 0
 
 
 @pytest.mark.django_db
 def test_consume_email_change_code_returns_true_on_match(pro):
-    code = pro.set_email_change_code()
+    code = pro.user.set_email_change_code()
 
-    assert pro.consume_email_change_code(code) is True
+    assert pro.user.consume_email_change_code(code) is True
 
 
 @pytest.mark.django_db
 def test_consume_email_change_code_consumes_code_on_success(pro):
-    code = pro.set_email_change_code()
+    code = pro.user.set_email_change_code()
 
-    assert pro.consume_email_change_code(code) is True
+    assert pro.user.consume_email_change_code(code) is True
 
     fresh = User.objects.get(pk=pro.pk)
     assert fresh.email_change_code_hash == ""
@@ -265,7 +265,7 @@ def test_consume_email_change_code_consumes_code_on_success(pro):
 
 @pytest.mark.django_db
 def test_consume_email_change_code_is_single_use_under_concurrent_verify(pro):
-    code = pro.set_email_change_code()
+    code = pro.user.set_email_change_code()
     first = User.objects.get(pk=pro.pk)
     second = User.objects.get(pk=pro.pk)
 
@@ -276,54 +276,54 @@ def test_consume_email_change_code_is_single_use_under_concurrent_verify(pro):
 
 @pytest.mark.django_db
 def test_consume_email_change_code_wrong_increments_attempts(pro):
-    pro.set_email_change_code()
+    pro.user.set_email_change_code()
 
-    assert pro.consume_email_change_code("000000") is False
+    assert pro.user.consume_email_change_code("000000") is False
     pro.refresh_from_db()
-    assert pro.email_change_attempts == 1
+    assert pro.user.email_change_attempts == 1
 
 
 @pytest.mark.django_db
 def test_consume_email_change_code_false_when_no_code(pro):
-    assert pro.consume_email_change_code("123456") is False
+    assert pro.user.consume_email_change_code("123456") is False
 
 
 @pytest.mark.django_db
 def test_consume_email_change_code_false_when_locked(pro):
-    code = pro.set_email_change_code()
-    pro.email_change_attempts = VERIFICATION_CODE_MAX_ATTEMPTS
+    code = pro.user.set_email_change_code()
+    pro.user.email_change_attempts = VERIFICATION_CODE_MAX_ATTEMPTS
     pro.save()
 
-    assert pro.consume_email_change_code(code) is False
+    assert pro.user.consume_email_change_code(code) is False
 
 
 @pytest.mark.django_db
 def test_consume_email_change_code_false_when_expired(pro):
-    code = pro.set_email_change_code()
-    pro.email_change_code_expires_at = timezone.now() - timedelta(minutes=1)
+    code = pro.user.set_email_change_code()
+    pro.user.email_change_code_expires_at = timezone.now() - timedelta(minutes=1)
     pro.save()
 
-    assert pro.consume_email_change_code(code) is False
+    assert pro.user.consume_email_change_code(code) is False
 
 
 @pytest.mark.django_db
 def test_apply_email_change_updates_email_and_username_and_clears(pro):
-    pro.set_email_change_code()
+    pro.user.set_email_change_code()
 
-    pro.apply_email_change("nouvelle@example.com")
+    pro.user.apply_email_change("nouvelle@example.com")
 
     pro.refresh_from_db()
-    assert pro.email == "nouvelle@example.com"
-    assert pro.username == "nouvelle@example.com"
-    assert pro.email_change_code_hash == ""
-    assert pro.email_change_attempts == 0
+    assert pro.user.email == "nouvelle@example.com"
+    assert pro.user.username == "nouvelle@example.com"
+    assert pro.user.email_change_code_hash == ""
+    assert pro.user.email_change_attempts == 0
 
 
 @pytest.mark.django_db
 def test_email_change_token_round_trip(pro):
-    token = pro.issue_email_change_token("nouvelle@example.com", "current")
+    token = pro.user.issue_email_change_token("nouvelle@example.com", "current")
 
-    assert pro.read_email_change_token(token) == {
+    assert pro.user.read_email_change_token(token) == {
         "user_pk": str(pro.pk),
         "new_email": "nouvelle@example.com",
         "stage": "current",
@@ -332,14 +332,14 @@ def test_email_change_token_round_trip(pro):
 
 @pytest.mark.django_db
 def test_read_email_change_token_rejects_tampered_token(pro):
-    token = pro.issue_email_change_token("nouvelle@example.com", "current")
+    token = pro.user.issue_email_change_token("nouvelle@example.com", "current")
 
-    assert pro.read_email_change_token(token + "x") is None
+    assert pro.user.read_email_change_token(token + "x") is None
 
 
 @pytest.mark.django_db
 def test_read_email_change_token_rejects_other_user(pro, inactive_user):
-    token = pro.issue_email_change_token("nouvelle@example.com", "current")
+    token = pro.user.issue_email_change_token("nouvelle@example.com", "current")
 
     assert inactive_user.read_email_change_token(token) is None
 
@@ -347,8 +347,8 @@ def test_read_email_change_token_rejects_other_user(pro, inactive_user):
 @pytest.mark.django_db
 def test_update_email_verification_url_carries_token(pro):
 
-    token = pro.issue_email_change_token("nouvelle@example.com", "current")
-    url = pro.update_email_verification_url(token)
+    token = pro.user.issue_email_change_token("nouvelle@example.com", "current")
+    url = pro.user.update_email_verification_url(token)
 
     assert url.startswith(reverse("show_user_email_verification"))
     assert urlencode({"token": token}) in url

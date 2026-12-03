@@ -7,7 +7,7 @@ from techpourtoutes.mailers import PerfectibleMailer
 @pytest.mark.django_db
 def test_missing_record_reports_both_free_text_names(beneficiary):
     PerfectibleMailer.missing_record(
-        user=beneficiary,
+        user=beneficiary.user,
         level="Terminale",
         school_label="Lycée du bout du monde",
         formation_label="Bac pro maréchalerie",
@@ -19,13 +19,13 @@ def test_missing_record_reports_both_free_text_names(beneficiary):
     assert message.to == ["perfectible@techpourtoutes.io"]
     assert "Lycée du bout du monde" in message.body
     assert "Bac pro maréchalerie" in message.body
-    assert beneficiary.email in message.body
+    assert beneficiary.user.email in message.body
 
 
 @pytest.mark.django_db
 def test_missing_record_names_the_record_that_did_resolve(beneficiary, school):
     PerfectibleMailer.missing_record(
-        user=beneficiary,
+        user=beneficiary.user,
         level="Terminale",
         school_label=school.location_label,
         formation_label="Bac pro maréchalerie",
@@ -41,7 +41,7 @@ def test_missing_record_names_the_record_that_did_resolve(beneficiary, school):
 @pytest.mark.django_db
 def test_missing_record_attaches_its_brevo_tags(beneficiary):
     PerfectibleMailer.missing_record(
-        user=beneficiary,
+        user=beneficiary.user,
         level="",
         school_label="Lycée du bout du monde",
         formation_label="",

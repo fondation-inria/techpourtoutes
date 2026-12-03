@@ -17,12 +17,12 @@ class CreateMentor(BaseService):
             pro.save()
 
     def _register_on_jobirl(self):
-        result = RegisterUserOnJobirl(user=self.pro, is_pro=True)
+        result = RegisterUserOnJobirl(profile=self.pro, is_pro=True)
         if result.failure:
             self._handle_registration_failure(result)
             return
-        self.pro.jobirl_user_id = result.user_id
-        self.pro.jobirl_user_token = result.token
+        self.pro.user.jobirl_user_id = result.user_id
+        self.pro.user.jobirl_user_token = result.token
 
     def _handle_registration_failure(self, result):
         if not result.failed_with_transient_error:

@@ -46,7 +46,7 @@ class ProTrainingAmbassadorForm(TrainingExperienceFormMixin, forms.Form):
 
     def save(self, pro):
         return TrainingExperience.objects.create(
-            user=pro,
+            user=pro.user,
             school=self._school,
             formation=self._formation,
             out_of_scope_school_name=self.out_of_scope_school_name,

@@ -80,7 +80,7 @@ class LegalRepresentativeAuthorization(BaseModel):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.beneficiary.full_name} – {self.legal_representative_name}"
+        return f"{self.beneficiary.user.full_name} – {self.legal_representative_name}"
 
     @property
     def url(self):

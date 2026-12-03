@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from techpourtoutes.models import Beneficiary, Event, LegalRepresentativeAuthorization, Level, User
 from techpourtoutes.services.base import ErrorKind
+from techpourtoutes.tests.accounts import create_beneficiary
 from techpourtoutes.tests.birth_dates import birth_date_for_age
 from techpourtoutes.tests.models.test_event import build_event
 from techpourtoutes.utils.funnel import FunnelSession
@@ -244,7 +245,7 @@ def test_reloading_the_funnel_keeps_progress_and_what_she_came_for(client):
 def test_new_beneficiary_inscription_funnel_redirects_authenticated_user_to_account(
     client, beneficiary
 ):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(NEW_FUNNEL_URL)
 
@@ -364,7 +365,7 @@ def test_existing_email_redirects_to_login(client):
 
 @pytest.mark.django_db
 def test_existing_pro_email_redirects_to_login_with_coalition_back(client, pro):
-    response = _post_step(client, "email", {"email": pro.email})
+    response = _post_step(client, "email", {"email": pro.user.email})
     assert "se-connecter" in response["HX-Redirect"]
     assert f"back={quote('/coalition/', safe='')}" in response["HX-Redirect"]
     assert f"next={quote('/coalition/', safe='')}" in response["HX-Redirect"]
@@ -374,11 +375,11 @@ def test_existing_pro_email_redirects_to_login_with_coalition_back(client, pro):
 def test_existing_registered_beneficiary_email_with_wants_mentor_logs_in_to_account(
     client, beneficiary
 ):
-    beneficiary.jobirl_user_id = 42
+    beneficiary.user.jobirl_user_id = 42
     beneficiary.save()
     client.get(f"{NEW_FUNNEL_URL}?wants_mentor=1")
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     assert "se-connecter" in response["HX-Redirect"]
     assert f"back={quote('/', safe='')}" in response["HX-Redirect"]
@@ -391,7 +392,7 @@ def test_existing_unregistered_beneficiary_email_with_wants_mentor_logs_in_to_me
 ):
     client.get(f"{NEW_FUNNEL_URL}?wants_mentor=1")
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     assert "se-connecter" in response["HX-Redirect"]
     assert f"back={quote('/', safe='')}" in response["HX-Redirect"]
@@ -404,7 +405,7 @@ def test_existing_beneficiary_email_with_wants_training_ambassador_logs_in_to_th
 ):
     client.get(f"{NEW_FUNNEL_URL}?wants_training_ambassador=1")
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     next_url = reverse("new_training_ambassador_request")
     assert f"next={quote(next_url, safe='')}" in response["HX-Redirect"]
@@ -418,7 +419,7 @@ def test_existing_beneficiary_email_who_already_requested_a_training_ambassador_
     beneficiary.save()
     client.get(f"{NEW_FUNNEL_URL}?wants_training_ambassador=1")
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     assert f"next={quote(reverse('show_account'), safe='')}" in response["HX-Redirect"]
 
@@ -429,7 +430,7 @@ def test_existing_beneficiary_email_with_submits_makeuse_project_logs_in_to_the_
 ):
     client.get(f"{NEW_FUNNEL_URL}?submits_makeuse_project=1")
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     next_url = reverse("new_makeuse_project_submission")
     assert f"next={quote(next_url, safe='')}" in response["HX-Redirect"]
@@ -439,7 +440,7 @@ def test_existing_beneficiary_email_with_submits_makeuse_project_logs_in_to_the_
 def test_existing_beneficiary_email_without_wants_mentor_redirects_to_home_back(
     client, beneficiary
 ):
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     assert "se-connecter" in response["HX-Redirect"]
     assert f"back={quote('/', safe='')}" in response["HX-Redirect"]
@@ -452,7 +453,7 @@ def test_existing_beneficiary_email_carries_the_page_she_came_from_to_the_login(
 ):
     client.get(f"{NEW_FUNNEL_URL}?back=/stages-alternances-emplois/")
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     assert f"back={quote('/stages-alternances-emplois/', safe='')}" in response["HX-Redirect"]
 
@@ -551,11 +552,11 @@ def test_training_experience_step_creates_beneficiary_and_shows_code_screen(
 
     assert b"Saisis le code" in response.content
     assert _funnel(client).answers == {}
-    beneficiary = Beneficiary.objects.get(email="oceane@example.com")
-    assert beneficiary.first_name == "Océane"
-    assert beneficiary.last_name == "Durand"
+    beneficiary = Beneficiary.objects.get(user__email="oceane@example.com")
+    assert beneficiary.user.first_name == "Océane"
+    assert beneficiary.user.last_name == "Durand"
     assert str(beneficiary.birth_date) == "2005-01-01"
-    assert beneficiary.civility == User.Civility.MADAME
+    assert beneficiary.user.civility == User.Civility.MADAME
 
 
 @pytest.mark.django_db
@@ -570,7 +571,9 @@ def test_training_experience_step_creates_the_current_year_training(
         _higher_education_training(higher_ed_school, higher_ed_formation),
     )
 
-    experience = Beneficiary.objects.get(email="oceane@example.com").training_experiences.get()
+    experience = Beneficiary.objects.get(
+        user__email="oceane@example.com"
+    ).user.training_experiences.get()
     assert experience.school == higher_ed_school
     assert experience.level == Level.BAC_3
     assert experience.formation == higher_ed_formation
@@ -585,7 +588,9 @@ def test_training_experience_step_creates_the_training_of_a_high_schooler(
 
     _post_step(client, "training_experience", _high_school_training(school, formation))
 
-    experience = Beneficiary.objects.get(email="oceane@example.com").training_experiences.get()
+    experience = Beneficiary.objects.get(
+        user__email="oceane@example.com"
+    ).user.training_experiences.get()
     assert experience.school == school
     assert experience.level == Level.TERMINALE
     assert experience.formation == formation
@@ -601,7 +606,9 @@ def test_training_experience_step_creates_the_training_of_a_graduate(
 
     _post_step(client, "training_experience", _last_diploma_training(school, formation))
 
-    experience = Beneficiary.objects.get(email="oceane@example.com").training_experiences.get()
+    experience = Beneficiary.objects.get(
+        user__email="oceane@example.com"
+    ).user.training_experiences.get()
     assert experience.school == school
     assert experience.level == Level.TERMINALE
     assert experience.formation == formation
@@ -640,7 +647,9 @@ def test_a_missing_school_still_creates_the_account_and_reports_it(client, schoo
         ),
     )
 
-    experience = Beneficiary.objects.get(email="oceane@example.com").training_experiences.get()
+    experience = Beneficiary.objects.get(
+        user__email="oceane@example.com"
+    ).user.training_experiences.get()
     assert experience.school is None
     assert experience.formation == formation
     assert experience.level == Level.TERMINALE
@@ -661,15 +670,15 @@ def test_training_experience_step_sends_login_code_and_welcome_emails(
         _higher_education_training(higher_ed_school, higher_ed_formation),
     )
 
-    beneficiary = Beneficiary.objects.get(email="oceane@example.com")
-    assert beneficiary.login_code_hash != ""
+    beneficiary = Beneficiary.objects.get(user__email="oceane@example.com")
+    assert beneficiary.user.login_code_hash != ""
 
     assert len(mail.outbox) == 2
     subjects = {message.subject for message in mail.outbox}
     assert "Ton code de connexion à TechPourToutes" in subjects
     assert "Bienvenue au club" in subjects
     for message in mail.outbox:
-        assert message.to == [beneficiary.email]
+        assert message.to == [beneficiary.user.email]
 
 
 @pytest.mark.django_db
@@ -687,8 +696,8 @@ def test_skipping_the_mentoring_screen_creates_beneficiary_without_mentoring_sig
     response = _post_step(client, "skip", {"step": "mentoring_signup"})
 
     assert b"Saisis le code" in response.content
-    beneficiary = Beneficiary.objects.get(email="oceane@example.com")
-    assert beneficiary.phone == ""
+    beneficiary = Beneficiary.objects.get(user__email="oceane@example.com")
+    assert beneficiary.user.phone == ""
     assert not LegalRepresentativeAuthorization.objects.exists()
 
 
@@ -795,7 +804,9 @@ def test_training_ambassador_request_step_creates_beneficiary_and_mails_the_topi
     )
 
     assert b"Saisis le code" in response.content
-    assert Beneficiary.objects.get(email="oceane@example.com").has_requested_training_ambassador
+    assert Beneficiary.objects.get(
+        user__email="oceane@example.com"
+    ).has_requested_training_ambassador
     [request_mail] = [
         message
         for message in mail.outbox
@@ -827,7 +838,7 @@ def test_makeuse_project_submission_step_creates_beneficiary_and_mails_the_proje
     )
 
     assert b"Saisis le code" in response.content
-    assert Beneficiary.objects.filter(email="oceane@example.com").exists()
+    assert Beneficiary.objects.filter(user__email="oceane@example.com").exists()
     [request_mail] = [
         message
         for message in mail.outbox
@@ -923,7 +934,7 @@ def test_mentoring_signup_step_persists_legal_representative_email_for_a_minor(
 
     assert b"Saisis le code" in response.content
     authorization = Beneficiary.objects.get(
-        email="oceane@example.com"
+        user__email="oceane@example.com"
     ).legal_representative_authorization
     assert authorization.legal_representative_name == "Parent Test"
     assert authorization.legal_representative_email == "parent@example.com"
@@ -957,7 +968,7 @@ def test_mentoring_signup_step_creates_an_adult_beneficiary_without_legal_repres
         response = _post_step(client, "mentoring_signup", {"phone": "0612345678"})
 
     assert b"Saisis le code" in response.content
-    assert Beneficiary.objects.filter(email="oceane@example.com").exists()
+    assert Beneficiary.objects.filter(user__email="oceane@example.com").exists()
     assert not LegalRepresentativeAuthorization.objects.exists()
 
 
@@ -988,13 +999,13 @@ def test_a_mentoring_sign_up_jobirl_refuses_sends_her_back_with_no_account(
 
 @pytest.mark.django_db
 def test_funnel_redirects_authenticated_user_to_account(client):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
 
     response = client.get(FUNNEL_URL)
 
@@ -1004,16 +1015,16 @@ def test_funnel_redirects_authenticated_user_to_account(client):
 
 @pytest.mark.django_db
 def test_code_step_with_valid_code_logs_in_and_redirects(client):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    code = beneficiary.issue_login_code()
+    code = beneficiary.user.issue_login_code()
 
     response = client.post(
-        FUNNEL_URL, {"action": "code", "email": beneficiary.email, "code": code}
+        FUNNEL_URL, {"action": "code", "email": beneficiary.user.email, "code": code}
     )
 
     assert response["HX-Redirect"] == "/mon-compte/"
@@ -1057,19 +1068,19 @@ def test_account_creation_step_carries_the_bookmarked_event_onto_the_code_screen
 
 @pytest.mark.django_db
 def test_code_step_saves_the_event_bookmarked_before_the_signup(client, approved_salon):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    code = beneficiary.issue_login_code()
+    code = beneficiary.user.issue_login_code()
 
     client.post(
         FUNNEL_URL,
         {
             "action": "code",
-            "email": beneficiary.email,
+            "email": beneficiary.user.email,
             "code": code,
             "saved_event": str(approved_salon.pk),
         },
@@ -1080,19 +1091,19 @@ def test_code_step_saves_the_event_bookmarked_before_the_signup(client, approved
 
 @pytest.mark.django_db
 def test_code_step_lands_on_her_saved_events_when_an_event_was_bookmarked(client, approved_salon):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    code = beneficiary.issue_login_code()
+    code = beneficiary.user.issue_login_code()
 
     response = client.post(
         FUNNEL_URL,
         {
             "action": "code",
-            "email": beneficiary.email,
+            "email": beneficiary.user.email,
             "code": code,
             "saved_event": str(approved_salon.pk),
         },
@@ -1103,15 +1114,15 @@ def test_code_step_lands_on_her_saved_events_when_an_event_was_bookmarked(client
 
 @pytest.mark.django_db
 def test_code_step_welcomes_her_to_the_club_once_on_her_account(client):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    code = beneficiary.issue_login_code()
+    code = beneficiary.user.issue_login_code()
 
-    client.post(FUNNEL_URL, {"action": "code", "email": beneficiary.email, "code": code})
+    client.post(FUNNEL_URL, {"action": "code", "email": beneficiary.user.email, "code": code})
 
     assert "Bienvenue au club" in client.get(reverse("show_account")).content.decode()
     assert "Bienvenue au club" not in client.get(reverse("show_account")).content.decode()
@@ -1119,19 +1130,19 @@ def test_code_step_welcomes_her_to_the_club_once_on_her_account(client):
 
 @pytest.mark.django_db
 def test_code_step_welcomes_her_to_the_club_on_her_saved_events(client, approved_salon):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    code = beneficiary.issue_login_code()
+    code = beneficiary.user.issue_login_code()
 
     client.post(
         FUNNEL_URL,
         {
             "action": "code",
-            "email": beneficiary.email,
+            "email": beneficiary.user.email,
             "code": code,
             "saved_event": str(approved_salon.pk),
         },
@@ -1147,7 +1158,7 @@ def test_email_step_hands_the_bookmarked_event_over_when_the_account_already_exi
 ):
     client.get(NEW_FUNNEL_URL, {"saved_event": str(approved_salon.pk)})
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     assert f"saved_event={approved_salon.pk}" in response["HX-Redirect"]
 
@@ -1208,8 +1219,8 @@ def test_code_step_lands_back_where_she_saved_the_job_posting(
         FUNNEL_URL,
         {
             "action": "code",
-            "email": beneficiary.email,
-            "code": beneficiary.issue_login_code(),
+            "email": beneficiary.user.email,
+            "code": beneficiary.user.issue_login_code(),
             "saved_job_posting": str(job_posting.pk),
             "back": back,
         },
@@ -1224,7 +1235,7 @@ def test_code_step_lands_back_where_she_saved_the_job_posting(
 @pytest.mark.django_db
 def test_resend_step_keeps_the_way_back(client, beneficiary):
     response = client.post(
-        FUNNEL_URL, {"action": "resend", "email": beneficiary.email, "back": _WAY_BACK}
+        FUNNEL_URL, {"action": "resend", "email": beneficiary.user.email, "back": _WAY_BACK}
     )
 
     assert f'name="back" value="{_WAY_BACK}"'.encode() in response.content
@@ -1232,19 +1243,19 @@ def test_resend_step_keeps_the_way_back(client, beneficiary):
 
 @pytest.mark.django_db
 def test_code_step_saves_the_job_posting_and_lands_on_it(client, job_posting):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    code = beneficiary.issue_login_code()
+    code = beneficiary.user.issue_login_code()
 
     response = client.post(
         FUNNEL_URL,
         {
             "action": "code",
-            "email": beneficiary.email,
+            "email": beneficiary.user.email,
             "code": code,
             "saved_job_posting": str(job_posting.pk),
         },
@@ -1260,7 +1271,7 @@ def test_resend_step_keeps_the_saved_job_posting(client, beneficiary, job_postin
         FUNNEL_URL,
         {
             "action": "resend",
-            "email": beneficiary.email,
+            "email": beneficiary.user.email,
             "saved_job_posting": str(job_posting.pk),
         },
     )
@@ -1274,23 +1285,23 @@ def test_email_step_hands_the_saved_job_posting_over_when_the_account_already_ex
 ):
     client.get(NEW_FUNNEL_URL, {"saved_job_posting": str(job_posting.pk)})
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
 
     assert f"saved_job_posting={job_posting.pk}" in response["HX-Redirect"]
 
 
 @pytest.mark.django_db
 def test_code_step_with_invalid_code_shows_error(client):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    beneficiary.issue_login_code()
+    beneficiary.user.issue_login_code()
 
     response = client.post(
-        FUNNEL_URL, {"action": "code", "email": beneficiary.email, "code": "000000"}
+        FUNNEL_URL, {"action": "code", "email": beneficiary.user.email, "code": "000000"}
     )
 
     assert response.status_code == 200
@@ -1301,22 +1312,22 @@ def test_code_step_with_invalid_code_shows_error(client):
 
 @pytest.mark.django_db
 def test_resend_step_mails_a_new_code_and_stays_on_the_code_screen(client):
-    beneficiary = Beneficiary.objects.create(
+    beneficiary = create_beneficiary(
         username="oceane@example.com",
         email="oceane@example.com",
         first_name="Océane",
         last_name="Durand",
     )
-    beneficiary.issue_login_code()
-    previous_hash = beneficiary.login_code_hash
+    beneficiary.user.issue_login_code()
+    previous_hash = beneficiary.user.login_code_hash
 
-    response = client.post(FUNNEL_URL, {"action": "resend", "email": beneficiary.email})
+    response = client.post(FUNNEL_URL, {"action": "resend", "email": beneficiary.user.email})
 
     assert response.status_code == 200
     assert b"Saisis le code" in response.content
     assert "a été envoyé par mail.".encode() in response.content
     beneficiary.refresh_from_db()
-    assert beneficiary.login_code_hash != previous_hash
+    assert beneficiary.user.login_code_hash != previous_hash
     assert len(mail.outbox) == 1
     assert mail.outbox[0].subject == "Ton code de connexion à TechPourToutes"
 

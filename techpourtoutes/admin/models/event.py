@@ -216,7 +216,7 @@ class EventAdmin(SimpleHistoryAdmin):
         "created_by",
     )
     list_display_links = list_display
-    search_fields = ("title", "organizer", "city", "created_by__email")
+    search_fields = ("title", "organizer", "city", "created_by__user__email")
     list_filter = ("status", "subcategory", "location_type", "access_type")
 
     @admin.display(description=_("catégorie"))

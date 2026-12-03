@@ -1,4 +1,4 @@
-{% autoescape off %}Bonjour {{ event.created_by.first_name }},
+{% autoescape off %}Bonjour {{ event.created_by.user.first_name }},
 
 L'événement {{ event.title }} a bien été modifié. Voici un récapitulatif des informations :
 

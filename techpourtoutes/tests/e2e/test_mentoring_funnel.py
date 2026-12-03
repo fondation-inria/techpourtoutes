@@ -4,6 +4,7 @@ import pytest
 from playwright.sync_api import expect
 
 from techpourtoutes.models import Beneficiary
+from techpourtoutes.tests.accounts import build_beneficiary
 from techpourtoutes.tests.birth_dates import birth_date_for_age
 
 from .helpers import (
@@ -24,7 +25,7 @@ _LEGAL_REPRESENTATIVE_EMAIL = 'input[name="legal_representative_email"]'
 
 
 def _beneficiary():
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username="oceane@example.com",
         first_name="Océane",
         last_name="Martin",
@@ -36,7 +37,7 @@ def _beneficiary():
 
 
 def _sign_in(live_server, page, beneficiary):
-    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.issue_login_token()}/")
+    page.goto(f"{live_server.url}/se-connecter/token/{beneficiary.user.issue_login_token()}/")
     page.goto(f"{live_server.url}/devenir-mentoree/")
     return page
 
@@ -86,7 +87,9 @@ def test_the_parcours_step_leads_to_the_mentoring_questions(page_without_parcour
     page_without_parcours.get_by_role("button", name="Continuer").click()
 
     _expect_step(page_without_parcours, "mentoring_signup")
-    experience = Beneficiary.objects.get(email="oceane@example.com").training_experiences.get()
+    experience = Beneficiary.objects.get(
+        user__email="oceane@example.com"
+    ).user.training_experiences.get()
     assert experience.school.name == "Lycée Voltaire"
     assert experience.formation.name == "Bac général"
 
@@ -104,8 +107,8 @@ def test_a_faveod_account_walks_the_three_steps_to_the_end(page_without_parcours
     page_without_parcours.get_by_role("button", name="Rejoindre le mentorat").click()
 
     expect(page_without_parcours).to_have_url(re.compile(r"/mon-compte/$"))
-    beneficiary = Beneficiary.objects.get(email="oceane@example.com")
+    beneficiary = Beneficiary.objects.get(user__email="oceane@example.com")
     assert beneficiary.legal_representative_authorization.legal_representative_email == (
         "hedy@example.com"
     )
-    assert beneficiary.training_experiences.count() == 1
+    assert beneficiary.user.training_experiences.count() == 1

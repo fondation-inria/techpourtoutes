@@ -1,4 +1,4 @@
-{% autoescape off %}Bonjour {{ event.created_by.first_name }},
+{% autoescape off %}Bonjour {{ event.created_by.user.first_name }},
 
 
 Votre événement <strong>{{ event.title }}</strong> va être étudié par notre équipe. Vous recevrez un mail dès sa validation et sa mise en ligne.

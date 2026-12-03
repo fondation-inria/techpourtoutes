@@ -3,7 +3,8 @@ import pytest
 from django.urls import reverse
 from playwright.sync_api import expect
 
-from techpourtoutes.models import Event, Pro
+from techpourtoutes.models import Event, User
+from techpourtoutes.tests.accounts import build_pro
 
 from ..models.test_event import build_event
 
@@ -56,9 +57,9 @@ def ungeocoded_event(db, settings):
     """What the funnel leaves behind when the address API was down: a place named by hand,
     with no coordinates — the one thing a moderator cannot publish as is."""
     settings.DISABLE_ADMIN_2FA = True
-    moderator = Pro(
+    moderator = build_pro(
         username="admin@example.com",
-        civility=Pro.Civility.MADAME,
+        civility=User.Civility.MADAME,
         first_name="Alice",
         last_name="Martin",
         email="admin@example.com",
@@ -66,8 +67,8 @@ def ungeocoded_event(db, settings):
         is_superuser=True,
     )
     moderator.save()
-    moderator.set_password("moderation-pass")
-    moderator.save(update_fields=["password"])
+    moderator.user.set_password("moderation-pass")
+    moderator.user.save(update_fields=["password"])
     event = build_event(
         moderator,
         location_type=Event.LocationType.PHYSICAL,

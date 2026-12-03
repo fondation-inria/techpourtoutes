@@ -103,7 +103,7 @@ def test_new_pro_inscription_funnel_starts_over(client):
 
 
 def test_new_pro_inscription_funnel_redirects_authenticated_user_to_account(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
     response = client.get(NEW_FUNNEL_URL)
     assert response["Location"] == reverse("show_account")
 
@@ -123,21 +123,21 @@ def test_email_step_advances_to_identity(client):
 
 
 def test_existing_email_redirects_to_login(client, pro):
-    response = _post_step(client, "email", {"email": pro.email})
+    response = _post_step(client, "email", {"email": pro.user.email})
     assert response["HX-Redirect"].startswith(reverse("login_request"))
     assert f"back={quote(reverse('coalition_home'), safe='')}" in response["HX-Redirect"]
 
 
 def test_existing_pro_come_to_support_us_finds_the_sponsor_screen_once_signed_in(client, pro):
     client.get(f"{NEW_FUNNEL_URL}?engagement=sponsor")
-    response = _post_step(client, "email", {"email": pro.email})
+    response = _post_step(client, "email", {"email": pro.user.email})
     sponsor_screen = reverse("new_pro_engagement", args=["sponsor"])
     assert f"next={quote(sponsor_screen, safe='')}" in response["HX-Redirect"]
 
 
 def test_existing_beneficiary_come_to_support_us_lands_on_her_account(client, beneficiary):
     client.get(f"{NEW_FUNNEL_URL}?engagement=sponsor")
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    response = _post_step(client, "email", {"email": beneficiary.user.email})
     assert f"next={quote(reverse('show_account'), safe='')}" in response["HX-Redirect"]
 
 
@@ -299,7 +299,7 @@ def test_the_job_of_another_mission_is_saved_with_the_workshop_school(client, wo
         client, "additional_information", {**_ADDITIONAL_INFORMATION, "job_title": "Infirmière"}
     )
 
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert (pro.structure_type, pro.structure_name, pro.job_title) == (
         "school",
         "Lycée Voltaire",
@@ -335,7 +335,7 @@ def test_the_structure_she_gives_is_saved_when_she_works_elsewhere(client, works
 
     _post_step(client, "additional_information", _ADDITIONAL_INFORMATION)
 
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert (pro.structure_type, pro.structure_name, pro.job_title) == (
         "company",
         "Inria",
@@ -356,7 +356,7 @@ def test_the_job_given_for_the_workshop_is_the_one_saved(client, workshop_reques
         client, "additional_information", {**_ADDITIONAL_INFORMATION, "job_title": "Chercheuse"}
     )
 
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert (pro.structure_type, pro.structure_name, pro.job_title) == (
         "school",
         "Lycée Voltaire",
@@ -374,7 +374,7 @@ def test_the_job_is_free_again_once_the_workshop_is_no_longer_wanted(client, wor
         client, "additional_information", {**_ADDITIONAL_INFORMATION, "job_title": "Chercheuse"}
     )
 
-    assert Pro.objects.get(email="hedy@example.com").job_title == "Chercheuse"
+    assert Pro.objects.get(user__email="hedy@example.com").job_title == "Chercheuse"
 
 
 def test_back_from_engagements_returns_to_identity(client):
@@ -400,7 +400,7 @@ def test_the_last_screen_creates_the_pro_and_shows_the_code_screen(client):
 
     assert response.context["step"] == "code"
     assert _funnel(client).answers == {}
-    pro = Pro.objects.get(email="hedy@example.com")
+    pro = Pro.objects.get(user__email="hedy@example.com")
     assert pro.engagements == ["sponsor"]
     assert pro.structure_name == "Inria"
 
@@ -412,7 +412,7 @@ def test_the_last_screen_sends_the_welcome_mail_with_the_login_code(client):
 
     welcome = next(m for m in mail.outbox if m.to == ["hedy@example.com"])
     code = re.search(r"\b(\d{6})\b", welcome.body).group(1)
-    assert Pro.objects.get(email="hedy@example.com").consume_login_code(code)
+    assert Pro.objects.get(user__email="hedy@example.com").user.consume_login_code(code)
 
 
 def test_the_message_of_another_engagement_reaches_the_team(client, settings):
@@ -458,12 +458,12 @@ def test_the_code_screen_forgets_events_proposed_alongside_another_engagement(cl
 
 
 def _code_for(pro):
-    return pro.issue_login_code()
+    return pro.user.issue_login_code()
 
 
 def test_a_valid_code_logs_in_and_shows_the_account_with_the_welcome_modal(client, pro):
     response = client.post(
-        FUNNEL_URL, {"action": "code", "email": pro.email, "code": _code_for(pro)}
+        FUNNEL_URL, {"action": "code", "email": pro.user.email, "code": _code_for(pro)}
     )
 
     assert response["HX-Redirect"] == reverse("show_account")
@@ -475,7 +475,7 @@ def test_a_valid_code_logs_in_and_shows_the_account_with_the_welcome_modal(clien
 def test_a_valid_code_leads_to_her_events_when_she_only_wants_to_propose_some(client, pro):
     response = client.post(
         FUNNEL_URL,
-        {"action": "code", "email": pro.email, "code": _code_for(pro), "events_only": "1"},
+        {"action": "code", "email": pro.user.email, "code": _code_for(pro), "events_only": "1"},
     )
 
     assert response["HX-Redirect"] == reverse("index_pro_events")
@@ -484,13 +484,15 @@ def test_a_valid_code_leads_to_her_events_when_she_only_wants_to_propose_some(cl
 
 
 def test_an_invalid_code_stays_on_the_code_screen(client, pro):
-    response = client.post(FUNNEL_URL, {"action": "code", "email": pro.email, "code": "000000"})
+    response = client.post(
+        FUNNEL_URL, {"action": "code", "email": pro.user.email, "code": "000000"}
+    )
     assert response.context["step"] == "code"
     assert b"Code invalide" in response.content
     assert "_auth_user_id" not in client.session
 
 
 def test_resend_sends_a_new_login_code(client, pro):
-    response = client.post(FUNNEL_URL, {"action": "resend", "email": pro.email})
+    response = client.post(FUNNEL_URL, {"action": "resend", "email": pro.user.email})
     assert response.context["step"] == "code"
-    assert [m.to for m in mail.outbox] == [[pro.email]]
+    assert [m.to for m in mail.outbox] == [[pro.user.email]]

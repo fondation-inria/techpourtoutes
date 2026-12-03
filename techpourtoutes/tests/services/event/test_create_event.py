@@ -79,7 +79,7 @@ def test_both_the_author_and_the_team_are_notified(pro):
     CreateEvent(pro=pro, forms=valid_forms())
 
     assert len(mail.outbox) == 2
-    to_author = next(msg for msg in mail.outbox if msg.to == [pro.email])
+    to_author = next(msg for msg in mail.outbox if msg.to == [pro.user.email])
     to_team = next(msg for msg in mail.outbox if msg.to == ["agir@techpourtoutes.io"])
     assert "en cours de validation" in to_author.subject
     assert "à valider" in to_team.subject
@@ -96,7 +96,7 @@ def test_a_moderators_event_is_published_straight_away(moderator_pro):
 @pytest.mark.django_db
 @new_event_recipients
 def test_a_superusers_event_is_published_straight_away(pro):
-    pro.is_superuser = True
+    pro.user.is_superuser = True
     pro.save()
 
     CreateEvent(pro=pro, forms=valid_forms())
@@ -110,7 +110,7 @@ def test_a_published_event_only_tells_its_author_it_is_online(moderator_pro):
     CreateEvent(pro=moderator_pro, forms=valid_forms())
 
     assert len(mail.outbox) == 1
-    assert mail.outbox[0].to == [moderator_pro.email]
+    assert mail.outbox[0].to == [moderator_pro.user.email]
     assert "en ligne" in mail.outbox[0].subject
 
 

@@ -13,12 +13,13 @@ from techpourtoutes.models import (
     User,
 )
 from techpourtoutes.services.brevo_api.mappings import brevo_attributes_for, brevo_list_id_for
+from techpourtoutes.tests.accounts import build_beneficiary
 from techpourtoutes.tests.models.test_makeuse_project import build_makeuse_project
 
 
 @pytest.mark.django_db
 def test_beneficiary_creation_is_passwordless_and_madame():
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username="lea@example.com",
         email="lea@example.com",
         first_name="Léa",
@@ -26,13 +27,13 @@ def test_beneficiary_creation_is_passwordless_and_madame():
     )
     beneficiary.save()
 
-    assert not beneficiary.has_usable_password()
-    assert beneficiary.civility == User.Civility.MADAME
+    assert not beneficiary.user.has_usable_password()
+    assert beneficiary.user.civility == User.Civility.MADAME
 
 
 @pytest.mark.django_db
 def test_personal_fields_live_on_user():
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username="lea@example.com",
         email="lea@example.com",
         first_name="Léa",
@@ -49,7 +50,7 @@ def test_personal_fields_live_on_user():
 @override_settings(BREVO_BENEFICIARY_LIST_ID=99, BREVO_PRO_LIST_ID=1)
 @pytest.mark.django_db
 def test_beneficiary_syncs_to_its_own_brevo_list():
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username="lea@example.com",
         email="lea@example.com",
         first_name="Léa",
@@ -70,7 +71,7 @@ def test_beneficiary_syncs_to_its_own_brevo_list():
 @pytest.mark.django_db
 def test_beneficiary_creation_saves_all_fields():
 
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username="jade@example.com",
         first_name="Jade",
         last_name="Petit",
@@ -80,16 +81,16 @@ def test_beneficiary_creation_saves_all_fields():
     )
     beneficiary.save()
 
-    saved = Beneficiary.objects.get(email="jade@example.com")
-    assert saved.first_name == "Jade"
+    saved = Beneficiary.objects.get(user__email="jade@example.com")
+    assert saved.user.first_name == "Jade"
     assert saved.birth_date == date(2008, 3, 15)
-    assert saved.postal_code == "75011"
+    assert saved.user.postal_code == "75011"
 
 
 @pytest.mark.django_db
 def test_beneficiary_rejects_invalid_postal_code():
 
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username="jade@example.com",
         first_name="Jade",
         last_name="Petit",
@@ -104,31 +105,31 @@ def test_beneficiary_rejects_invalid_postal_code():
 @pytest.mark.django_db
 def test_soft_delete_anonymizes_expected_fields_for_beneficiary(beneficiary):
     original_pk = beneficiary.pk
-    original_postal_code = beneficiary.postal_code
-    beneficiary.faveod_id = 4243
+    original_postal_code = beneficiary.user.postal_code
+    beneficiary.user.faveod_id = 4243
     beneficiary.save()
 
     beneficiary.soft_delete()
     beneficiary.refresh_from_db()
 
-    assert not beneficiary.is_active
-    assert not beneficiary.has_usable_password()
-    assert beneficiary.first_name == "Prénom"
-    assert beneficiary.last_name == "Nom"
-    assert beneficiary.username == f"deleted_{original_pk}"
-    assert beneficiary.email == f"deleted_{original_pk}@deleted.local"
-    assert beneficiary.login_token_hash == ""
-    assert beneficiary.login_token_expires_at is None
-    assert not beneficiary.brevo_sync_enabled
+    assert not beneficiary.user.is_active
+    assert not beneficiary.user.has_usable_password()
+    assert beneficiary.user.first_name == "Prénom"
+    assert beneficiary.user.last_name == "Nom"
+    assert beneficiary.user.username == f"deleted_{original_pk}"
+    assert beneficiary.user.email == f"deleted_{original_pk}@deleted.local"
+    assert beneficiary.user.login_token_hash == ""
+    assert beneficiary.user.login_token_expires_at is None
+    assert not beneficiary.user.brevo_sync_enabled
 
-    assert beneficiary.phone == ""
-    assert beneficiary.faveod_id is None
-    assert beneficiary.jobirl_user_id is None
-    assert beneficiary.jobirl_user_token == ""
+    assert beneficiary.user.phone == ""
+    assert beneficiary.user.faveod_id is None
+    assert beneficiary.user.jobirl_user_id is None
+    assert beneficiary.user.jobirl_user_token == ""
 
     assert isinstance(beneficiary, Beneficiary)
     assert beneficiary.birth_date is None
-    assert beneficiary.postal_code == original_postal_code
+    assert beneficiary.user.postal_code == original_postal_code
 
 
 @pytest.mark.django_db
@@ -152,7 +153,7 @@ def test_is_registered_for_mentoring_false_by_default(beneficiary):
 
 @pytest.mark.django_db
 def test_is_registered_for_mentoring_true_for_an_adult_with_a_jobirl_account(beneficiary):
-    beneficiary.jobirl_user_id = 42
+    beneficiary.user.jobirl_user_id = 42
 
     assert beneficiary.is_registered_for_mentoring is True
 
@@ -172,3 +173,20 @@ def test_soft_delete_deletes_the_beneficiarys_makeuse_projects(beneficiary):
     beneficiary.soft_delete()
 
     assert not MakeuseProject.objects.exists()
+
+
+@pytest.mark.django_db
+def test_objects_leave_out_a_soft_deleted_beneficiary_that_all_objects_still_hold(beneficiary):
+    beneficiary.soft_delete()
+
+    assert not Beneficiary.objects.filter(pk=beneficiary.pk).exists()
+    assert Beneficiary.all_objects.filter(pk=beneficiary.pk).exists()
+
+
+@pytest.mark.django_db
+def test_refresh_from_db_reloads_her_account_fields(beneficiary):
+    User.objects.filter(pk=beneficiary.pk).update(jobirl_user_id=42)
+
+    beneficiary.refresh_from_db()
+
+    assert beneficiary.user.jobirl_user_id == 42

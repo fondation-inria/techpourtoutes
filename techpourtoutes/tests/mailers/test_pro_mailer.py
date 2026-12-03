@@ -12,9 +12,9 @@ def test_welcome_sends_email_to_pro(pro):
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [pro.email]
+    assert message.to == [pro.user.email]
     assert "Bienvenue" in message.subject
-    assert pro.first_name in message.body
+    assert pro.user.first_name in message.body
 
 
 @pytest.mark.django_db
@@ -57,9 +57,9 @@ def test_engagement_added_sends_email_to_pro(pro):
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [pro.email]
+    assert message.to == [pro.user.email]
     assert "Votre nouvelle demande d'engagement" in message.subject
-    assert pro.first_name in message.body
+    assert pro.user.first_name in message.body
 
 
 @pytest.mark.django_db
@@ -75,7 +75,7 @@ def test_event_submitted_confirms_the_event_is_awaiting_validation(event):
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [event.created_by.email]
+    assert message.to == [event.created_by.user.email]
     assert "en cours de validation" in message.subject
     assert event.title in message.body
     assert message.tags == ["utilisateur", "coalition", "événement soumis"]
@@ -109,7 +109,7 @@ def test_event_approved_notifies_its_author(event):
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [event.created_by.email]
+    assert message.to == [event.created_by.user.email]
     assert "en ligne" in message.subject
     assert event.title in message.body
     assert "Bravo !" in message.body
@@ -129,7 +129,7 @@ def test_event_rejected_notifies_its_author(event):
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [event.created_by.email]
+    assert message.to == [event.created_by.user.email]
     assert "refusé" in message.subject
     assert event.title in message.body
     assert "Adresse incomplète." in message.body
@@ -142,7 +142,7 @@ def test_event_modification_requested_notifies_its_author(event):
 
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
-    assert message.to == [event.created_by.email]
+    assert message.to == [event.created_by.user.email]
     assert event.title in message.subject
     assert "Précisez l'adresse." in message.body
     assert message.tags == ["utilisateur", "coalition", "modification demandée"]
@@ -156,4 +156,4 @@ def test_event_modification_requested_links_to_the_edit_funnel(event):
     assert "/se-connecter/token/" in message.body
     assert f"evenements%2F{event.pk}%2Fmodifier%2F" in message.body
     event.created_by.refresh_from_db()
-    assert event.created_by.login_token_hash
+    assert event.created_by.user.login_token_hash

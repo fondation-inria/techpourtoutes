@@ -36,7 +36,7 @@ def _with_engagements(pro, *engagements):
 
 
 def test_new_pro_engagement_knows_no_other_engagement(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
     assert client.get(_new("events")).status_code == 404
 
 
@@ -46,12 +46,12 @@ def test_new_pro_engagement_signs_up_a_visitor_with_it(client):
 
 
 def test_new_pro_engagement_is_only_for_pros(client, beneficiary):
-    client.force_login(beneficiary)
+    client.force_login(beneficiary.user)
     assert client.get(_new("sponsor")).status_code == 404
 
 
 def test_new_pro_engagement_only_asks_what_she_has_not_given(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(_new("internships")).content.decode()
 
@@ -68,19 +68,19 @@ def test_new_pro_engagement_only_asks_what_she_has_not_given(client, pro):
 def test_new_pro_engagement_shows_the_screen_of_her_engagement(
     client, complete_pro, engagement, field
 ):
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
     assert f'id="{field}"' in client.get(_new(engagement)).content.decode()
 
 
 # Her button posts at once what needs nothing more: the page is only reached by its URL.
 def test_new_pro_engagement_sends_to_the_account_what_needs_nothing_more(client, complete_pro):
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
     response = client.get(_new("internships"))
     assert response["Location"] == reverse("show_account")
 
 
 def test_new_pro_engagement_asks_a_sponsor_for_a_message_and_what_she_has_not_given(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(_new("sponsor")).content.decode()
 
@@ -95,7 +95,7 @@ def test_new_pro_engagement_asks_a_complete_profile_for_a_message_even_once_spon
     client, complete_pro, engagements
 ):
     _with_engagements(complete_pro, *engagements)
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
 
     response = client.get(_new("sponsor"))
 
@@ -107,7 +107,7 @@ def test_new_pro_engagement_asks_a_complete_profile_for_a_message_even_once_spon
 
 
 def test_create_pro_engagement_adds_it_and_goes_back_to_the_account(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         _create("sponsor"), {"structure_type": "company", "message": "Un don de matériel"}
@@ -121,7 +121,7 @@ def test_create_pro_engagement_adds_it_and_goes_back_to_the_account(client, pro)
 
 
 def test_create_pro_engagement_adds_what_needs_nothing_more(client, complete_pro):
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
 
     client.post(_create("internships"))
 
@@ -130,7 +130,7 @@ def test_create_pro_engagement_adds_what_needs_nothing_more(client, complete_pro
 
 
 def test_create_pro_engagement_shows_the_screen_again_while_invalid(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(_create("internships"), {"structure_type": ""})
 
@@ -142,7 +142,7 @@ def test_create_pro_engagement_shows_the_screen_again_while_invalid(client, pro)
 
 def test_create_pro_engagement_goes_back_to_the_account_once_refused(client, complete_pro):
     _with_engagements(complete_pro, "internships")
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
 
     response = client.post(_create("internships"))
 
@@ -154,7 +154,7 @@ def test_create_pro_engagement_goes_back_to_the_account_once_refused(client, com
 
 def test_create_pro_engagement_hands_a_sponsor_message_to_the_team(client, pro, settings):
     settings.COALITION_SPONSOR_RECIPIENTS = ["sponsor@example.com"]
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(
         _create("sponsor"), {"structure_type": "company", "message": "Un don de matériel"}
@@ -169,7 +169,7 @@ def test_create_pro_engagement_hands_a_sponsor_message_to_the_team(client, pro, 
 
 
 def test_create_pro_engagement_asks_a_sponsor_again_what_her_profile_lacks(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(_create("sponsor"), {"message": "Un don de matériel"})
 
@@ -180,7 +180,7 @@ def test_create_pro_engagement_asks_a_sponsor_again_what_her_profile_lacks(clien
 
 def test_create_pro_engagement_lets_a_sponsor_support_again(client, complete_pro):
     _with_engagements(complete_pro, "sponsor")
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
 
     client.post(_create("sponsor"), {"message": "Encore"})
 
@@ -190,7 +190,7 @@ def test_create_pro_engagement_lets_a_sponsor_support_again(client, complete_pro
 
 
 def test_create_pro_engagement_tells_why_jobirl_refused_the_mentor(client, complete_pro):
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
     refused = MagicMock(
         success=False,
         failure=True,
@@ -212,7 +212,7 @@ _FROM = "http://testserver/coalition/"
 
 
 def test_new_pro_engagement_remembers_the_page_she_came_from(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(_new("sponsor"), HTTP_REFERER=_FROM).content.decode()
 
@@ -222,7 +222,7 @@ def test_new_pro_engagement_remembers_the_page_she_came_from(client, pro):
 
 
 def test_new_pro_engagement_forgets_a_page_from_another_site(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(_new("sponsor"), HTTP_REFERER="https://evil.example/").content.decode()
 
@@ -233,7 +233,7 @@ def test_create_pro_engagement_goes_back_to_the_page_she_came_from_once_refused(
     client, complete_pro
 ):
     _with_engagements(complete_pro, "internships")
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
 
     response = client.post(f"{_create('internships')}?next={_FROM}")
 
@@ -242,7 +242,7 @@ def test_create_pro_engagement_goes_back_to_the_page_she_came_from_once_refused(
 
 def test_create_pro_engagement_never_sends_her_to_another_site(client, complete_pro):
     _with_engagements(complete_pro, "internships")
-    client.force_login(complete_pro)
+    client.force_login(complete_pro.user)
 
     response = client.post(f"{_create('internships')}?next=https://evil.example/")
 

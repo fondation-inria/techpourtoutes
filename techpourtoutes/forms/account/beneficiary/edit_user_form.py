@@ -22,12 +22,12 @@ class BeneficiaryEditUserForm(forms.Form):
             kwargs.setdefault(
                 "initial",
                 {
-                    "first_name": beneficiary.first_name,
-                    "last_name": beneficiary.last_name,
-                    "email": beneficiary.email,
-                    "phone": beneficiary.phone.as_national if beneficiary.phone else "",
+                    "first_name": beneficiary.user.first_name,
+                    "last_name": beneficiary.user.last_name,
+                    "email": beneficiary.user.email,
+                    "phone": beneficiary.user.phone.as_national if beneficiary.user.phone else "",
                     "birth_date": beneficiary.birth_date,
-                    "postal_code": beneficiary.postal_code,
+                    "postal_code": beneficiary.user.postal_code,
                 },
             )
         super().__init__(*args, **kwargs)
@@ -37,10 +37,10 @@ class BeneficiaryEditUserForm(forms.Form):
 
     def save(self, beneficiary):
         data = self.cleaned_data
-        beneficiary.first_name = data["first_name"]
-        beneficiary.last_name = data["last_name"]
-        beneficiary.phone = data["phone"]
+        beneficiary.user.first_name = data["first_name"]
+        beneficiary.user.last_name = data["last_name"]
+        beneficiary.user.phone = data["phone"]
         beneficiary.birth_date = data["birth_date"]
-        beneficiary.postal_code = data["postal_code"]
+        beneficiary.user.postal_code = data["postal_code"]
         beneficiary.save()
         return beneficiary

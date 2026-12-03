@@ -65,7 +65,7 @@ class MakeuseProjectAdmin(admin.ModelAdmin):
     readonly_fields = ("slug", "created_at", "updated_at")
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related("beneficiary")
+        return super().get_queryset(request).select_related("beneficiary__user")
 
     @admin.display(description=_("créatrice"))
     def creator_label(self, obj):

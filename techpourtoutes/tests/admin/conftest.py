@@ -2,16 +2,17 @@ import pytest
 from django_otp import DEVICE_ID_SESSION_KEY
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from techpourtoutes.models import Beneficiary, LegalRepresentativeAuthorization, Pro
+from techpourtoutes.models import LegalRepresentativeAuthorization, Pro, User
+from techpourtoutes.tests.accounts import build_beneficiary, build_pro
 
 
 @pytest.fixture
 def admin_pro(pro):
-    pro.is_staff = True
-    pro.is_superuser = True
+    pro.user.is_staff = True
+    pro.user.is_superuser = True
     pro.save()
-    pro.set_password("initial-pass")
-    pro.save(update_fields=["password"])
+    pro.user.set_password("initial-pass")
+    pro.user.save(update_fields=["password"])
     return pro
 
 
@@ -26,7 +27,7 @@ def _verified_client(client, user):
 
 @pytest.fixture
 def verified_admin_client(client, admin_pro):
-    return _verified_client(client, admin_pro)
+    return _verified_client(client, admin_pro.user)
 
 
 @pytest.fixture
@@ -35,17 +36,17 @@ def verified_moderator_client(client, moderator_pro, settings):
     is put in the one following `pro` — author of `event`, and herself."""
     moderator_pro.structure_type = Pro.StructureType.ASSOCIATION
     moderator_pro.save()
-    settings.COALITION_ASSOCIATION_RECIPIENTS = [moderator_pro.email]
-    return _verified_client(client, moderator_pro)
+    settings.COALITION_ASSOCIATION_RECIPIENTS = [moderator_pro.user.email]
+    return _verified_client(client, moderator_pro.user)
 
 
 CHANGELIST = "admin:techpourtoutes_pro_changelist"
 
 
 def _make_pro_with_engagements(email, first_name, last_name, engagements):
-    pro = Pro(
+    pro = build_pro(
         username=email,
-        civility=Pro.Civility.MADAME,
+        civility=User.Civility.MADAME,
         first_name=first_name,
         last_name=last_name,
         email=email,
@@ -71,7 +72,7 @@ def pros(db):
 
 
 def _make_beneficiary(email, first_name, legal_representative_email="", **overrides):
-    beneficiary = Beneficiary(
+    beneficiary = build_beneficiary(
         username=email, first_name=first_name, last_name="Test", email=email, **overrides
     )
     beneficiary.save()
@@ -80,7 +81,7 @@ def _make_beneficiary(email, first_name, legal_representative_email="", **overri
             beneficiary=beneficiary,
             legal_representative_name="Parent Test",
             legal_representative_email=legal_representative_email,
-            status="signed" if beneficiary.jobirl_user_id else "pending",
+            status="signed" if beneficiary.user.jobirl_user_id else "pending",
         ).save()
     return beneficiary
 

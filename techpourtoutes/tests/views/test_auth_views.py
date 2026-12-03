@@ -89,7 +89,7 @@ def test_login_request_get_renders_next_hidden_input(client):
 
 @pytest.mark.django_db
 def test_login_request_get_while_authenticated_redirects_to_account(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("login_request"))
 
@@ -100,7 +100,7 @@ def test_login_request_get_while_authenticated_redirects_to_account(client, pro)
 @pytest.mark.django_db
 def test_login_request_while_authenticated_follows_a_safe_next(client, pro):
     """A link from a moderation email lands on the page it points to, already signed in or not."""
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("login_request") + "?next=/admin/")
 
@@ -110,7 +110,7 @@ def test_login_request_while_authenticated_follows_a_safe_next(client, pro):
 
 @pytest.mark.django_db
 def test_login_request_while_authenticated_ignores_an_external_next(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("login_request") + "?next=https://evil.com/x")
 
@@ -119,38 +119,38 @@ def test_login_request_while_authenticated_ignores_an_external_next(client, pro)
 
 @pytest.mark.django_db
 def test_login_request_post_with_known_email_sends_code(client, pro):
-    response = client.post(reverse("login_request"), data={"email": pro.email})
+    response = client.post(reverse("login_request"), data={"email": pro.user.email})
 
     assert response.status_code == 302
     assert response["Location"] == reverse("login_code")
     assert len(mail.outbox) == 1
-    assert mail.outbox[0].to == [pro.email]
+    assert mail.outbox[0].to == [pro.user.email]
     pro.refresh_from_db()
-    assert pro.login_code_hash != ""
+    assert pro.user.login_code_hash != ""
 
 
 @pytest.mark.django_db
 def test_login_request_post_with_known_email_in_another_case_sends_code(client, pro):
-    response = client.post(reverse("login_request"), data={"email": pro.email.upper()})
+    response = client.post(reverse("login_request"), data={"email": pro.user.email.upper()})
 
     assert response.status_code == 302
     assert len(mail.outbox) == 1
-    assert mail.outbox[0].to == [pro.email]
+    assert mail.outbox[0].to == [pro.user.email]
     pro.refresh_from_db()
-    assert pro.login_code_hash != ""
+    assert pro.user.login_code_hash != ""
 
 
 @pytest.mark.django_db
 @patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
 def test_login_request_post_email_contains_the_code(_code, client, pro):
-    client.post(reverse("login_request"), data={"email": pro.email})
+    client.post(reverse("login_request"), data={"email": pro.user.email})
 
     assert "123456" in mail.outbox[0].alternatives[0][0]
 
 
 @pytest.mark.django_db
 def test_login_request_post_for_pro_sends_vouvoiement_email(client, pro):
-    client.post(reverse("login_request"), data={"email": pro.email})
+    client.post(reverse("login_request"), data={"email": pro.user.email})
 
     assert mail.outbox[0].subject == "Votre code de connexion à TechPourToutes"
 
@@ -166,14 +166,16 @@ def test_login_request_post_with_unknown_email_sends_nothing(client):
 
 @pytest.mark.django_db
 def test_login_request_post_stores_safe_next_in_session(client, pro):
-    client.post(reverse("login_request"), data={"email": pro.email, "next": "/mentorer/"})
+    client.post(reverse("login_request"), data={"email": pro.user.email, "next": "/mentorer/"})
 
     assert client.session["login_next"] == "/mentorer/"
 
 
 @pytest.mark.django_db
 def test_login_request_post_strips_external_next_from_session(client, pro):
-    client.post(reverse("login_request"), data={"email": pro.email, "next": "https://evil.com/x"})
+    client.post(
+        reverse("login_request"), data={"email": pro.user.email, "next": "https://evil.com/x"}
+    )
 
     assert client.session["login_next"] == ""
 
@@ -260,7 +262,7 @@ def test_login_code_with_session_renders_masked_email(client):
 
 @pytest.mark.django_db
 def test_login_code_while_authenticated_redirects_to_account(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("login_code"))
 
@@ -270,8 +272,8 @@ def test_login_code_while_authenticated_redirects_to_account(client, pro):
 
 @pytest.mark.django_db
 def test_login_code_post_valid_logs_user_in(client, pro):
-    code = pro.issue_login_code()
-    _start_login(client, pro.email)
+    code = pro.user.issue_login_code()
+    _start_login(client, pro.user.email)
 
     response = client.post(reverse("login_code"), data={"code": code})
 
@@ -280,13 +282,13 @@ def test_login_code_post_valid_logs_user_in(client, pro):
     assert client.session.get("_auth_user_id") == str(pro.pk)
     assert "login_email" not in client.session
     pro.refresh_from_db()
-    assert pro.login_code_hash == ""
+    assert pro.user.login_code_hash == ""
 
 
 @pytest.mark.django_db
 def test_login_code_post_valid_redirects_to_session_next(client, pro):
-    code = pro.issue_login_code()
-    _start_login(client, pro.email, next_url="/mentorer/")
+    code = pro.user.issue_login_code()
+    _start_login(client, pro.user.email, next_url="/mentorer/")
 
     response = client.post(reverse("login_code"), data={"code": code})
 
@@ -296,8 +298,8 @@ def test_login_code_post_valid_redirects_to_session_next(client, pro):
 
 @pytest.mark.django_db
 def test_login_code_post_wrong_code_shows_error(client, pro):
-    pro.issue_login_code()
-    _start_login(client, pro.email)
+    pro.user.issue_login_code()
+    _start_login(client, pro.user.email)
 
     response = client.post(reverse("login_code"), data={"code": "000000"})
 
@@ -308,10 +310,10 @@ def test_login_code_post_wrong_code_shows_error(client, pro):
 
 @pytest.mark.django_db
 def test_login_code_post_expired_code_does_not_log_in(client, pro):
-    code = pro.issue_login_code()
-    pro.login_code_expires_at = timezone.now() - timedelta(minutes=1)
+    code = pro.user.issue_login_code()
+    pro.user.login_code_expires_at = timezone.now() - timedelta(minutes=1)
     pro.save()
-    _start_login(client, pro.email)
+    _start_login(client, pro.user.email)
 
     response = client.post(reverse("login_code"), data={"code": code})
 
@@ -321,15 +323,15 @@ def test_login_code_post_expired_code_does_not_log_in(client, pro):
 
 @pytest.mark.django_db
 def test_login_code_post_clears_code_after_max_attempts(client, pro):
-    pro.issue_login_code()
-    pro.login_code_attempts = VERIFICATION_CODE_MAX_ATTEMPTS - 1
+    pro.user.issue_login_code()
+    pro.user.login_code_attempts = VERIFICATION_CODE_MAX_ATTEMPTS - 1
     pro.save()
-    _start_login(client, pro.email)
+    _start_login(client, pro.user.email)
 
     client.post(reverse("login_code"), data={"code": "000000"})
 
     pro.refresh_from_db()
-    assert pro.login_code_hash == ""
+    assert pro.user.login_code_hash == ""
 
 
 @pytest.mark.django_db
@@ -345,7 +347,7 @@ def test_login_code_close_button_points_to_back(client):
 
 @pytest.mark.django_db
 def test_login_verify_with_valid_token_logs_user_in(client, pro):
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
 
     response = client.get(reverse("login_verify", args=[plaintext]))
 
@@ -356,7 +358,7 @@ def test_login_verify_with_valid_token_logs_user_in(client, pro):
 
 @pytest.mark.django_db
 def test_login_verify_adds_success_message(client, pro):
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
 
     response = client.get(reverse("login_verify", args=[plaintext]))
 
@@ -366,7 +368,7 @@ def test_login_verify_adds_success_message(client, pro):
 
 @pytest.mark.django_db
 def test_login_verify_redirects_to_safe_next(client, pro):
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
 
     response = client.get(reverse("login_verify", args=[plaintext]) + "?next=/mentorer/")
 
@@ -376,7 +378,7 @@ def test_login_verify_redirects_to_safe_next(client, pro):
 
 @pytest.mark.django_db
 def test_login_verify_strips_external_next(client, pro):
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
 
     response = client.get(reverse("login_verify", args=[plaintext]) + "?next=https://evil.com/")
 
@@ -395,8 +397,8 @@ def test_login_verify_with_garbage_token_redirects_to_login(client):
 
 @pytest.mark.django_db
 def test_login_verify_with_expired_token_does_not_log_in(client, pro):
-    plaintext = pro.issue_login_token()
-    pro.login_token_expires_at = timezone.now() - timedelta(minutes=1)
+    plaintext = pro.user.issue_login_token()
+    pro.user.login_token_expires_at = timezone.now() - timedelta(minutes=1)
     pro.save()
 
     response = client.get(reverse("login_verify", args=[plaintext]))
@@ -408,7 +410,7 @@ def test_login_verify_with_expired_token_does_not_log_in(client, pro):
 
 @pytest.mark.django_db
 def test_login_verify_with_already_used_token_does_not_log_in(client, pro):
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
     client.get(reverse("login_verify", args=[plaintext]))
     client.logout()
 
@@ -430,7 +432,7 @@ def test_login_verify_while_another_user_authenticated_logs_them_out_and_logs_in
         first_name="Other",
         last_name="User",
     )
-    plaintext = pro.issue_login_token()
+    plaintext = pro.user.issue_login_token()
     client.force_login(other_user)
 
     response = client.get(reverse("login_verify", args=[plaintext]))
@@ -449,7 +451,7 @@ def test_login_verify_invalid_token_preserves_next(client):
 
 @pytest.mark.django_db
 def test_destroy_session_logs_user_out(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
     assert client.session.get("_auth_user_id") == str(pro.pk)
 
     response = client.post(reverse("destroy_session"))
@@ -461,7 +463,7 @@ def test_destroy_session_logs_user_out(client, pro):
 
 @pytest.mark.django_db
 def test_destroy_session_adds_success_message(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.post(reverse("destroy_session"))
 
@@ -471,7 +473,7 @@ def test_destroy_session_adds_success_message(client, pro):
 
 @pytest.mark.django_db
 def test_destroy_session_get_not_allowed(client, pro):
-    client.force_login(pro)
+    client.force_login(pro.user)
 
     response = client.get(reverse("destroy_session"))
 
@@ -493,7 +495,7 @@ def test_login_to_jobirl_redirects_to_jobirl_url(client, pro):
         MockRefresh.return_value.success = True
         MockRefresh.return_value.failure = False
         MockRefresh.return_value.token = "new-token-xyz"
-        client.force_login(pro)
+        client.force_login(pro.user)
 
         response = client.get(reverse("login_to_jobirl"))
 
@@ -507,7 +509,7 @@ def test_login_to_jobirl_shows_error_on_service_failure(client, pro):
         MockRefresh.return_value.success = False
         MockRefresh.return_value.failure = True
         MockRefresh.return_value.errors = ["Erreur de connexion à Jobirl"]
-        client.force_login(pro)
+        client.force_login(pro.user)
 
         response = client.get(reverse("login_to_jobirl"))
 
@@ -524,7 +526,7 @@ def test_login_to_jobirl_redirects_to_jobirl_url_for_beneficiary(client, benefic
         MockRefresh.return_value.success = True
         MockRefresh.return_value.failure = False
         MockRefresh.return_value.token = "new-token-xyz"
-        client.force_login(beneficiary)
+        client.force_login(beneficiary.user)
 
         response = client.get(reverse("login_to_jobirl"))
 
@@ -552,7 +554,7 @@ def _ask_for_a_code(client, user, saved_event=""):
 def test_login_request_hands_the_bookmarked_event_to_the_code_screen(
     client, beneficiary, approved_salon
 ):
-    _ask_for_a_code(client, beneficiary, saved_event=str(approved_salon.pk))
+    _ask_for_a_code(client, beneficiary.user, saved_event=str(approved_salon.pk))
 
     assert client.session["login_saved_event"] == str(approved_salon.pk)
 
@@ -561,7 +563,7 @@ def test_login_request_hands_the_bookmarked_event_to_the_code_screen(
 def test_login_code_saves_the_event_bookmarked_before_the_login(
     client, beneficiary, approved_salon
 ):
-    code = _ask_for_a_code(client, beneficiary, saved_event=str(approved_salon.pk))
+    code = _ask_for_a_code(client, beneficiary.user, saved_event=str(approved_salon.pk))
 
     client.post(reverse("login_code"), data={"code": code})
 
@@ -573,7 +575,7 @@ def test_login_code_saves_the_event_bookmarked_before_the_login(
 def test_login_code_announces_the_saved_event_on_the_account_page(
     client, beneficiary, approved_salon
 ):
-    code = _ask_for_a_code(client, beneficiary, saved_event=str(approved_salon.pk))
+    code = _ask_for_a_code(client, beneficiary.user, saved_event=str(approved_salon.pk))
 
     response = client.post(reverse("login_code"), data={"code": code}, follow=True)
 
@@ -583,7 +585,7 @@ def test_login_code_announces_the_saved_event_on_the_account_page(
 @pytest.mark.django_db
 def test_login_code_keeps_an_event_already_saved(client, beneficiary, approved_salon):
     SavedEvent.objects.toggle(event=approved_salon, beneficiary=beneficiary)
-    code = _ask_for_a_code(client, beneficiary, saved_event=str(approved_salon.pk))
+    code = _ask_for_a_code(client, beneficiary.user, saved_event=str(approved_salon.pk))
 
     client.post(reverse("login_code"), data={"code": code})
 
@@ -592,7 +594,7 @@ def test_login_code_keeps_an_event_already_saved(client, beneficiary, approved_s
 
 @pytest.mark.django_db
 def test_login_code_saves_no_event_for_a_pro(client, pro, approved_salon):
-    code = _ask_for_a_code(client, pro, saved_event=str(approved_salon.pk))
+    code = _ask_for_a_code(client, pro.user, saved_event=str(approved_salon.pk))
 
     client.post(reverse("login_code"), data={"code": code})
 
@@ -601,7 +603,7 @@ def test_login_code_saves_no_event_for_a_pro(client, pro, approved_salon):
 
 @pytest.mark.django_db
 def test_login_code_shrugs_off_a_bookmarked_event_that_is_not_an_event(client, beneficiary):
-    code = _ask_for_a_code(client, beneficiary, saved_event="banane")
+    code = _ask_for_a_code(client, beneficiary.user, saved_event="banane")
 
     response = client.post(reverse("login_code"), data={"code": code})
 
@@ -616,12 +618,12 @@ def test_login_code_prefers_her_saved_events_over_the_page_she_was_headed_to(
     client.post(
         reverse("login_request"),
         data={
-            "email": beneficiary.email,
+            "email": beneficiary.user.email,
             "saved_event": str(approved_salon.pk),
             "next": reverse("home"),
         },
     )
-    code = beneficiary.issue_login_code()
+    code = beneficiary.user.issue_login_code()
 
     response = client.post(reverse("login_code"), data={"code": code})
 
@@ -630,7 +632,7 @@ def test_login_code_prefers_her_saved_events_over_the_page_she_was_headed_to(
 
 @pytest.mark.django_db
 def test_login_code_leaves_a_pro_on_her_account_page(client, pro, approved_salon):
-    code = _ask_for_a_code(client, pro, saved_event=str(approved_salon.pk))
+    code = _ask_for_a_code(client, pro.user, saved_event=str(approved_salon.pk))
 
     response = client.post(reverse("login_code"), data={"code": code})
 
@@ -658,7 +660,7 @@ def test_login_request_carries_the_saved_job_posting_onto_its_form(client, job_p
 
 @pytest.mark.django_db
 def test_login_code_saves_the_job_posting_saved_before_the_login(client, beneficiary, job_posting):
-    code = _ask_for_a_code_saving(client, beneficiary, job_posting)
+    code = _ask_for_a_code_saving(client, beneficiary.user, job_posting)
 
     client.post(reverse("login_code"), data={"code": code})
 
@@ -668,7 +670,7 @@ def test_login_code_saves_the_job_posting_saved_before_the_login(client, benefic
 
 @pytest.mark.django_db
 def test_login_code_lands_on_the_saved_job_posting(client, beneficiary, job_posting):
-    code = _ask_for_a_code_saving(client, beneficiary, job_posting)
+    code = _ask_for_a_code_saving(client, beneficiary.user, job_posting)
 
     response = client.post(reverse("login_code"), data={"code": code})
 
@@ -681,7 +683,9 @@ _WAY_BACK = "/stages-alternances-emplois/1/?back=%2Fstages-alternances-emplois%2
 
 @pytest.mark.django_db
 def test_login_code_form_keeps_the_way_back(client, beneficiary):
-    client.post(reverse("login_request"), data={"email": beneficiary.email, "back": _WAY_BACK})
+    client.post(
+        reverse("login_request"), data={"email": beneficiary.user.email, "back": _WAY_BACK}
+    )
 
     content = client.get(reverse("login_code"), {"back": _WAY_BACK}).content.decode()
 
@@ -690,7 +694,7 @@ def test_login_code_form_keeps_the_way_back(client, beneficiary):
 
 @pytest.mark.django_db
 def test_login_code_lands_back_where_she_saved_the_job_posting(client, beneficiary, job_posting):
-    code = _ask_for_a_code_saving(client, beneficiary, job_posting)
+    code = _ask_for_a_code_saving(client, beneficiary.user, job_posting)
 
     response = client.post(
         f"{reverse('login_code')}?{urlencode({'back': _WAY_BACK})}", {"code": code}
@@ -702,7 +706,7 @@ def test_login_code_lands_back_where_she_saved_the_job_posting(client, beneficia
 @pytest.mark.django_db
 def test_login_code_keeps_a_job_posting_already_saved(client, beneficiary, job_posting):
     SavedJobPosting.objects.toggle(job_posting=job_posting, beneficiary=beneficiary)
-    code = _ask_for_a_code_saving(client, beneficiary, job_posting)
+    code = _ask_for_a_code_saving(client, beneficiary.user, job_posting)
 
     client.post(reverse("login_code"), data={"code": code})
 
@@ -711,7 +715,7 @@ def test_login_code_keeps_a_job_posting_already_saved(client, beneficiary, job_p
 
 @pytest.mark.django_db
 def test_login_code_saves_no_job_posting_for_a_pro(client, pro, job_posting):
-    code = _ask_for_a_code_saving(client, pro, job_posting)
+    code = _ask_for_a_code_saving(client, pro.user, job_posting)
 
     response = client.post(reverse("login_code"), data={"code": code})
 
@@ -722,9 +726,10 @@ def test_login_code_saves_no_job_posting_for_a_pro(client, pro, job_posting):
 @pytest.mark.django_db
 def test_login_code_shrugs_off_a_saved_job_posting_that_is_not_one(client, beneficiary):
     client.post(
-        reverse("login_request"), data={"email": beneficiary.email, "saved_job_posting": "banane"}
+        reverse("login_request"),
+        data={"email": beneficiary.user.email, "saved_job_posting": "banane"},
     )
-    code = beneficiary.issue_login_code()
+    code = beneficiary.user.issue_login_code()
 
     response = client.post(reverse("login_code"), data={"code": code})
 

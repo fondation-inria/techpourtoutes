@@ -1,7 +1,7 @@
 import pytest
 
 from techpourtoutes.forms import ProAdditionalInformationForm
-from techpourtoutes.models import Pro
+from techpourtoutes.tests.accounts import build_pro
 
 
 def _additional_information(**overrides):
@@ -187,7 +187,7 @@ def test_additional_information_form_keeps_the_postal_code_she_already_gave():
 
 
 def _pro(**overrides):
-    return Pro(
+    return build_pro(
         **{
             "structure_type": "company",
             "structure_name": "Inria",
@@ -259,7 +259,7 @@ def test_additional_information_form_keeps_the_school_of_the_structure_she_alrea
     pro, school
 ):
     pro.structure_type, pro.structure_name, pro.structure_school = "school", school.name, school
-    pro.phone = ""
+    pro.user.phone = ""
     pro.save()
     form = ProAdditionalInformationForm(data={"phone": "0698765432"}, pro=pro)
     assert form.is_valid()

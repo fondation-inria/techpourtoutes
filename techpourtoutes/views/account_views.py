@@ -30,11 +30,8 @@ from ..utils.training_experience import training_experience_slots
 
 @login_required
 def show_account(request):
-    is_pro, is_beneficiary, user = _resolve_user(request)
     context = {
-        "user": user,
-        "is_pro": is_pro,
-        "is_beneficiary": is_beneficiary,
+        **_account_context(request),
         "show_welcome_modal": request.session.pop("show_welcome_modal", False),
     }
     return render(request, "account/show_account.html", context)
@@ -43,25 +40,24 @@ def show_account(request):
 @require_POST
 @login_required
 def update_user_communication(request):
-    _is_pro, _is_beneficiary, user = _resolve_user(request)
-    form = UserCommunicationForm(data=request.POST, user=user)
+    form = UserCommunicationForm(data=request.POST, user=request.user)
     if form.is_valid():
-        form.save(user)
+        form.save(request.user)
+        _save_profile(request)
     return render(
         request,
         "account/partials/edit_user_communication.html",
-        {"user": user, "form": form},
+        {"user": request.user, "form": form},
     )
 
 
 @login_required
 def show_user(request):
-    is_pro, is_beneficiary, user = _resolve_user(request)
-    form = UserCommunicationForm(user=user)
-    context = {"user": user, "is_pro": is_pro, "is_beneficiary": is_beneficiary, "form": form}
-    if is_beneficiary:
+    form = UserCommunicationForm(user=request.user)
+    context = {**_account_context(request), "form": form}
+    if context["is_beneficiary"]:
         context["training_experience_slots"] = training_experience_slots(
-            user.training_experiences.all()
+            request.user.training_experiences.all()
         )
     return render(
         request,
@@ -72,56 +68,43 @@ def show_user(request):
 
 @login_required
 def show_user_info(request):
-    is_pro, is_beneficiary, user = _resolve_user(request)
-    return render(
-        request,
-        "account/partials/show_user_info.html",
-        {"user": user, "is_pro": is_pro, "is_beneficiary": is_beneficiary},
-    )
+    return render(request, "account/partials/show_user_info.html", _account_context(request))
 
 
 @login_required
 def edit_user(request):
-    is_pro, is_beneficiary, user = _resolve_user(request)
-    form_class, form_kwarg = _user_form_for(is_pro)
-    return _render_user_edit_form(request, form_class(**{form_kwarg: user}))
+    form_class, form_kwarg = _user_form_for(request)
+    return _render_user_edit_form(request, form_class(**{form_kwarg: _profile(request)}))
 
 
 @require_POST
 @login_required
 def update_user(request):
-    is_pro, is_beneficiary, user = _resolve_user(request)
-    form_class, form_kwarg = _user_form_for(is_pro)
+    form_class, form_kwarg = _user_form_for(request)
 
-    form = form_class(data=request.POST, **{form_kwarg: user})
+    form = form_class(data=request.POST, **{form_kwarg: _profile(request)})
     if not form.is_valid():
         return _render_user_edit_form(request, form)
 
-    form.save(user)
-    return render(
-        request,
-        "account/partials/show_user_info.html",
-        {"user": user, "is_pro": is_pro, "is_beneficiary": is_beneficiary},
-    )
+    form.save(_profile(request))
+    return render(request, "account/partials/show_user_info.html", _account_context(request))
 
 
 @login_required
 def show_user_email(request):
-    return render(
-        request, "account/partials/edit_user_email.html", {"user": _current_user(request)}
-    )
+    return render(request, "account/partials/edit_user_email.html", {"user": request.user})
 
 
 @login_required
 def edit_user_email(request):
-    user = _current_user(request)
+    user = request.user
     return _render_user_email_form(request, user, UserEmailChangeForm(user=user))
 
 
 @require_POST
 @login_required
 def create_user_email_change(request):
-    user = _current_user(request)
+    user = request.user
     form = UserEmailChangeForm(request.POST, user=user)
     if not form.is_valid():
         return _render_user_email_form(request, user, form)
@@ -133,7 +116,7 @@ def create_user_email_change(request):
 
 @login_required
 def show_user_email_verification(request):
-    user = _current_user(request)
+    user = request.user
     token = request.GET.get("token", "")
     payload = user.read_email_change_token(token)
     if payload is None:
@@ -144,7 +127,7 @@ def show_user_email_verification(request):
 @require_POST
 @login_required
 def update_user_email(request):
-    user = _current_user(request)
+    user = request.user
     token = request.POST.get("token", "")
     payload = user.read_email_change_token(token)
     if payload is None:
@@ -155,6 +138,7 @@ def update_user_email(request):
         result = VerifyEmailChangeCode(user=user, payload=payload, code=form.cleaned_data["code"])
         if result.success:
             if payload["stage"] == "new":
+                _save_profile(request)
                 messages.success(request, "L'adresse mail a bien été modifiée.")
             return redirect(result.redirect_url)
         form.add_error("code", result.errors[0])
@@ -165,7 +149,7 @@ def update_user_email(request):
 @login_required
 @rate_limit("RATELIMIT_EMAIL_CHANGE_RESEND")
 def create_user_email_code(request):
-    user = _current_user(request)
+    user = request.user
     payload = user.read_email_change_token(request.POST.get("token", ""))
     if payload is None:
         return _reject_expired_email_change(request)
@@ -192,10 +176,9 @@ def destroy_user_modal(request):
 @require_POST
 @login_required
 def destroy_user(request):
-    _is_pro, _is_beneficiary, user = _resolve_user(request)
     form = DestroyUserForm(request.POST)
     if form.is_valid():
-        result = SoftDeleteUser(user=user)
+        result = SoftDeleteUser(user=request.user)
         if result.failure:
             for error in result.errors:
                 messages.error(request, error)
@@ -216,66 +199,61 @@ def destroy_user(request):
 
 @beneficiary_required
 def show_beneficiary_legal_rep(request):
-    user = request.user.beneficiary
-    if not user.is_registered_for_mentoring:
+    beneficiary = request.user.beneficiary
+    if not beneficiary.is_registered_for_mentoring:
         return _reject_unregistered_legal_rep(request)
 
-    return _render_beneficiary_legal_rep(request, user)
+    return _render_beneficiary_legal_rep(request, beneficiary)
 
 
 @beneficiary_required
 def edit_beneficiary_legal_rep(request):
-    user = request.user.beneficiary
-    if not user.is_registered_for_mentoring:
+    beneficiary = request.user.beneficiary
+    if not beneficiary.is_registered_for_mentoring:
         return _reject_unregistered_legal_rep(request)
 
-    if _legal_rep_is_locked(user):
-        return _render_beneficiary_legal_rep(request, user)
+    if _legal_rep_is_locked(beneficiary):
+        return _render_beneficiary_legal_rep(request, beneficiary)
 
-    form = BeneficiaryLegalRepEditForm(authorization=user.legal_representative_authorization)
-    return _render_beneficiary_legal_rep_form(request, user, form)
+    form = BeneficiaryLegalRepEditForm(
+        authorization=beneficiary.legal_representative_authorization
+    )
+    return _render_beneficiary_legal_rep_form(request, beneficiary, form)
 
 
 @require_POST
 @beneficiary_required
 def update_beneficiary_legal_rep(request):
-    user = request.user.beneficiary
-    if not user.is_registered_for_mentoring:
+    beneficiary = request.user.beneficiary
+    if not beneficiary.is_registered_for_mentoring:
         return _reject_unregistered_legal_rep(request)
 
-    if _legal_rep_is_locked(user):
-        return _render_beneficiary_legal_rep(request, user)
+    if _legal_rep_is_locked(beneficiary):
+        return _render_beneficiary_legal_rep(request, beneficiary)
 
     form = BeneficiaryLegalRepEditForm(
-        data=request.POST, authorization=user.legal_representative_authorization
+        data=request.POST, authorization=beneficiary.legal_representative_authorization
     )
     if not form.is_valid():
-        return _render_beneficiary_legal_rep_form(request, user, form)
+        return _render_beneficiary_legal_rep_form(request, beneficiary, form)
 
     if form.has_changed():
-        RequestLegalRepresentativeAuthorization(beneficiary=user, **form.cleaned_data)
-    return _render_beneficiary_legal_rep(request, user)
+        RequestLegalRepresentativeAuthorization(beneficiary=beneficiary, **form.cleaned_data)
+    return _render_beneficiary_legal_rep(request, beneficiary)
 
 
 # --------------------- private ----------------
 
 
-def _current_user(request):
-    return request.user.pro if hasattr(request.user, "pro") else request.user
-
-
-def _user_form_for(is_pro):
-    if is_pro:
+def _user_form_for(request):
+    if hasattr(request.user, "pro"):
         return ProEditUserForm, "pro"
     return BeneficiaryEditUserForm, "beneficiary"
 
 
 def _render_user_edit_form(request, form):
-    is_pro, is_beneficiary, user = _resolve_user(request)
     return render(
-        request,
-        "account/partials/edit_user.html",
-        {"form": form, "user": user, "is_pro": is_pro, "is_beneficiary": is_beneficiary},
+        request, "account/partials/edit_user.html", {**_account_context(request), "form": form}
     )
 
 
@@ -295,11 +273,11 @@ def _reject_expired_email_change(request):
     return redirect("show_account")
 
 
-def _legal_rep_is_locked(user):
+def _legal_rep_is_locked(beneficiary):
     """Only a request still pending can be corrected: a signed one is a proof."""
     return (
-        not user.has_legal_representative_authorization
-        or user.legal_representative_authorization.status
+        not beneficiary.has_legal_representative_authorization
+        or beneficiary.legal_representative_authorization.status
         == LegalRepresentativeAuthorization.Status.SIGNED
     )
 
@@ -309,19 +287,19 @@ def _reject_unregistered_legal_rep(request):
     return redirect("show_account")
 
 
-def _render_beneficiary_legal_rep(request, user):
+def _render_beneficiary_legal_rep(request, beneficiary):
     return render(
         request,
         "account/partials/show_beneficiary_legal_rep.html",
-        {"user": user},
+        {"beneficiary": beneficiary},
     )
 
 
-def _render_beneficiary_legal_rep_form(request, user, form):
+def _render_beneficiary_legal_rep_form(request, beneficiary, form):
     return render(
         request,
         "account/partials/edit_beneficiary_legal_rep.html",
-        {"form": form, "user": user},
+        {"form": form, "beneficiary": beneficiary},
     )
 
 
@@ -339,13 +317,24 @@ def _render_user_email_verification(request, user, token, payload, form):
     )
 
 
-def _resolve_user(request):
-    is_pro = hasattr(request.user, "pro")
-    is_beneficiary = hasattr(request.user, "beneficiary")
-    if is_pro:
-        user = request.user.pro
-    elif is_beneficiary:
-        user = request.user.beneficiary
-    else:
-        user = request.user
-    return is_pro, is_beneficiary, user
+def _account_context(request):
+    """Her account, and the profile of each role she holds."""
+    pro = getattr(request.user, "pro", None)
+    beneficiary = getattr(request.user, "beneficiary", None)
+    return {
+        "user": request.user,
+        "pro": pro,
+        "beneficiary": beneficiary,
+        "is_pro": pro is not None,
+        "is_beneficiary": beneficiary is not None,
+    }
+
+
+def _profile(request):
+    return getattr(request.user, "pro", None) or getattr(request.user, "beneficiary", None)
+
+
+def _save_profile(request):
+    """Once her account changed: Brevo hears of it through her role's profile, saved with it."""
+    if profile := _profile(request):
+        profile.save()

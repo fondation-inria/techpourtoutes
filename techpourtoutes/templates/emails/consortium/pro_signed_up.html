@@ -2,7 +2,7 @@
 <c-layout.email>
   <p style="font-size:15px;color:#374151;">Bonjour,</p>
   <p style="font-size:15px;color:#374151;">
-    {{ pro.civility }} <strong>{{ pro.first_name }} {{ pro.last_name }}</strong>{% if pro.structure_name %}, de la structure <strong>{{ pro.structure_name }}</strong>,{% endif %} souhaite <strong>{{ engagement }}</strong>.
+    {{ pro.user.civility }} <strong>{{ pro.user.first_name }} {{ pro.user.last_name }}</strong>{% if pro.structure_name %}, de la structure <strong>{{ pro.structure_name }}</strong>,{% endif %} souhaite <strong>{{ engagement }}</strong>.
   </p>
   {% if message %}
     <p style="font-size:15px;color:#374151;">Voici son message :</p>
@@ -12,14 +12,14 @@
   {% endif %}
   <br>
   <p style="font-size:15px;color:#374151;">
-    Peux-tu {% if pro.civility == "Madame" %}la{% else %}le{% endif %} recontacter ?
+    Peux-tu {% if pro.user.civility == "Madame" %}la{% else %}le{% endif %} recontacter ?
   </p>
   <p style="font-size:15px;color:#374151;">
-    - <strong>{{ pro.email }}</strong>
+    - <strong>{{ pro.user.email }}</strong>
   </p>
-  {% if pro.phone %}
+  {% if pro.user.phone %}
     <p style="font-size:15px;color:#374151;">
-      - <strong>{{ pro.phone|phone_national }}</strong>
+      - <strong>{{ pro.user.phone|phone_national }}</strong>
     </p>
   {% endif %}
   <br>
