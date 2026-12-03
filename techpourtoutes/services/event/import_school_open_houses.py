@@ -34,7 +34,8 @@ DESCRIPTION = (
 class ImportSchoolOpenHouses(BaseService):
     """Turn the open houses Onisep lists for the recommended schools into approved events.
     Onisep is the source of truth: an upcoming open house it no longer lists is deleted, and
-    the past ones are left alone."""
+    the past ones are left alone. A rejected one is kept, hidden, so that it is found again
+    rather than published anew should Onisep list it again."""
 
     def perform(self) -> None:
         platform = self._platform_pro()
@@ -46,6 +47,7 @@ class ImportSchoolOpenHouses(BaseService):
             ]
             gone = (
                 platform.events.filter(school__isnull=False)
+                .approved()
                 .upcoming()
                 .exclude(pk__in=[event.pk for event in imported])
             )

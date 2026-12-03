@@ -237,6 +237,18 @@ def test_a_rejected_open_house_stays_rejected_but_follows_onisep(recommended_sch
     assert (event.start_time, event.end_time) == (time(10), time(12))
 
 
+def test_a_rejected_open_house_stays_rejected_after_a_gap(recommended_school):
+    ImportSchoolOpenHouses()
+    Event.objects.update(status=Event.Status.REJECTED)
+    School.objects.update(recommended=False)
+    ImportSchoolOpenHouses()
+    School.objects.update(recommended=True)
+
+    ImportSchoolOpenHouses()
+
+    assert Event.objects.get().status == Event.Status.REJECTED
+
+
 def test_an_upcoming_open_house_gone_from_onisep_is_deleted(recommended_school):
     ImportSchoolOpenHouses()
     label(recommended_school, slot(45))
