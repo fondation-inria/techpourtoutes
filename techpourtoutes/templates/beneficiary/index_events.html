@@ -39,18 +39,22 @@
                 <c-components.form_fields.search_bar id="event_search" name="q" label="Rechercher un événement" placeholder="Événement, organisation, etc." :value="search" :errors="search_errors">
                     <c-components.reset_filters_button x-show="searchLaunched || filtersChanged" @click="resetAll()" />
                 </c-components.form_fields.search_bar>
-                <c-components.form_fields.filter_select label="En ligne / en présentiel" id="event_location_type" label_class="min-w-46" selection_target="#event_selected_filters">
-                    <c-components.form_fields.single_choice_options name="location_type" id="event_location_type" :options="location_types" :ticked="ticked_location_types" />
-                </c-components.form_fields.filter_select>
-                <c-components.form_fields.filter_select label="Région / Département" id="event_location" icon="location" tint_class="bg-green-500/20" disabled_when="online" disabled_reason="Décoche « En ligne uniquement » pour filtrer par région ou département." selection_target="#event_selected_filters">
-                    <c-components.form_fields.region_options :regions="regions" :ticked="ticked_departments" id="event_location" />
-                </c-components.form_fields.filter_select>
-                <c-components.form_fields.filter_select label="Type d'événement" name="subcategory" id="event_type" :options="event_types" :ticked="ticked_event_types" selection_target="#event_selected_filters" />
-                <c-components.form_fields.filter_select label="Date" id="event_date" icon="calendar" tint_class="bg-orange-500/20" selection_target="#event_selected_filters">
-                    <c-components.form_fields.date_range_options :date_from="date_from" :date_to="date_to" id="event_date" />
-                </c-components.form_fields.filter_select>
-                <c-components.form_fields.checkbox name="free" id="event_free" value="1" label="Gratuit uniquement" :checked="free_only" :switch="True" label_class="text-sm! font-normal"
-                                                   class="justify-center px-4 py-3 rounded-sm bg-neutral-0 border border-black shadow-bottom-and-right shadow-black hover:shadow-bottom-and-right-lg" />
+                <div class="flex flex-wrap gap-4 w-full">
+                    <c-components.form_fields.filter_select label="En ligne / en présentiel" id="event_location_type" label_class="min-w-46" selection_target="#event_selected_filters">
+                        <c-components.form_fields.single_choice_options name="location_type" id="event_location_type" :options="location_types" :ticked="ticked_location_types" />
+                    </c-components.form_fields.filter_select>
+                    <c-components.form_fields.filter_select label="Région / Département" id="event_location" icon="location" tint_class="bg-green-500/20" disabled_when="online" disabled_reason="Décoche « En ligne uniquement » pour filtrer par région ou département." selection_target="#event_selected_filters">
+                        <c-components.form_fields.region_options :regions="regions" :ticked="ticked_departments" id="event_location" />
+                    </c-components.form_fields.filter_select>
+                    <c-components.form_fields.filter_select label="Type d'événement" name="subcategory" id="event_type" :options="event_types" :ticked="ticked_event_types" selection_target="#event_selected_filters" />
+                </div>
+                <div class="flex flex-wrap gap-4 w-full">
+                    <c-components.form_fields.filter_select label="Date" id="event_date" icon="calendar" tint_class="bg-orange-500/20" selection_target="#event_selected_filters">
+                        <c-components.form_fields.date_range_options :date_from="date_from" :date_to="date_to" id="event_date" />
+                    </c-components.form_fields.filter_select>
+                    <c-components.form_fields.checkbox name="free" id="event_free" value="1" label="Gratuit uniquement" :checked="free_only" :switch="True" label_class="text-sm! font-normal"
+                                                       class="justify-center px-4 py-3 rounded-sm bg-neutral-0 border border-black shadow-bottom-and-right shadow-black hover:shadow-bottom-and-right-lg focus-ring-shadowed" />
+                </div>
             </form>
             <c-components.selected_filters id="event_selected_filters" class="mt-4" />
             <div class="flex items-center justify-between gap-4 mt-3">
