@@ -5,7 +5,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from techpourtoutes.models import Event, Pro, School
+from techpourtoutes.tasks.send_event_updated_email import send_event_updated_email_task
 from techpourtoutes.utils.open_houses import parse_open_houses
+from techpourtoutes.utils.territories import department_code
 
 from ..base import BaseService
 
@@ -37,14 +39,18 @@ class ImportSchoolOpenHouses(BaseService):
     def perform(self) -> None:
         platform = self._platform_pro()
         with transaction.atomic():
-            imported_ids = [
-                self._upsert(school, open_house, platform).pk
+            imported = [
+                self._upsert(school, open_house, platform)
                 for school in self._schools()
                 for open_house in self._open_houses(school)
             ]
-            platform.events.filter(school__isnull=False).upcoming().exclude(
-                pk__in=imported_ids
-            ).delete()
+            gone = (
+                platform.events.filter(school__isnull=False)
+                .upcoming()
+                .exclude(pk__in=[event.pk for event in imported])
+            )
+            _hand_saves_over(gone, imported)
+            gone.delete()
 
     def _platform_pro(self):
         pro, _ = Pro.objects.get_or_create(
@@ -73,7 +79,8 @@ class ImportSchoolOpenHouses(BaseService):
         ]
 
     def _upsert(self, school, open_house, platform):
-        """Only a new open house is approved: a moderator's rejection outlives the import."""
+        """Only a new open house is approved: a moderator's rejection outlives the import. A
+        published one that changed is announced to whoever saved it, as a pro's edit would be."""
         fields = self._event_fields(school, open_house, platform)
         event = (
             Event.objects.select_related("created_by")
@@ -82,12 +89,14 @@ class ImportSchoolOpenHouses(BaseService):
         )
         if event and all(getattr(event, name) == value for name, value in fields.items()):
             return event
-        event, _ = Event.objects.update_or_create(
+        event, created = Event.objects.update_or_create(
             school=school,
             start_date=open_house.start_date,
             defaults=fields,
             create_defaults={**fields, "status": Event.Status.APPROVED},
         )
+        if not created and event.status == Event.Status.APPROVED:
+            _announce_update(event)
         return event
 
     def _event_fields(self, school, open_house, platform):
@@ -106,12 +115,38 @@ class ImportSchoolOpenHouses(BaseService):
             "postal_code": school.postal_code,
             "city": school.city,
             "cog_code": school.cog_code,
+            "department_code": department_code(school.cog_code, school.postal_code),
             "longitude": school.longitude,
             "latitude": school.latitude,
             "registration_url": open_house.url or school.website,
             "access_type": _access_type(open_house),
             "price": 0,
         }
+
+
+def _hand_saves_over(gone, imported):
+    """A day merged into its neighbours' range is still on: whoever saved it keeps the range."""
+    for event in gone:
+        absorbing = next(
+            (
+                kept
+                for kept in imported
+                if kept.school_id == event.school_id
+                and kept.start_date <= event.start_date <= kept.end_date
+            ),
+            None,
+        )
+        if absorbing:
+            event.saves.exclude(beneficiary__in=absorbing.saved_by.all()).update(event=absorbing)
+
+
+def _announce_update(event):
+    for beneficiary_pk in event.saved_by.values_list("pk", flat=True):
+        transaction.on_commit(
+            lambda pk=beneficiary_pk: send_event_updated_email_task.delay(
+                event_pk=str(event.pk), beneficiary_pk=str(pk)
+            )
+        )
 
 
 def _description(school, open_house):

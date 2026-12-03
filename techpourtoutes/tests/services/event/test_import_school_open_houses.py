@@ -1,9 +1,10 @@
 from datetime import time, timedelta
 
 import pytest
+from django.core import mail
 from django.utils import timezone
 
-from techpourtoutes.models import Event, School
+from techpourtoutes.models import Event, SavedEvent, School
 from techpourtoutes.services.event.import_school_open_houses import ImportSchoolOpenHouses
 
 pytestmark = pytest.mark.django_db
@@ -174,6 +175,15 @@ def test_importing_again_updates_the_event_in_place(recommended_school):
     assert (event.start_time, event.end_time) == (time(10), time(12))
 
 
+def test_importing_again_moves_the_event_with_its_school(recommended_school):
+    ImportSchoolOpenHouses()
+    School.objects.update(address="1 rue de Rivoli", postal_code="75001", cog_code="75101")
+
+    ImportSchoolOpenHouses()
+
+    assert Event.objects.get().department_code == "75"
+
+
 def test_importing_again_without_change_writes_nothing(recommended_school):
     label(recommended_school, slot(30, rest=f" (sur inscription) voir {URL}"))
     ImportSchoolOpenHouses()
@@ -183,6 +193,36 @@ def test_importing_again_without_change_writes_nothing(recommended_school):
 
     assert Event.history.count() == 1
     assert Event.objects.get().updated_at == updated_at
+
+
+def test_a_changed_open_house_is_announced_to_who_saved_it(
+    recommended_school, beneficiary, django_capture_on_commit_callbacks
+):
+    ImportSchoolOpenHouses()
+    SavedEvent.objects.create(event=Event.objects.get(), beneficiary=beneficiary)
+    label(recommended_school, slot(30, hours=" de 10h00 à 12h00"))
+
+    with django_capture_on_commit_callbacks(execute=True):
+        ImportSchoolOpenHouses()
+
+    assert [message.to for message in mail.outbox] == [[beneficiary.email]]
+    assert "10h00" in mail.outbox[0].body
+
+
+@pytest.mark.parametrize("status", [Event.Status.APPROVED, Event.Status.REJECTED])
+def test_an_open_house_is_only_announced_when_it_changed_while_approved(
+    recommended_school, beneficiary, status, django_capture_on_commit_callbacks
+):
+    ImportSchoolOpenHouses()
+    Event.objects.update(status=status)
+    SavedEvent.objects.create(event=Event.objects.get(), beneficiary=beneficiary)
+    if status == Event.Status.REJECTED:
+        label(recommended_school, slot(30, hours=" de 10h00 à 12h00"))
+
+    with django_capture_on_commit_callbacks(execute=True):
+        ImportSchoolOpenHouses()
+
+    assert not mail.outbox
 
 
 def test_a_rejected_open_house_stays_rejected_but_follows_onisep(recommended_school):
@@ -204,6 +244,25 @@ def test_an_upcoming_open_house_gone_from_onisep_is_deleted(recommended_school):
     ImportSchoolOpenHouses()
 
     assert list(Event.objects.values_list("start_date", flat=True)) == [in_days(45)]
+
+
+@pytest.mark.parametrize("saved_days", [[31], [30, 31]], ids=["second day", "both days"])
+def test_a_day_merged_into_a_range_hands_its_saves_over(
+    recommended_school, beneficiary, saved_days
+):
+    label(recommended_school, f"{slot(30)} | {slot(31, hours=' de 10h00 à 12h00')}")
+    ImportSchoolOpenHouses()
+    for days in saved_days:
+        SavedEvent.objects.create(
+            event=Event.objects.get(start_date=in_days(days)), beneficiary=beneficiary
+        )
+    label(recommended_school, f"{slot(30)} | {slot(31)}")
+
+    ImportSchoolOpenHouses()
+
+    event = Event.objects.get()
+    assert (event.start_date, event.end_date) == (in_days(30), in_days(31))
+    assert list(event.saved_by.all()) == [beneficiary]
 
 
 def test_a_past_open_house_is_kept(recommended_school):
