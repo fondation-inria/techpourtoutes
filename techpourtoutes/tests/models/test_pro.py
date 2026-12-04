@@ -1,7 +1,7 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from techpourtoutes.models import Pro
+from techpourtoutes.models import Beneficiary, Pro, User
 
 
 @pytest.mark.django_db
@@ -168,3 +168,59 @@ def test_default_event_organizer_is_blank_for_a_superuser(pro):
     pro.is_superuser = True
 
     assert pro.default_event_organizer == ""
+
+
+@pytest.mark.django_db
+def test_objects_holds_the_active_pros_only(pro, beneficiary, valid_pro_model_data):
+    deactivated = Pro(username=valid_pro_model_data["email"], **valid_pro_model_data)
+    deactivated.save()
+    deactivated.soft_delete()
+
+    assert list(Pro.objects.all()) == [pro]
+
+
+@pytest.mark.django_db
+def test_all_objects_holds_every_pro_but_no_beneficiary(pro, beneficiary, valid_pro_model_data):
+    deactivated = Pro(username=valid_pro_model_data["email"], **valid_pro_model_data)
+    deactivated.save()
+    deactivated.soft_delete()
+
+    assert set(Pro.all_objects.all()) == {pro, deactivated}
+
+
+@pytest.mark.django_db
+def test_a_pro_is_an_account_flagged_as_such(pro):
+    account = User.objects.get(pk=pro.pk)
+
+    assert account.is_pro
+    assert not account.is_beneficiary
+    assert account == pro
+
+
+@pytest.mark.django_db
+def test_her_account_carries_what_she_answered_as_a_pro(pro):
+    pro.add_engagement(Pro.Engagement.MENTOR)
+    pro.save()
+
+    account = User.objects.get(pk=pro.pk)
+
+    assert account.job_title == "Chercheuse"
+    assert account.engagements == [Pro.Engagement.MENTOR]
+
+
+@pytest.mark.django_db
+def test_a_pro_may_also_be_a_beneficiary(pro):
+    pro.is_beneficiary = True
+    pro.save()
+
+    assert Beneficiary.objects.get(pk=pro.pk) == Pro.objects.get(pk=pro.pk)
+
+
+@pytest.mark.django_db
+def test_saving_a_pro_again_keeps_her_password(pro):
+    pro.set_password("s3cret-pass")
+    pro.save()
+
+    pro.save()
+
+    assert pro.check_password("s3cret-pass")

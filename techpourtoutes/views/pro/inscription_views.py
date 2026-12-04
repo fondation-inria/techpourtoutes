@@ -229,7 +229,7 @@ def _login_redirect_for_existing_email(request, user):
 # A pro come to support the programme finds its screen once signed in.
 def _after_login(request, user):
     preselected = _funnel(request).answers.get("preselected_engagement")
-    if preselected == Pro.Engagement.SPONSOR and hasattr(user, "pro"):
+    if preselected == Pro.Engagement.SPONSOR and user.is_pro:
         return reverse("new_pro_engagement", args=[preselected])
     return reverse("show_account")
 

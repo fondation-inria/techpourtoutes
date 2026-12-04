@@ -65,9 +65,9 @@ def _require_engagement(engagement):
 
 
 def _current_pro(request):
-    if not hasattr(request.user, "pro"):
+    if not request.user.is_pro:
         raise Http404
-    return request.user.pro
+    return request.user
 
 
 # Only a page of the site: anything else would make an open redirect.

@@ -1,10 +1,24 @@
 import pytest
 from django import forms
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.urls import reverse
 
-from techpourtoutes.models import Pro
+from techpourtoutes.models import Pro, User
 
 CHANGELIST = "admin:techpourtoutes_pro_changelist"
+INLINES_MANAGEMENT_DATA = {
+    "training_experiences-TOTAL_FORMS": "0",
+    "training_experiences-INITIAL_FORMS": "0",
+    "workshop_requests-TOTAL_FORMS": "0",
+    "workshop_requests-INITIAL_FORMS": "0",
+}
+
+
+@pytest.fixture
+def other_pro(valid_pro_model_data):
+    pro = Pro(username=valid_pro_model_data["email"], **valid_pro_model_data)
+    pro.save()
+    return pro
 
 
 @pytest.mark.django_db
@@ -23,11 +37,52 @@ def test_admin_pro_hides_jobirl_token_and_locks_id(verified_admin_client, admin_
 
 
 @pytest.mark.django_db
-def test_admin_pro_lists_training_experiences(verified_admin_client, admin_pro, experience):
+def test_admin_pro_lists_training_experiences(
+    verified_admin_client, admin_pro, experience, higher_ed_school
+):
     url = reverse("admin:techpourtoutes_pro_change", args=[admin_pro.pk])
     content = verified_admin_client.get(url).content.decode()
     assert "Master Informatique" in content
     assert "Université Paris-Saclay" in content
+    assert reverse("admin:techpourtoutes_school_change", args=[higher_ed_school.pk]) in content
+
+
+@pytest.mark.django_db
+def test_admin_pro_creates_a_passwordless_account(verified_admin_client):
+    response = verified_admin_client.post(
+        reverse("admin:techpourtoutes_pro_add"),
+        {
+            "civility": "Madame",
+            "first_name": "Marie",
+            "last_name": "Dupont",
+            "email": "marie.dupont@example.com",
+            "structure_type": "company",
+            "is_active": "on",
+            **INLINES_MANAGEMENT_DATA,
+        },
+    )
+
+    assert response.status_code == 302
+    assert not Pro.objects.get(email="marie.dupont@example.com").has_usable_password()
+
+
+@pytest.mark.django_db
+def test_admin_pro_deletion_deletes_her_account(verified_admin_client, other_pro):
+    url = reverse("admin:techpourtoutes_pro_delete", args=[other_pro.pk])
+
+    verified_admin_client.post(url, {"post": "yes"})
+
+    assert not User.all_objects.filter(pk=other_pro.pk).exists()
+
+
+@pytest.mark.django_db
+def test_admin_pro_bulk_deletion_deletes_their_accounts(verified_admin_client, other_pro):
+    verified_admin_client.post(
+        reverse(CHANGELIST),
+        {"action": "delete_selected", ACTION_CHECKBOX_NAME: [other_pro.pk], "post": "yes"},
+    )
+
+    assert not User.all_objects.filter(pk=other_pro.pk).exists()
 
 
 @pytest.mark.django_db
@@ -77,10 +132,7 @@ def test_admin_pro_appoints_a_chargee_de_mission(
         {
             **{name: form[name].value() or "" for name in form.fields},
             "groups": str(event_moderator_group.pk),
-            "training_experiences-TOTAL_FORMS": "0",
-            "training_experiences-INITIAL_FORMS": "0",
-            "workshop_requests-TOTAL_FORMS": "0",
-            "workshop_requests-INITIAL_FORMS": "0",
+            **INLINES_MANAGEMENT_DATA,
         },
     )
 

@@ -2,8 +2,8 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from .base import BaseModel, BaseQuerySet
-from .beneficiary import Beneficiary
 from .job_posting import JobPosting
+from .user import User
 
 
 class ClickedJobPostingQuerySet(BaseQuerySet):
@@ -26,8 +26,9 @@ class ClickedJobPosting(BaseModel):
         verbose_name=_("offre d'emploi"),
     )
     beneficiary = models.ForeignKey(
-        Beneficiary,
+        User,
         on_delete=models.CASCADE,
+        limit_choices_to={"is_beneficiary": True},
         related_name="job_posting_clicks",
         verbose_name=_("bénéficiaire"),
     )

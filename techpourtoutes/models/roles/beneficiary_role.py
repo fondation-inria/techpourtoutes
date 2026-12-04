@@ -1,11 +1,11 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from .user import User
 
+class BeneficiaryRole(models.Model):
+    """What a beneficiary asked for, on the account of whoever holds the role."""
 
-class Beneficiary(User):
-    birth_date = models.DateField(null=True, blank=True, verbose_name=_("date de naissance"))
+    is_beneficiary = models.BooleanField(default=False, verbose_name=_("est une bénéficiaire"))
     has_requested_training_ambassador = models.BooleanField(
         default=False, verbose_name=_("a demandé à être mise en contact avec une ambassadrice")
     )
@@ -19,8 +19,7 @@ class Beneficiary(User):
     )
 
     class Meta:
-        verbose_name = _("bénéficiaire")
-        verbose_name_plural = _("bénéficiaires")
+        abstract = True
 
     @property
     def is_registered_for_mentoring(self):
@@ -30,19 +29,9 @@ class Beneficiary(User):
     def has_legal_representative_authorization(self):
         return hasattr(self, "legal_representative_authorization")
 
-    def save(self, *args, **kwargs):
-        if not self.pk:
-            self.set_unusable_password()
-            self.civility = User.Civility.MADAME
-        super().save(*args, **kwargs)
-
-    def soft_delete(self):
-        self.birth_date = None
-        self._forget_legal_representative()
-        self.makeuse_projects.all().delete()
-        super().soft_delete()
-
-    def _forget_legal_representative(self):
+    def _forget_beneficiary_data(self):
+        """Her legal representative and her showcased projects name her: they go with her."""
         if self.has_legal_representative_authorization:
             self.legal_representative_authorization.proof_pdf.delete(save=False)
             self.legal_representative_authorization.delete()
+        self.makeuse_projects.all().delete()
