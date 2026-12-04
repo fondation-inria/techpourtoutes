@@ -7,7 +7,7 @@ from django.core.management.sql import emit_post_migrate_signal
 from django.db import connection, transaction
 from django.test import override_settings
 
-from techpourtoutes.models import LegalRepresentativeAuthorization, Pro
+from techpourtoutes.models import LegalRepresentativeAuthorization, Pro, User
 from techpourtoutes.signals import legal_representative_authorization_signed
 from techpourtoutes.tasks import import_apec_job_postings_task
 
@@ -157,6 +157,63 @@ def test_signal_does_not_dispatch_on_rolled_back_transaction(valid_pro_model_dat
             raise Boom
 
     upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_saving_her_account_dispatches_the_upsert_of_her_role(pro, mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+    upsert_task.delay.reset_mock()
+
+    User.objects.get(pk=pro.pk).save()
+
+    upsert_task.delay.assert_called_once_with(
+        instance_pk=str(pro.pk), model_label="techpourtoutes.User"
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_saving_an_account_without_a_role_dispatches_nothing(mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+
+    User.objects.create_user(
+        username="admin@example.com",
+        email="admin@example.com",
+        first_name="Ada",
+        last_name="Admin",
+        brevo_sync_enabled=True,
+    )
+
+    upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_saving_chosen_fields_dispatches_nothing(pro, mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+    upsert_task.delay.reset_mock()
+
+    pro.save(update_fields=["last_login"])
+
+    upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_issuing_a_login_code_dispatches_nothing(pro, mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+    upsert_task.delay.reset_mock()
+
+    pro.issue_login_code()
+
+    upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(BREVO_API_KEY="test", BREVO_PRO_LIST_ID=42)
+def test_deleting_her_account_dispatches_the_deletion_of_her_contact(pro, mock_tasks):
+    _upsert_task, delete_task = mock_tasks
+
+    User.objects.get(pk=pro.pk).delete()
+
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
 
 
 @pytest.mark.django_db

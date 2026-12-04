@@ -132,8 +132,7 @@ def login_verify(request, token):
 
 @login_required
 def login_to_jobirl(request):
-    account = getattr(request.user, "pro", None) or getattr(request.user, "beneficiary", None)
-    result = RefreshAccessToken(user=account)
+    result = RefreshAccessToken(user=request.user)
     if result.failure:
         messages.error(request, result.errors[0])
         return redirect(reverse("show_account"))

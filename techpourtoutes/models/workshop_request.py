@@ -2,7 +2,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from .base import BaseModel
-from .pro import Pro
+from .user import User
 
 
 class WorkshopRequest(BaseModel):
@@ -13,8 +13,9 @@ class WorkshopRequest(BaseModel):
         FUTURE_OF_CYBER = "future_of_cyber", _("Future of Cyber")
 
     pro = models.ForeignKey(
-        Pro,
+        User,
         on_delete=models.CASCADE,
+        limit_choices_to={"is_pro": True},
         related_name="workshop_requests",
         verbose_name=_("pro"),
     )
