@@ -4,7 +4,7 @@ from .base_mailer import BaseMailer
 class AuthMailer(BaseMailer):
     @classmethod
     def login_code(cls, *, user, code):
-        is_pro = hasattr(user, "pro")
+        is_pro = user.is_pro
         pronoun = "Votre" if is_pro else "Ton"
         cls.send_mail(
             subject=f"{pronoun} code de connexion à TechPourToutes",

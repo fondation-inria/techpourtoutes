@@ -10,7 +10,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from techpourtoutes.models import (
-    Beneficiary,
     Event,
     LegalRepresentativeAuthorization,
     Pro,
@@ -607,7 +606,7 @@ def test_destroy_user_post_valid_calls_service_with_beneficiary_instance(
     )
 
     called_user = mock_service.call_args.kwargs["user"]
-    assert isinstance(called_user, Beneficiary)
+    assert called_user.is_beneficiary
     assert called_user.pk == beneficiary.pk
 
 
@@ -796,3 +795,73 @@ def test_update_user_communication_works_for_beneficiary(client, beneficiary):
     assert response.status_code == 200
     beneficiary.refresh_from_db()
     assert beneficiary.brevo_sync_enabled is True
+
+
+@pytest.mark.django_db(transaction=True)
+def test_update_user_dispatches_a_brevo_upsert(client, pro):
+    client.force_login(pro)
+
+    with patch("techpourtoutes.signals.upsert_brevo_contact_task") as upsert_task:
+        client.post(
+            reverse("update_user"),
+            data={
+                "first_name": "Béatrice",
+                "last_name": "Dupont",
+                "structure_type": "public_institution",
+                "structure_name": "CNRS",
+                "job_title": "Ingénieure",
+                "postal_code": "69001",
+            },
+        )
+
+    assert upsert_task.delay.call_args.kwargs["instance_pk"] == str(pro.pk)
+
+
+@patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
+@pytest.mark.django_db(transaction=True)
+def test_update_user_email_dispatches_a_brevo_upsert_of_the_new_address(_code, client, pro):
+    client.force_login(pro)
+    start = client.post(reverse("create_user_email_change"), data={"email": "new@example.com"})
+    verify_current = client.post(
+        reverse("update_user_email"),
+        data={"token": _token_from_hx_redirect(start), "code": "123456"},
+    )
+
+    with patch("techpourtoutes.signals.upsert_brevo_contact_task") as upsert_task:
+        client.post(
+            reverse("update_user_email"),
+            data={"token": _token_from_redirect(verify_current), "code": "123456"},
+        )
+
+    assert upsert_task.delay.call_args.kwargs["instance_pk"] == str(pro.pk)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_destroy_user_dispatches_the_brevo_contact_deletion(client, pro):
+    client.force_login(pro)
+
+    with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
+        client.post(reverse("destroy_user"), data={"confirm_delete": True})
+
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
+
+
+@patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
+@pytest.mark.django_db(transaction=True)
+def test_update_user_email_of_a_beneficiary_dispatches_a_brevo_upsert(_code, client, beneficiary):
+    beneficiary.brevo_sync_enabled = True
+    beneficiary.save()
+    client.force_login(beneficiary)
+    start = client.post(reverse("create_user_email_change"), data={"email": "new@example.com"})
+    verify_current = client.post(
+        reverse("update_user_email"),
+        data={"token": _token_from_hx_redirect(start), "code": "123456"},
+    )
+
+    with patch("techpourtoutes.signals.upsert_brevo_contact_task") as upsert_task:
+        client.post(
+            reverse("update_user_email"),
+            data={"token": _token_from_redirect(verify_current), "code": "123456"},
+        )
+
+    assert upsert_task.delay.call_args.kwargs["instance_pk"] == str(beneficiary.pk)

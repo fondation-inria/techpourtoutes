@@ -79,7 +79,7 @@ def create_upcoming_feature_notification(request):
 
 
 def new_mentoree(request):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     cta_href = reverse("mentoring_funnel")
     cta_label = "S'inscrire au mentorat"
     cta_disabled = False
@@ -101,7 +101,7 @@ def new_mentoree(request):
 
 
 def new_training_ambassador_beneficiary(request):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     cta_href = None
     cta_label = "Rejoindre le club"
     if not request.user.is_authenticated:
@@ -120,7 +120,7 @@ def new_training_ambassador_beneficiary(request):
 
 
 def index_makeuses(request):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     cta_href = None
     if not request.user.is_authenticated:
         cta_href = f"{reverse('new_beneficiary_inscription_funnel')}?submits_makeuse_project=1"
@@ -161,7 +161,7 @@ def index_events(request):
 
 @never_cache
 def show_event(request, slug):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     event = get_object_or_404(Event.objects.visible_to(request.user), slug=slug)
     back_url = _back_to_listing(
         request,
@@ -215,7 +215,7 @@ def create_saved_event_modal(request, pk):
 
 
 def show_participation_modal(request, pk):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     event = get_object_or_404(Event.objects.approved(), pk=pk)
     return render(
         request,
@@ -282,7 +282,7 @@ def _internship_notification_list_id(category):
 
 
 def _render_job_postings(request, notification_form):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     category = _job_posting_category(request)
     domains = JobPosting.domains_for(category)
     ticked_domains = _ticked(request, "domain", domains)
@@ -343,7 +343,7 @@ def _render_job_postings(request, notification_form):
 
 @never_cache
 def show_job_posting(request, pk):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     job_posting = get_object_or_404(JobPosting.objects.with_last_updated_at(), pk=pk)
     back_url = _back_to_listing(
         request,
@@ -366,7 +366,7 @@ def show_job_posting(request, pk):
 
 
 def show_job_posting_application_modal(request, pk):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     job_posting = get_object_or_404(JobPosting, pk=pk)
     return render(
         request,
@@ -530,7 +530,7 @@ def _searched_and_sorted(job_postings, search, sort_by_date):
 @beneficiary_required
 @never_cache
 def index_beneficiary_job_postings(request):
-    beneficiary = request.user.beneficiary
+    beneficiary = request.user
     return render(
         request,
         "beneficiary/index_beneficiary_job_postings.html",
@@ -558,7 +558,7 @@ def index_beneficiary_job_postings(request):
 
 def save_pending_event(request, event_pk):
     """Save the bookmark that sent the user to the login or the signup screen once logged in."""
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     if beneficiary is None or not event_pk:
         return False
     try:
@@ -573,7 +573,7 @@ def save_pending_event(request, event_pk):
 def save_pending_job_posting(request, job_posting_pk):
     """Save the job posting that sent the user to the login or the signup screen once logged
     in. Returns the posting to land her back on, or None."""
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     if beneficiary is None or not job_posting_pk:
         return None
     try:
@@ -586,7 +586,7 @@ def save_pending_job_posting(request, job_posting_pk):
 
 
 def _events_context(request, page):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     ticked_departments = _ticked(request, "department", DEPARTMENT_CODES)
     ticked_event_types = _ticked(request, "subcategory", Event.Subcategory.values)
     ticked_location_types = _ticked(request, "location_type", Event.LocationType.values)
@@ -748,8 +748,12 @@ def _is_job_posting_saved(beneficiary, job_posting):
     )
 
 
+def _beneficiary(request):
+    return request.user if request.user.is_authenticated and request.user.is_beneficiary else None
+
+
 def _beneficiary_or_404(request):
-    beneficiary = getattr(request.user, "beneficiary", None)
+    beneficiary = _beneficiary(request)
     if beneficiary is None:
         raise Http404
     return beneficiary
