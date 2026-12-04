@@ -49,7 +49,7 @@
             </c-components.text>
             <c-components.icon name="chiche-workshop" variant="image" alt="" class="w-72 h-auto shrink-0" />
         </div>
-        {% if not request.user.pro.is_training_ambassador %}
+        {% if not request.user.is_training_ambassador %}
             <div class="flex w-full items-center justify-center">
                 <c-components.button label="Organiser une intervention en classe" icon="external-link" href="https://connexion-chiche.inria.fr/" class="my-5" target="_blank" />
             </div>

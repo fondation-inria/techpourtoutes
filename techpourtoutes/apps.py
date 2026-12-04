@@ -14,6 +14,7 @@ class TechpourtoutesConfig(AppConfig):
             connect_updated_at_triggers,
         )
 
+        connect_brevo_sync(User)
         connect_brevo_sync(Beneficiary)
         connect_brevo_sync(Pro)
         connect_staff_flag_sync(User)

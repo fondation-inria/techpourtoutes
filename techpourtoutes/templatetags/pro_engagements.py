@@ -38,9 +38,9 @@ def pro_engagement_action(user, engagement):
         return EngagementAction("sign_up")
     if engagement == Pro.Engagement.MOBILIZE_STRUCTURE:
         return _NO_BUTTON
-    if not hasattr(user, "pro"):
+    if not user.is_pro:
         return EngagementAction("disabled", BENEFICIARY_REFUSAL_REASON)
-    return _pro_engagement_action(user.pro, engagement)
+    return _pro_engagement_action(user, engagement)
 
 
 @register.simple_tag

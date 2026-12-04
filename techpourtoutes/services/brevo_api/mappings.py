@@ -3,8 +3,6 @@ from datetime import date, datetime
 from django.conf import settings
 from phonenumber_field.phonenumber import PhoneNumber
 
-from techpourtoutes.models import Beneficiary, Pro
-
 BREVO_MULTIPLE_CHOICE_FIELDS = {"civility", "structure_type", "engagements"}
 
 BREVO_PRO_CONSTANT_ATTRIBUTES = {
@@ -44,10 +42,10 @@ BENEFICIARY_FIELDS = USER_FIELDS + ["civility", "birth_date"]
 
 
 def brevo_attributes_for(instance) -> dict | None:
-    if _is_pro(instance):
+    if instance.is_pro:
         attrs = _attributes_from(instance, PRO_FIELDS)
         return {**attrs, **_phone_attributes(instance), **BREVO_PRO_CONSTANT_ATTRIBUTES}
-    if _is_beneficiary(instance):
+    if instance.is_beneficiary:
         attrs = _attributes_from(instance, BENEFICIARY_FIELDS)
         return {**attrs, **_phone_attributes(instance), **BREVO_BENEFICIARY_CONSTANT_ATTRIBUTES}
     return None
@@ -74,22 +72,14 @@ def brevo_attributes_for_legal_representative(*, email) -> dict:
 
 
 def brevo_list_id_for(instance) -> int | None:
-    if _is_pro(instance):
+    if instance.is_pro:
         return settings.BREVO_PRO_LIST_ID
-    if _is_beneficiary(instance):
+    if instance.is_beneficiary:
         return settings.BREVO_BENEFICIARY_LIST_ID
     return None
 
 
 # ------------------- private -------------------
-
-
-def _is_pro(instance) -> bool:
-    return isinstance(instance, Pro)
-
-
-def _is_beneficiary(instance) -> bool:
-    return isinstance(instance, Beneficiary)
 
 
 def _phone_attributes(instance) -> dict:

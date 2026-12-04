@@ -10,7 +10,7 @@ from ..beneficiary_views import relay_errors
 
 @beneficiary_required
 def new_training_ambassador_request(request):
-    if request.user.beneficiary.has_requested_training_ambassador:
+    if request.user.has_requested_training_ambassador:
         return _redirect_already_requested(request)
     return _render_training_ambassador_request_form(
         request, BeneficiaryTrainingAmbassadorRequestForm()
@@ -20,7 +20,7 @@ def new_training_ambassador_request(request):
 @require_POST
 @beneficiary_required
 def create_training_ambassador_request(request):
-    beneficiary = request.user.beneficiary
+    beneficiary = request.user
     if beneficiary.has_requested_training_ambassador:
         return _redirect_already_requested(request)
     form = BeneficiaryTrainingAmbassadorRequestForm(data=request.POST)

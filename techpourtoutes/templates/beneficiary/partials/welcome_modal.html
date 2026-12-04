@@ -1,5 +1,5 @@
 {% load static %}
-{% with beneficiary=request.user.beneficiary %}
+{% with beneficiary=request.user %}
     <c-components.modal title="Bienvenue au club !">
         <c-slot name="image">
             <img src="{% static 'images/bienvenue.webp' %}" alt=""

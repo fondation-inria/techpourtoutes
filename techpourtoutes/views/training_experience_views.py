@@ -50,7 +50,7 @@ def update_pro_training_experience(request, pk):
 @beneficiary_required
 def new_beneficiary_training_experience(request):
     return _render_beneficiary_training_experience_form(
-        request, beneficiary=request.user.beneficiary, experience=None
+        request, beneficiary=request.user, experience=None
     )
 
 
@@ -58,7 +58,7 @@ def new_beneficiary_training_experience(request):
 @beneficiary_required
 def create_beneficiary_training_experience(request):
     return _submit_beneficiary_training_experience(
-        request, beneficiary=request.user.beneficiary, experience=None
+        request, beneficiary=request.user, experience=None
     )
 
 
@@ -100,9 +100,9 @@ def destroy_beneficiary_training_experience(request, pk):
 
 
 def _get_pro_training_experience(request, pk):
-    if not hasattr(request.user, "pro"):
+    if not request.user.is_pro:
         raise Http404
-    return get_object_or_404(request.user.pro.training_experiences, pk=pk)
+    return get_object_or_404(request.user.training_experiences, pk=pk)
 
 
 def _render_beneficiary_training_experience_item(request, experience, oob_swap=None):
@@ -123,9 +123,9 @@ def _training_experience_oob_swap(experience):
 
 
 def _get_beneficiary_training_experience(request, pk):
-    if not hasattr(request.user, "beneficiary"):
+    if not request.user.is_beneficiary:
         raise Http404
-    return get_object_or_404(request.user.beneficiary.training_experiences, pk=pk)
+    return get_object_or_404(request.user.training_experiences, pk=pk)
 
 
 def _beneficiary_training_experience_form(request, beneficiary, experience, data=None):

@@ -1,7 +1,5 @@
 from django.conf import settings
 
-from techpourtoutes.models.pro import Pro
-
 from .base_mailer import BaseMailer
 
 
@@ -10,7 +8,7 @@ class AccountMailer(BaseMailer):
 
     @classmethod
     def deletion_confirmation(cls, *, user):
-        is_pro = isinstance(user, Pro)
+        is_pro = user.is_pro
         pronoun = "votre" if is_pro else "ton"
         from_email = cls.from_email if is_pro else "TechPourToutes <bonjour@techpourtoutes.io>"
         cls.send_mail(
