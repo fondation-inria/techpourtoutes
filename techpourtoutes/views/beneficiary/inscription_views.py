@@ -315,7 +315,7 @@ def _login_redirect_for_existing_email(request, email, answers):
     if user is None:
         return None
     messages.error(request, "Un compte existe déjà avec cet email.")
-    back_url = answers.get("back") or reverse("coalition_home" if hasattr(user, "pro") else "home")
+    back_url = answers.get("back") or reverse("coalition_home" if user.is_pro else "home")
     next_url = reverse(_destination_view_for_existing_user(user, answers))
     params = {
         "back": back_url,
@@ -329,19 +329,17 @@ def _login_redirect_for_existing_email(request, email, answers):
 
 
 def _destination_view_for_existing_user(user, data):
-    if hasattr(user, "pro"):
+    if user.is_pro:
         return "coalition_home"
-    if _wants_mentor(data) and hasattr(user, "beneficiary"):
-        return (
-            "show_account" if user.beneficiary.is_registered_for_mentoring else "mentoring_funnel"
-        )
-    if _wants_training_ambassador(data) and hasattr(user, "beneficiary"):
+    if _wants_mentor(data) and user.is_beneficiary:
+        return "show_account" if user.is_registered_for_mentoring else "mentoring_funnel"
+    if _wants_training_ambassador(data) and user.is_beneficiary:
         return (
             "show_account"
-            if user.beneficiary.has_requested_training_ambassador
+            if user.has_requested_training_ambassador
             else "new_training_ambassador_request"
         )
-    if _submits_makeuse_project(data) and hasattr(user, "beneficiary"):
+    if _submits_makeuse_project(data) and user.is_beneficiary:
         return "new_makeuse_project_submission"
     return "home"
 

@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from .base import BaseModel, BaseQuerySet
-from .beneficiary import Beneficiary
+from .user import User
 
 
 def _new_token():
@@ -38,8 +38,9 @@ class LegalRepresentativeAuthorization(BaseModel):
         OTHER = "other", _("Autre représentant légal")
 
     beneficiary = models.OneToOneField(
-        Beneficiary,
+        User,
         on_delete=models.CASCADE,
+        limit_choices_to={"is_beneficiary": True},
         related_name="legal_representative_authorization",
         verbose_name=_("bénéficiaire"),
     )

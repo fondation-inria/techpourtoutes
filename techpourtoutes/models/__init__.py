@@ -1,4 +1,3 @@
-from .beneficiary import Beneficiary
 from .clicked_job_posting import ClickedJobPosting
 from .event import Event
 from .formation import Formation
@@ -7,12 +6,11 @@ from .job_posting import JobPosting
 from .legal_representative_authorization import LegalRepresentativeAuthorization
 from .level import Level
 from .makeuse_project import MakeuseProject
-from .pro import Pro
 from .saved_event import SavedEvent
 from .saved_job_posting import SavedJobPosting
 from .school import School
 from .training_experience import TrainingExperience
-from .user import User
+from .user import Beneficiary, Pro, User
 from .workshop_request import WorkshopRequest
 
 __all__ = [

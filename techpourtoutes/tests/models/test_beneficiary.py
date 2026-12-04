@@ -172,3 +172,35 @@ def test_soft_delete_deletes_the_beneficiarys_makeuse_projects(beneficiary):
     beneficiary.soft_delete()
 
     assert not MakeuseProject.objects.exists()
+
+
+def _deactivated_beneficiary():
+    beneficiary = Beneficiary(
+        username="lea@example.com", email="lea@example.com", first_name="Léa", last_name="Petit"
+    )
+    beneficiary.save()
+    beneficiary.soft_delete()
+    return beneficiary
+
+
+@pytest.mark.django_db
+def test_objects_holds_the_active_beneficiaries_only(beneficiary, pro):
+    _deactivated_beneficiary()
+
+    assert list(Beneficiary.objects.all()) == [beneficiary]
+
+
+@pytest.mark.django_db
+def test_all_objects_holds_every_beneficiary_but_no_pro(beneficiary, pro):
+    deactivated = _deactivated_beneficiary()
+
+    assert set(Beneficiary.all_objects.all()) == {beneficiary, deactivated}
+
+
+@pytest.mark.django_db
+def test_a_beneficiary_is_an_account_flagged_as_such(beneficiary):
+    account = User.objects.get(pk=beneficiary.pk)
+
+    assert account.is_beneficiary
+    assert not account.is_pro
+    assert account.birth_date == date(2008, 3, 15)

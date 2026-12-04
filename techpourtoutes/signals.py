@@ -17,8 +17,10 @@ from techpourtoutes.utils.updated_at_triggers import install_updated_at_triggers
 legal_representative_authorization_signed = Signal()
 
 
-def _on_user_saved(sender, instance, **kwargs):
-    if not settings.BREVO_SYNC_ENABLED:
+def _on_user_saved(sender, instance, update_fields=None, **kwargs):
+    # Saving a few chosen fields is bookkeeping (a login code, a login date) that Brevo does not
+    # hold; and only an account with a role has a contact there.
+    if not settings.BREVO_SYNC_ENABLED or update_fields or brevo_list_id_for(instance) is None:
         return
     if instance.brevo_sync_enabled:
         _schedule_contact_upsert(instance, sender)
@@ -102,7 +104,8 @@ def connect_staff_flag_sync(model_cls):
 def connect_brevo_sync(model_cls):
     """Connect post_save (upsert) and pre_delete (delete) Brevo sync handlers for the given model.
 
-    Call this once from each user-subclass model file (e.g. at the bottom of pro.py).
+    A save or a delete is signalled under the class the instance was loaded as: call this for
+    `User` and for each of its proxies.
     """
     post_save.connect(_on_user_saved, sender=model_cls, weak=False)
     pre_delete.connect(_on_user_deleted, sender=model_cls, weak=False)
