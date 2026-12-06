@@ -11,8 +11,12 @@
             {% include "account/partials/beneficiary_cards.html" %}
         {% endif %}
 
-        {% if is_pro %}
-            {% include "account/partials/pro_cards.html" %}
+        {% if user.is_training_ambassador %}
+            {% include "account/partials/training_ambassador_cards.html" %}
+        {% endif %}
+
+        {% if user.is_pro %}
+            {% include "account/partials/coalition_cards.html" %}
         {% endif %}
     </div>
 

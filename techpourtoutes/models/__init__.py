@@ -10,7 +10,7 @@ from .saved_event import SavedEvent
 from .saved_job_posting import SavedJobPosting
 from .school import School
 from .training_experience import TrainingExperience
-from .user import Beneficiary, Pro, User
+from .user import Beneficiary, Pro, TrainingAmbassador, User
 from .workshop_request import WorkshopRequest
 
 __all__ = [
@@ -27,6 +27,7 @@ __all__ = [
     "SavedEvent",
     "SavedJobPosting",
     "School",
+    "TrainingAmbassador",
     "TrainingExperience",
     "User",
     "WorkshopRequest",

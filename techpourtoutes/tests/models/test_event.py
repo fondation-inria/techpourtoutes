@@ -693,6 +693,18 @@ def test_moderated_by_gives_a_moderator_the_events_of_the_teams_she_belongs_to(s
 
 
 @pytest.mark.django_db
+def test_moderated_by_gives_the_training_ambassadors_team_the_events_of_every_ambassador(
+    settings, training_ambassador
+):
+    settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS = ["staff@example.com"]
+    ambassador_event = build_event(training_ambassador)
+    ambassador_event.save()
+    build_event(_author(Pro.StructureType.COMPANY)).save()
+
+    assert list(Event.objects.moderated_by(_staff("staff@example.com"))) == [ambassador_event]
+
+
+@pytest.mark.django_db
 def test_moderated_by_gives_a_superuser_every_event(pro):
     """Those of a pro who never gave her type of structure included: no team follows them."""
     build_event(pro).save()

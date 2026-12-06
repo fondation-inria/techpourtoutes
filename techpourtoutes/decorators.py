@@ -28,6 +28,13 @@ def _role_required(role_flag, message):
 
 
 pro_required = _role_required("is_pro", "Cette page est réservée aux professionnelles.")
+coalition_member_required = _role_required(
+    "is_coalition_member",
+    "Cette page est réservée aux professionnelles et aux ambassadrices étudiantes.",
+)
 beneficiary_required = _role_required(
     "is_beneficiary", "Cette page est réservée aux bénéficiaires."
+)
+training_path_required = _role_required(
+    "has_training_path", "Cette page est réservée aux lycéennes et aux étudiantes."
 )

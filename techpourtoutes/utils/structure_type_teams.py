@@ -1,5 +1,6 @@
 """One team per type of structure: it is told about what the pros of that type ask for or
-propose, and moderates their events. Each team is a list of addresses from the environment."""
+propose, and moderates their events. Training ambassadors have no structure: their events go to
+their own team. Each team is a list of addresses from the environment."""
 
 from django.conf import settings
 
@@ -10,6 +11,17 @@ def recipients_for(structure_type):
     """The team following `structure_type`; a type never given still reaches the coalition's
     general address rather than nobody."""
     return _teams().get(structure_type, ["agir@techpourtoutes.io"])
+
+
+def event_team_for(author):
+    """The team told about her events, which moderates them."""
+    if author.is_training_ambassador:
+        return settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS
+    return recipients_for(author.structure_type)
+
+
+def follows_training_ambassadors(email):
+    return _lists(settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS, email)
 
 
 def structure_types_followed_by(email):

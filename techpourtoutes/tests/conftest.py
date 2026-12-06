@@ -19,6 +19,7 @@ from techpourtoutes.models import (
     Level,
     Pro,
     School,
+    TrainingAmbassador,
     TrainingExperience,
     User,
 )
@@ -101,6 +102,21 @@ def pro(db):
     )
     pro.save()
     return pro
+
+
+@pytest.fixture
+def training_ambassador(db):
+    """A student of a partner school."""
+    ambassador = TrainingAmbassador(
+        username="lina@example.com",
+        civility=TrainingAmbassador.Civility.MADAME,
+        first_name="Lina",
+        last_name="Bernard",
+        email="lina@example.com",
+        brevo_sync_enabled=True,
+    )
+    ambassador.save()
+    return ambassador
 
 
 @pytest.fixture

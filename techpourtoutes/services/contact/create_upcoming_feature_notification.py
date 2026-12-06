@@ -10,7 +10,7 @@ class CreateUpcomingFeatureNotification(BrevoApiBaseService):
         if not list_id:
             return
         attributes = brevo_attributes_for_upcoming_feature_notification(email=email)
-        result = UpsertBrevoContact(list_id=list_id, attributes=attributes)
+        result = UpsertBrevoContact(list_ids=[list_id], attributes=attributes)
         if result.failure:
             self.status_code = getattr(result, "status_code", None)
             self.fail(result.errors[0])

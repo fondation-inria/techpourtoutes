@@ -1,5 +1,5 @@
 {% if oob_swap %}<div hx-swap-oob="{{ oob_swap }}">{% endif %}
-<div id="beneficiary-training-experience-{{ experience.pk|default:"current-year" }}"
+<div id="training-experience-{{ experience.pk|default:"current-year" }}"
      class="w-full pb-4 flex justify-between">
     {% if experience %}
         <c-components.text class="font-light pr-8">
@@ -25,8 +25,8 @@
             class="p-1 text-black bg-secondary/20 rounded-sm"
             aria-label="Modifier la formation – {% if experience %}{{ experience.period_label_display }}{% else %}Année scolaire en cours{% endif %}"
             autofocus="{{ request.META.HTTP_HX_REQUEST }}"
-            hx-get="{% if experience %}{% url 'edit_beneficiary_training_experience' experience.pk %}{% else %}{% url 'new_beneficiary_training_experience' %}?current_year=true{% endif %}"
-            hx-target="closest [id^='beneficiary-training-experience-']"
+            hx-get="{% if experience %}{% url 'edit_training_experience' experience.pk %}{% else %}{% url 'new_training_experience' %}?current_year=true{% endif %}"
+            hx-target="closest [id^='training-experience-']"
             hx-swap="outerHTML" />
     </div>
 </div>

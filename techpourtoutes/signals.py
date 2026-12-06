@@ -6,7 +6,7 @@ from django.db import connections, transaction
 from django.db.models.signals import m2m_changed, post_migrate, post_save, pre_delete
 from django.dispatch import Signal
 
-from techpourtoutes.services.brevo_api.mappings import brevo_list_id_for
+from techpourtoutes.services.brevo_api.mappings import brevo_list_ids_for
 from techpourtoutes.tasks.create_mentoree import create_mentoree_task
 from techpourtoutes.tasks.delete_brevo_contact import delete_brevo_contact_task
 from techpourtoutes.tasks.upsert_brevo_contact import upsert_brevo_contact_task
@@ -20,7 +20,7 @@ legal_representative_authorization_signed = Signal()
 def _on_user_saved(sender, instance, update_fields=None, **kwargs):
     # Saving a few chosen fields is bookkeeping (a login code, a login date) that Brevo does not
     # hold; and only an account with a role has a contact there.
-    if not settings.BREVO_SYNC_ENABLED or update_fields or brevo_list_id_for(instance) is None:
+    if not settings.BREVO_SYNC_ENABLED or update_fields or not brevo_list_ids_for(instance):
         return
     if instance.brevo_sync_enabled:
         _schedule_contact_upsert(instance, sender)
@@ -43,11 +43,11 @@ def _schedule_contact_upsert(instance, sender):
 
 
 def _schedule_contact_deletion(instance):
-    list_id = brevo_list_id_for(instance)
-    if list_id is None:
+    list_ids = sorted(brevo_list_ids_for(instance))
+    if not list_ids:
         return
     pk = str(instance.pk)
-    transaction.on_commit(lambda: delete_brevo_contact_task.delay(ext_id=pk, list_id=list_id))
+    transaction.on_commit(lambda: delete_brevo_contact_task.delay(ext_id=pk, list_ids=list_ids))
 
 
 def _remember_sync_state(instance):
@@ -59,11 +59,7 @@ def _remember_sync_state(instance):
 def _on_user_deleted(sender, instance, **kwargs):
     if not settings.BREVO_SYNC_ENABLED or not instance.brevo_sync_enabled:
         return
-    list_id = brevo_list_id_for(instance)
-    if list_id is None:
-        return
-    pk = str(instance.pk)
-    transaction.on_commit(lambda: delete_brevo_contact_task.delay(ext_id=pk, list_id=list_id))
+    _schedule_contact_deletion(instance)
 
 
 def _on_user_groups_changed(instance, action, reverse, **kwargs):

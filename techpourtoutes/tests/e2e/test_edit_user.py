@@ -102,7 +102,7 @@ def _open_profile_of(page, live_server, beneficiary):
     page.goto(f"{live_server.url}/mon-compte/profil/")
 
 
-def test_edit_beneficiary_training_experience_focuses_the_delete_button_of_a_past_one(
+def test_edit_training_experience_focuses_the_delete_button_of_a_past_one(
     page, live_server, beneficiary, beneficiary_experience
 ):
     _open_profile_of(page, live_server, beneficiary)
@@ -111,29 +111,23 @@ def test_edit_beneficiary_training_experience_focuses_the_delete_button_of_a_pas
     expect(page.get_by_role("button", name="Supprimer cette année")).to_be_focused()
 
 
-def test_edit_beneficiary_training_experience_focuses_the_enrolment_of_the_current_one(
+def test_edit_training_experience_focuses_the_enrolment_of_the_current_one(
     page, live_server, beneficiary
 ):
     _open_profile_of(page, live_server, beneficiary)
 
     page.get_by_role("button", name="Modifier la formation – Année scolaire en cours").click()
-    expect(
-        page.locator("#beneficiary-training-experiences form input[type=checkbox]")
-    ).to_be_focused()
+    expect(page.locator("#training-experiences form input[type=checkbox]")).to_be_focused()
 
 
-def test_new_beneficiary_training_experience_focuses_its_year(page, live_server, beneficiary):
+def test_new_training_experience_focuses_its_year(page, live_server, beneficiary):
     _open_profile_of(page, live_server, beneficiary)
 
     page.get_by_role("button", name="Ajouter une année").click()
-    expect(
-        page.locator("#beneficiary-training-experiences form button[aria-expanded]").first
-    ).to_be_focused()
+    expect(page.locator("#training-experiences form button[aria-expanded]").first).to_be_focused()
 
 
-def test_new_beneficiary_training_experience_cancelled_focuses_the_add_button(
-    page, live_server, beneficiary
-):
+def test_new_training_experience_cancelled_focuses_the_add_button(page, live_server, beneficiary):
     _open_profile_of(page, live_server, beneficiary)
     page.get_by_role("button", name="Ajouter une année").click()
 
@@ -141,7 +135,7 @@ def test_new_beneficiary_training_experience_cancelled_focuses_the_add_button(
     expect(page.get_by_role("button", name="Ajouter une année")).to_be_focused()
 
 
-def test_destroy_beneficiary_training_experience_focuses_the_add_button(
+def test_destroy_training_experience_focuses_the_add_button(
     page, live_server, beneficiary, beneficiary_experience, school, formation
 ):
     TrainingExperience.objects.create(

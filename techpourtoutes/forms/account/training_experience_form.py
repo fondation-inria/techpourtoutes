@@ -9,12 +9,12 @@ from techpourtoutes.utils.school_year import (
     school_year_dates,
 )
 
-from ....models import TrainingExperience
-from ...mixins import TrainingExperienceFormMixin
-from ...validators import FORMATION_LABEL_MAX_LENGTH, SCHOOL_LABEL_MAX_LENGTH
+from ...models import TrainingExperience
+from ..mixins import TrainingExperienceFormMixin
+from ..validators import FORMATION_LABEL_MAX_LENGTH, SCHOOL_LABEL_MAX_LENGTH
 
 
-class BeneficiaryTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form):
+class TrainingExperienceForm(TrainingExperienceFormMixin, forms.Form):
     period_label = forms.ChoiceField(label=_("Année*"))
     not_enrolled = forms.BooleanField(
         label=_("Je ne suis pas inscrite dans une formation."),
@@ -41,7 +41,7 @@ class BeneficiaryTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form)
     school_not_found = forms.BooleanField(widget=forms.HiddenInput, required=False)
     formation_not_found = forms.BooleanField(widget=forms.HiddenInput, required=False)
 
-    def __init__(self, *args, experience=None, beneficiary=None, current_year=False, **kwargs):
+    def __init__(self, *args, experience=None, user=None, current_year=False, **kwargs):
         self.current_year = current_year or (
             experience is not None and experience.is_current_school_year
         )
@@ -51,7 +51,7 @@ class BeneficiaryTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form)
         kwargs.setdefault("auto_id", f"id_{self.dom_id}_%s")
         super().__init__(*args, **kwargs)
         self._experience = experience
-        self._beneficiary = beneficiary or (experience.user if experience else None)
+        self._user = user or (experience.user if experience else None)
         self._setup_period_label()
         self._setup_not_enrolled()
 
@@ -96,10 +96,10 @@ class BeneficiaryTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form)
             self.fields["level"].required = False
 
     def _has_duplicate_period_label(self, period_label):
-        if self._beneficiary is None:
+        if self._user is None:
             return False
         start_date = school_year_dates(period_label)[0]
-        duplicates = self._beneficiary.training_experiences.filter(start_date=start_date)
+        duplicates = self._user.training_experiences.filter(start_date=start_date)
         if self._experience is not None:
             duplicates = duplicates.exclude(pk=self._experience.pk)
         return duplicates.exists()
