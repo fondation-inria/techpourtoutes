@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from techpourtoutes.forms import BeneficiaryTrainingExperienceForm
+from techpourtoutes.forms import TrainingExperienceForm
 from techpourtoutes.models import Formation, Level, TrainingExperience
 from techpourtoutes.utils.school_year import (
     current_school_year_label,
@@ -12,7 +12,7 @@ from techpourtoutes.utils.school_year import (
 
 @pytest.mark.django_db
 def test_form_prefills_from_experience_with_school(beneficiary_experience, school, formation):
-    form = BeneficiaryTrainingExperienceForm(experience=beneficiary_experience)
+    form = TrainingExperienceForm(experience=beneficiary_experience)
     assert form.initial["level"] == "terminale"
     assert form.initial["period_label"] == "2023-2024"
     assert form.initial["formation_id"] == str(formation.pk)
@@ -35,7 +35,7 @@ def test_form_prefills_from_experience_with_higher_ed_school(
         end_date=date(2024, 8, 31),
     )
 
-    form = BeneficiaryTrainingExperienceForm(experience=experience)
+    form = TrainingExperienceForm(experience=experience)
     assert form.initial["school_id"] == str(higher_ed_school.id)
     assert form.initial["school_label"] == higher_ed_school.display_label
 
@@ -53,10 +53,10 @@ def test_form_locks_period_label_for_current_school_year_experience(
         end_date=date(current_school_year_start_date().year + 1, 8, 31),
     )
 
-    form = BeneficiaryTrainingExperienceForm(experience=current)
+    form = TrainingExperienceForm(experience=current)
     assert form.fields["period_label"].disabled
 
-    form = BeneficiaryTrainingExperienceForm(
+    form = TrainingExperienceForm(
         experience=current,
         data={
             "period_label": "2000-2001",
@@ -83,8 +83,8 @@ def test_form_rejects_duplicate_period_label_for_same_beneficiary(beneficiary, s
         end_date=date(2025, 8, 31),
     )
 
-    form = BeneficiaryTrainingExperienceForm(
-        beneficiary=beneficiary,
+    form = TrainingExperienceForm(
+        user=beneficiary,
         data={
             "period_label": "2024-2025",
             "level": "premiere",
@@ -109,7 +109,7 @@ def test_form_allows_keeping_own_period_label_when_editing(beneficiary, school, 
         end_date=date(2025, 8, 31),
     )
 
-    form = BeneficiaryTrainingExperienceForm(
+    form = TrainingExperienceForm(
         experience=experience,
         data={
             "period_label": "2024-2025",
@@ -127,8 +127,8 @@ def test_form_allows_keeping_own_period_label_when_editing(beneficiary, school, 
 def test_form_valid_when_not_enrolled_for_current_year_without_level_formation_or_school(
     beneficiary,
 ):
-    form = BeneficiaryTrainingExperienceForm(
-        beneficiary=beneficiary,
+    form = TrainingExperienceForm(
+        user=beneficiary,
         current_year=True,
         data={"not_enrolled": "on"},
     )
@@ -140,7 +140,7 @@ def test_form_valid_when_not_enrolled_for_current_year_without_level_formation_o
 def test_form_still_requires_a_level_when_not_not_enrolled():
     """Without a level there is no perimeter, so neither school nor formation resolves."""
 
-    form = BeneficiaryTrainingExperienceForm(data={"period_label": "2024-2025"})
+    form = TrainingExperienceForm(data={"period_label": "2024-2025"})
 
     assert not form.is_valid()
     assert "level" in form.errors
@@ -148,7 +148,7 @@ def test_form_still_requires_a_level_when_not_not_enrolled():
 
 @pytest.mark.django_db
 def test_form_requires_a_formation_once_the_school_is_known(school, formation):
-    form = BeneficiaryTrainingExperienceForm(
+    form = TrainingExperienceForm(
         data={
             "period_label": "2024-2025",
             "level": "terminale",
@@ -166,7 +166,7 @@ def test_form_rejects_a_formation_the_school_does_not_teach(school, formation):
     elsewhere = Formation(onisep_id="9999", name="Diplôme d'ingénieur")
     elsewhere.save()
 
-    form = BeneficiaryTrainingExperienceForm(
+    form = TrainingExperienceForm(
         data={
             "period_label": "2024-2025",
             "level": "terminale",
@@ -182,7 +182,7 @@ def test_form_rejects_a_formation_the_school_does_not_teach(school, formation):
 
 @pytest.mark.django_db
 def test_form_reports_the_school_before_the_formation(school, formation):
-    form = BeneficiaryTrainingExperienceForm(
+    form = TrainingExperienceForm(
         data={
             "period_label": "2024-2025",
             "level": "terminale",
@@ -197,7 +197,7 @@ def test_form_reports_the_school_before_the_formation(school, formation):
 
 @pytest.mark.django_db
 def test_a_missing_formation_keeps_the_school_and_saves_nothing_else(beneficiary, school):
-    form = BeneficiaryTrainingExperienceForm(
+    form = TrainingExperienceForm(
         data={
             "period_label": "2024-2025",
             "level": "terminale",
@@ -207,7 +207,7 @@ def test_a_missing_formation_keeps_the_school_and_saves_nothing_else(beneficiary
             "formation_label": "Bac pro maréchalerie",
             "formation_not_found": "on",
         },
-        beneficiary=beneficiary,
+        user=beneficiary,
     )
     assert form.is_valid(), form.errors
 
@@ -229,7 +229,7 @@ def test_form_prefills_an_out_of_scope_experience_with_its_typed_names(beneficia
         out_of_scope_formation_name="Bac pro maréchalerie",
     )
 
-    form = BeneficiaryTrainingExperienceForm(experience=experience)
+    form = TrainingExperienceForm(experience=experience)
 
     assert form.initial["school_label"] == "Lycée du bout du monde"
     assert form.initial["school_not_found"] is True
@@ -248,7 +248,7 @@ def test_finding_the_school_again_erases_its_typed_name(beneficiary, school, for
         out_of_scope_formation_name="Bac pro maréchalerie",
     )
 
-    form = BeneficiaryTrainingExperienceForm(
+    form = TrainingExperienceForm(
         experience=experience,
         data={
             "period_label": "2024-2025",
@@ -271,7 +271,7 @@ def test_finding_the_school_again_erases_its_typed_name(beneficiary, school, for
 
 @pytest.mark.django_db
 def test_form_has_no_not_enrolled_field_when_not_current_year(beneficiary):
-    form = BeneficiaryTrainingExperienceForm(beneficiary=beneficiary)
+    form = TrainingExperienceForm(user=beneficiary)
 
     assert "not_enrolled" not in form.fields
 
@@ -280,7 +280,7 @@ def test_form_has_no_not_enrolled_field_when_not_current_year(beneficiary):
 def test_form_period_label_choices_exclude_current_school_year_when_not_current_year(
     beneficiary,
 ):
-    form = BeneficiaryTrainingExperienceForm(beneficiary=beneficiary)
+    form = TrainingExperienceForm(user=beneficiary)
 
     values = [value for value, _ in form.fields["period_label"].choices]
     assert current_school_year_label() not in values
@@ -290,7 +290,7 @@ def test_form_period_label_choices_exclude_current_school_year_when_not_current_
 def test_form_for_current_year_without_experience_locks_period_label_and_defaults_checked(
     beneficiary,
 ):
-    form = BeneficiaryTrainingExperienceForm(beneficiary=beneficiary, current_year=True)
+    form = TrainingExperienceForm(user=beneficiary, current_year=True)
 
     assert form.fields["period_label"].disabled
     assert form.initial["period_label"] == current_school_year_label()
@@ -301,8 +301,8 @@ def test_form_for_current_year_without_experience_locks_period_label_and_default
 def test_form_for_current_year_creates_experience_when_not_enrolled_is_unchecked(
     beneficiary, school, formation
 ):
-    form = BeneficiaryTrainingExperienceForm(
-        beneficiary=beneficiary,
+    form = TrainingExperienceForm(
+        user=beneficiary,
         current_year=True,
         data={
             "level": "seconde",
@@ -321,23 +321,21 @@ def test_form_for_current_year_creates_experience_when_not_enrolled_is_unchecked
 
 @pytest.mark.django_db
 def test_form_rejects_secondary_level_without_school():
-    form = BeneficiaryTrainingExperienceForm(
-        data={"period_label": "2024-2025", "level": "terminale"}
-    )
+    form = TrainingExperienceForm(data={"period_label": "2024-2025", "level": "terminale"})
     assert not form.is_valid()
     assert "school_id" in form.errors
 
 
 @pytest.mark.django_db
 def test_form_rejects_bac_plus_level_without_higher_ed_school():
-    form = BeneficiaryTrainingExperienceForm(data={"period_label": "2024-2025", "level": "bac_1"})
+    form = TrainingExperienceForm(data={"period_label": "2024-2025", "level": "bac_1"})
     assert not form.is_valid()
     assert "school_id" in form.errors
 
 
 @pytest.mark.django_db
 def test_form_rejects_unknown_school_identifier():
-    form = BeneficiaryTrainingExperienceForm(
+    form = TrainingExperienceForm(
         data={
             "period_label": "2024-2025",
             "level": "terminale",

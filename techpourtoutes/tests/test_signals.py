@@ -7,7 +7,7 @@ from django.core.management.sql import emit_post_migrate_signal
 from django.db import connection, transaction
 from django.test import override_settings
 
-from techpourtoutes.models import LegalRepresentativeAuthorization, Pro, User
+from techpourtoutes.models import LegalRepresentativeAuthorization, Pro, TrainingAmbassador, User
 from techpourtoutes.signals import legal_representative_authorization_signed
 from techpourtoutes.tasks import import_apec_job_postings_task
 
@@ -53,7 +53,7 @@ def test_pre_delete_signal_dispatches_delete_task_after_commit(pro, mock_tasks):
         pro.delete()
         delete_task.delay.assert_not_called()
 
-    delete_task.delay.assert_called_once_with(ext_id=pro_pk, list_id=42)
+    delete_task.delay.assert_called_once_with(ext_id=pro_pk, list_ids=[42])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -107,7 +107,7 @@ def test_opt_out_transition_dispatches_delete(pro, mock_tasks):
         reloaded.brevo_sync_enabled = False
         reloaded.save()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42])
     upsert_task.delay.assert_not_called()
 
 
@@ -124,7 +124,7 @@ def test_opt_out_delete_dispatched_only_once_across_saves(pro, mock_tasks):
         reloaded.save()
         reloaded.save()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -172,6 +172,24 @@ def test_saving_her_account_dispatches_the_upsert_of_her_role(pro, mock_tasks):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_creating_a_training_ambassador_dispatches_her_upsert(mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+
+    ambassador = TrainingAmbassador(
+        username="lina@example.com",
+        email="lina@example.com",
+        first_name="Lina",
+        last_name="Bernard",
+        brevo_sync_enabled=True,
+    )
+    ambassador.save()
+
+    upsert_task.delay.assert_called_once_with(
+        instance_pk=str(ambassador.pk), model_label="techpourtoutes.TrainingAmbassador"
+    )
+
+
+@pytest.mark.django_db(transaction=True)
 def test_saving_an_account_without_a_role_dispatches_nothing(mock_tasks):
     upsert_task, _delete_task = mock_tasks
 
@@ -213,7 +231,7 @@ def test_deleting_her_account_dispatches_the_deletion_of_her_contact(pro, mock_t
 
     User.objects.get(pk=pro.pk).delete()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42])
 
 
 @pytest.mark.django_db

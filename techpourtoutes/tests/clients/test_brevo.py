@@ -25,7 +25,7 @@ def test_upsert_contact_calls_create_contact_with_update_enabled(mock_brevo_sdk)
 
     BrevoClient().upsert_contact(
         ext_id="abc-123",
-        list_id=42,
+        list_ids=[42],
         attributes={"EMAIL": "x@y.fr", "PRENOM": "X"},
     )
 
@@ -43,7 +43,7 @@ def test_upsert_contact_omits_ext_id_when_not_provided(mock_brevo_sdk):
     sdk_instance = mock_brevo_sdk.return_value
 
     BrevoClient().upsert_contact(
-        list_id=42,
+        list_ids=[42],
         attributes={"EMAIL": "x@y.fr", "PRENOM": "X"},
     )
 

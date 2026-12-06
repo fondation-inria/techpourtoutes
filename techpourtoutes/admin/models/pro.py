@@ -20,6 +20,7 @@ class ProAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
         "jobirl_user_id",
         "faveod_id",
         "display_engagements",
+        "manifesto_signed_at",
     )
     fieldsets = (
         (
@@ -31,6 +32,7 @@ class ProAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
                     "structure_name",
                     "job_title",
                     "display_engagements",
+                    "manifesto_signed_at",
                 )
             },
         ),

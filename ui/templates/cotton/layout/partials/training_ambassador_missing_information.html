@@ -1,0 +1,4 @@
+{# Whoever must complete her profile is asked to on every page, before anything else. #}
+{% if request.user.is_authenticated and request.user.must_complete_her_profile %}
+    <div id="training-ambassador-missing-information" hx-get="{% url 'edit_training_ambassador_missing_information_modal' %}" hx-trigger="load"></div>
+{% endif %}

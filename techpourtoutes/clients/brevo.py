@@ -16,11 +16,11 @@ class BrevoClient:
     def __init__(self):
         self.client = Brevo(api_key=settings.BREVO_API_KEY)
 
-    def upsert_contact(self, *, ext_id: str | None = None, list_id: int, attributes: dict):
+    def upsert_contact(self, *, ext_id: str | None = None, list_ids: list[int], attributes: dict):
         return self.client.contacts.create_contact(
             email=attributes.get("EMAIL"),
             **({"ext_id": ext_id} if ext_id else {}),
-            list_ids=[list_id],
+            list_ids=list_ids,
             update_enabled=True,
             attributes={k: v for k, v in attributes.items() if k != "EMAIL"},
         )

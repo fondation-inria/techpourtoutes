@@ -172,7 +172,7 @@ Le composant cotton `ui/templates/cotton/icon.html` génère un `<svg><use>` qui
 
 ## Synchronisation des contacts Brevo
 
-À la création/mise à jour/suppression d'un `Pro`, un signal déclenche une tâche Celery qui synchronise le contact dans Brevo (liste configurée via `BREVO_PRO_LIST_ID`).
+À la création/mise à jour/suppression d'un compte qui a un rôle, un signal déclenche une tâche Celery qui synchronise le contact dans Brevo, dans la liste de son rôle : `BREVO_PRO_LIST_ID`, `BREVO_TRAINING_AMBASSADOR_LIST_ID` ou `BREVO_BENEFICIARY_LIST_ID`. La synchronisation le retire aussi des listes des rôles qu'il n'a plus.
 
 La synchro est désactivée par défaut en local (`BREVO_SYNC_ENABLED=False`). Pour l'activer (en prod ou pour tester en local), passer `BREVO_SYNC_ENABLED=True`.
 

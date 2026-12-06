@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from django.core import mail
 
-from techpourtoutes.forms import ProTrainingAmbassadorForm, ProWorkshopRequestForm
+from techpourtoutes.forms import ProWorkshopRequestForm
 from techpourtoutes.models import Pro, WorkshopRequest
 from techpourtoutes.services.base import ErrorKind
 from techpourtoutes.services.pro.create_pro import CreatePro
@@ -18,7 +18,6 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def mail_recipients(settings):
     settings.COALITION_WORK_AMBASSADOR_RECIPIENTS = ["company@example.com"]
-    settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS = ["training@example.com"]
 
 
 def _identity(**overrides):
@@ -63,14 +62,6 @@ def _workshop_request_form(school, **overrides):
     return form
 
 
-def _training_ambassador_form(school, formation, **overrides):
-    form = ProTrainingAmbassadorForm(
-        data={"school_id": str(school.id), "formation_id": str(formation.pk), **overrides}
-    )
-    assert form.is_valid()
-    return form
-
-
 def _create(*engagements, message="", **kwargs):
     with patch(NOTIFY_WORKSHOP):
         return CreatePro(
@@ -100,55 +91,16 @@ def test_create_pro_saves_her_identity_and_information():
     assert not pro.has_usable_password()
 
 
+def test_create_pro_records_when_she_adhered_to_the_manifesto():
+    _create("sponsor", additional_information=_additional_information())
+
+    assert Pro.objects.get(email="hedy@example.com").manifesto_signed_at is not None
+
+
 def test_create_pro_stores_neither_events_nor_other_as_engagements():
     _create("sponsor", "events", "other", additional_information=_additional_information())
 
     assert Pro.objects.get(email="hedy@example.com").engagements == ["sponsor"]
-
-
-# ------------------- training ambassador -------------------
-
-
-def test_create_pro_saves_the_training_of_a_training_ambassador(
-    higher_ed_school, higher_ed_formation
-):
-    _create(
-        "training_ambassador",
-        training_ambassador_form=_training_ambassador_form(
-            higher_ed_school, higher_ed_formation, phone="0612345678"
-        ),
-    )
-
-    pro = Pro.objects.get(email="hedy@example.com")
-    assert pro.engagements == ["training_ambassador"]
-    assert pro.phone == "+33612345678"
-    assert pro.training_experiences.get().school == higher_ed_school
-
-
-def test_create_pro_takes_the_school_of_a_training_ambassador_for_her_structure(
-    higher_ed_school, higher_ed_formation
-):
-    _create(
-        "training_ambassador",
-        training_ambassador_form=_training_ambassador_form(higher_ed_school, higher_ed_formation),
-    )
-
-    pro = Pro.objects.get(email="hedy@example.com")
-    assert (pro.structure_type, pro.structure_name) == ("higher_ed", "Université Paris-Saclay")
-    assert pro.structure_school == higher_ed_school
-
-
-def test_create_pro_tells_the_team_and_the_training_ambassador(
-    higher_ed_school, higher_ed_formation
-):
-    _create(
-        "training_ambassador",
-        training_ambassador_form=_training_ambassador_form(higher_ed_school, higher_ed_formation),
-    )
-
-    assert len(_sent_to("training@example.com")) == 1
-    subjects = [message.subject for message in _sent_to("hedy@example.com")]
-    assert "Une dernière étape pour devenir ambassadrice étudiante" in subjects
 
 
 # ------------------- workshop -------------------
