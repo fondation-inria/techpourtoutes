@@ -2,7 +2,7 @@ from django.db import transaction
 
 from ...forms.pro_inscription import OTHER
 from ...forms.pro_inscription.workshop_request_form import OTHER_SCHOOL_MISSION
-from ...mailers import ConsortiumMailer, ProMailer
+from ...mailers import ConsortiumMailer
 from ...models import Pro, WorkshopRequest
 from ...tasks import notify_workshop_request_task
 from ...utils.missing_record import report_missing_record
@@ -21,21 +21,12 @@ _NOTIFIED_ENGAGEMENTS = (
 class ProEngagementMixin:
     """What taking on engagements does to `self.pro`, whether she signs up with them or adds one
     later. Her answers override one another in this order: the additional information, then the
-    workshop request, then the training ambassador's."""
+    workshop request."""
 
-    def _save_pro_with(
-        self, training_ambassador_form, workshop_request_form, additional_information
-    ):
+    def _save_pro_with(self, workshop_request_form, additional_information):
         """Applies her answers to `self.pro`, then saves her along with what they call for. The
-        forms are kept for `_notify_about_engagements`."""
-        self.training_ambassador_form = training_ambassador_form
+        form is kept for `_notify_about_engagements`."""
         self.workshop_request_form = workshop_request_form
-        if training_ambassador_form:
-            self.pro.structure_type = Pro.StructureType.HIGHER_ED
-            self.pro.structure_name = training_ambassador_form.school.name
-            self.pro.structure_school = training_ambassador_form.school
-            if training_ambassador_form.cleaned_data["phone"]:
-                self.pro.phone = training_ambassador_form.cleaned_data["phone"]
         if workshop_request_form:
             self._apply_workshop_request(workshop_request_form)
         if additional_information:
@@ -43,8 +34,6 @@ class ProEngagementMixin:
 
         with transaction.atomic():
             self._save_pro()
-            if training_ambassador_form:
-                self.training_experience = training_ambassador_form.save(self.pro)
             if workshop_request_form:
                 for workshop in workshop_request_form.cleaned_data["ateliers"]:
                     WorkshopRequest.objects.create(
@@ -63,12 +52,6 @@ class ProEngagementMixin:
                     engagement=engagement,
                     message=(messages or {}).get(engagement, ""),
                 )
-        if self.training_ambassador_form:
-            ConsortiumMailer.training_ambassador_signed_up(
-                pro=self.pro, training_experience=self.training_experience
-            )
-            report_missing_record(self.training_ambassador_form, self.pro)
-            ProMailer.welcome_training_ambassador(pro=self.pro)
         if self.workshop_request_form:
             answers = self.workshop_request_form.cleaned_data
             notify_workshop_request_task.delay(

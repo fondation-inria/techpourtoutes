@@ -5,7 +5,7 @@ from django.test import override_settings
 from django.urls import reverse
 
 from techpourtoutes.models import User
-from techpourtoutes.templatetags.pro_engagements import BENEFICIARY_REFUSAL_REASON
+from techpourtoutes.templatetags.pro_engagements import REFUSAL_REASON
 
 
 @pytest.mark.django_db
@@ -76,7 +76,7 @@ def test_pages_show_beneficiary_events_disabled_with_its_reason(client, benefici
 
     html = client.get(reverse(page)).content.decode()
 
-    assert str(BENEFICIARY_REFUSAL_REASON) in html
+    assert str(REFUSAL_REASON) in html
     assert f'href="{reverse("new_event")}"' not in html
     assert f'href="{reverse("new_pro_inscription_funnel")}?engagement=events"' not in html
 
@@ -94,7 +94,6 @@ def test_new_internship_shows_beneficiary_internships_disabled(client, beneficia
 _ENGAGEMENT_PAGES = [
     ("new_mentor", "mentor"),
     ("new_work_ambassador", "work_ambassador"),
-    ("new_training_ambassador", "training_ambassador"),
     ("new_workshop_request", "workshops"),
     ("new_structure_engagement", "sponsor"),
     ("new_structure_engagement", "mobilize_structure"),
@@ -181,7 +180,7 @@ def test_engagement_pages_show_beneficiary_the_engagement_disabled_with_its_reas
 
     html = client.get(reverse(page)).content.decode()
 
-    assert str(BENEFICIARY_REFUSAL_REASON) in html
+    assert str(REFUSAL_REASON) in html
     assert reverse("new_pro_engagement", args=[engagement]) not in html
     assert reverse("create_pro_engagement", args=[engagement]) not in html
 

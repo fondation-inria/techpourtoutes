@@ -26,3 +26,22 @@ def test_login_code_attaches_its_brevo_tags(pro):
     AuthMailer.login_code(user=pro, code="123456")
 
     assert mail.outbox[0].tags == ["utilisateur", "mail de connexion"]
+
+
+@pytest.mark.django_db
+def test_login_code_speaks_informally_to_a_training_ambassador(training_ambassador):
+    AuthMailer.login_code(user=training_ambassador, code="123456")
+
+    assert mail.outbox[0].subject == "Ton code de connexion à TechPourToutes"
+
+
+@pytest.mark.django_db
+def test_login_code_speaks_to_a_training_ambassador_who_is_a_beneficiary_as_to_one(
+    training_ambassador,
+):
+    training_ambassador.is_beneficiary = True
+    training_ambassador.save()
+
+    AuthMailer.login_code(user=training_ambassador, code="123456")
+
+    assert mail.outbox[0].subject == "Ton code de connexion à TechPourToutes"

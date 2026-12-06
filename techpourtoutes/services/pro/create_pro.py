@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from ...forms.pro_inscription import EVENTS, OTHER
 from ...mailers import ProMailer
 from ...models import Pro
@@ -14,16 +16,13 @@ class CreatePro(ProEngagementMixin, BaseService):
         *,
         identity,
         engagements,
-        training_ambassador_form=None,
         workshop_request_form=None,
         additional_information=None,
     ):
         self.chosen = engagements["engagements"]
         self.pro = Pro(username=identity["email"], email=identity["email"])
         self._apply_identity(identity)
-        self._save_pro_with(
-            training_ambassador_form, workshop_request_form, additional_information
-        )
+        self._save_pro_with(workshop_request_form, additional_information)
 
         ProMailer.welcome(pro=self.pro, code=self.pro.issue_login_code())
         self._notify_about_engagements(self.chosen, {OTHER: engagements["message"]})
@@ -33,6 +32,7 @@ class CreatePro(ProEngagementMixin, BaseService):
         self.pro.first_name = identity["first_name"]
         self.pro.last_name = identity["last_name"]
         self.pro.brevo_sync_enabled = identity["newsletter_consent"]
+        self.pro.manifesto_signed_at = timezone.now()
         self.pro.engagements = [
             engagement for engagement in self.chosen if engagement not in (EVENTS, OTHER)
         ]

@@ -1,10 +1,9 @@
 import pytest
 from django.contrib.auth.models import AnonymousUser
 
-from techpourtoutes.forms.pro_inscription import ProEngagementsForm
 from techpourtoutes.models import Pro, User
 from techpourtoutes.templatetags.pro_engagements import (
-    BENEFICIARY_REFUSAL_REASON,
+    REFUSAL_REASON,
     pro_engagement_action,
 )
 
@@ -17,16 +16,16 @@ def _signed_in(user):
     return User.objects.get(pk=user.pk)
 
 
-@pytest.mark.parametrize("engagement", ["sponsor", "training_ambassador", "mobilize_structure"])
+@pytest.mark.parametrize("engagement", ["sponsor", "mobilize_structure"])
 def test_a_visitor_signs_up_with_the_engagement(engagement):
     assert pro_engagement_action(AnonymousUser(), engagement) == ("sign_up", "")
 
 
-@pytest.mark.parametrize("engagement", ["mentor", "sponsor", "training_ambassador", "workshops"])
+@pytest.mark.parametrize("engagement", ["mentor", "sponsor", "workshops"])
 def test_a_beneficiary_sees_the_engagement_disabled(beneficiary, engagement):
     assert pro_engagement_action(_signed_in(beneficiary), engagement) == (
         "disabled",
-        BENEFICIARY_REFUSAL_REASON,
+        REFUSAL_REASON,
     )
 
 
@@ -39,24 +38,12 @@ def test_a_pro_gets_no_button_to_mobilize_a_structure(pro):
 
 
 @pytest.mark.parametrize("engagement", ["mentor", "sponsor", "workshops"])
-def test_a_training_ambassador_sees_the_other_engagements_disabled(pro, engagement):
-    pro.engagements = ["training_ambassador"]
-    assert pro_engagement_action(_signed_in(pro), engagement) == (
+def test_a_training_ambassador_sees_the_other_engagements_disabled(
+    training_ambassador, engagement
+):
+    assert pro_engagement_action(_signed_in(training_ambassador), engagement) == (
         "disabled",
-        ProEngagementsForm.student_only_reason,
-    )
-
-
-def test_a_training_ambassador_gets_no_button_for_her_own_engagement(pro):
-    pro.engagements = ["training_ambassador"]
-    assert pro_engagement_action(_signed_in(pro), "training_ambassador") == ("", "")
-
-
-def test_a_pro_engaged_otherwise_sees_training_ambassador_disabled(pro):
-    pro.engagements = ["mentor"]
-    assert pro_engagement_action(_signed_in(pro), "training_ambassador") == (
-        "disabled",
-        ProEngagementsForm.training_ambassador_apart_reason,
+        REFUSAL_REASON,
     )
 
 
@@ -77,7 +64,7 @@ def test_a_pro_may_take_on_again_a_sponsorship_or_a_workshop(pro, engagement):
     assert pro_engagement_action(_signed_in(pro), engagement) == ("complete", "")
 
 
-@pytest.mark.parametrize("engagement", ["sponsor", "training_ambassador", "workshops"])
+@pytest.mark.parametrize("engagement", ["sponsor", "workshops"])
 def test_a_pro_completes_what_the_engagement_still_needs(pro, engagement):
     assert pro_engagement_action(_signed_in(pro), engagement) == ("complete", "")
 

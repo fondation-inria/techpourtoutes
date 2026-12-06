@@ -59,7 +59,7 @@ def test_upsert_manifeste_signatory_creates_when_contact_not_found(mock_brevo_cl
     mock_brevo_client.upsert_contact.assert_called_once()
     call_kwargs = mock_brevo_client.upsert_contact.call_args.kwargs
     assert call_kwargs.get("ext_id") is None
-    assert call_kwargs["list_id"] == 99
+    assert call_kwargs["list_ids"] == [99]
     assert call_kwargs["attributes"]["EMAIL"] == "manon@example.com"
     mock_brevo_client.update_contact.assert_not_called()
 

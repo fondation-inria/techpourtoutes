@@ -1,6 +1,11 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from ...utils.dates import compute_age
+
+# The programme is for girls younger than that.
+BENEFICIARY_AGE_LIMIT = 26
+
 
 class BeneficiaryRole(models.Model):
     """What a beneficiary asked for, on the account of whoever holds the role."""
@@ -20,6 +25,14 @@ class BeneficiaryRole(models.Model):
 
     class Meta:
         abstract = True
+
+    @property
+    def qualifies_as_beneficiary(self):
+        return (
+            self.civility == self.Civility.MADAME
+            and self.birth_date is not None
+            and compute_age(self.birth_date) < BENEFICIARY_AGE_LIMIT
+        )
 
     @property
     def is_registered_for_mentoring(self):

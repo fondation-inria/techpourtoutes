@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
@@ -13,6 +13,7 @@ from ..forms import (
     BeneficiaryLegalRepEditForm,
     DestroyUserForm,
     ProEditUserForm,
+    TrainingAmbassadorMissingInformationForm,
     UserCommunicationForm,
     UserEmailChangeForm,
     VerificationCodeForm,
@@ -49,7 +50,7 @@ def update_user_communication(request):
 @login_required
 def show_user(request):
     context = {**_role_flags(request.user), "form": UserCommunicationForm(user=request.user)}
-    if request.user.is_beneficiary:
+    if request.user.has_training_path:
         context["training_experience_slots"] = training_experience_slots(
             request.user.training_experiences.all()
         )
@@ -190,6 +191,25 @@ def destroy_user(request):
     )
 
 
+@login_required
+def edit_training_ambassador_missing_information_modal(request):
+    _require_training_ambassador_missing_information(request)
+    return _render_training_ambassador_missing_information_modal(
+        request, TrainingAmbassadorMissingInformationForm()
+    )
+
+
+@require_POST
+@login_required
+def update_training_ambassador_missing_information(request):
+    _require_training_ambassador_missing_information(request)
+    form = TrainingAmbassadorMissingInformationForm(data=request.POST)
+    if not form.is_valid():
+        return _render_training_ambassador_missing_information_modal(request, form)
+    form.save(request.user)
+    return HttpResponse(headers={"HX-Refresh": "true"})
+
+
 @beneficiary_required
 def show_beneficiary_legal_rep(request):
     user = request.user
@@ -234,6 +254,19 @@ def update_beneficiary_legal_rep(request):
 
 
 # --------------------- private ----------------
+
+
+def _require_training_ambassador_missing_information(request):
+    if not request.user.must_complete_her_profile:
+        raise Http404
+
+
+def _render_training_ambassador_missing_information_modal(request, form):
+    return render(
+        request,
+        "account/partials/edit_training_ambassador_missing_information_modal.html",
+        {"form": form},
+    )
 
 
 def _user_form_for(user):

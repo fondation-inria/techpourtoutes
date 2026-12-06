@@ -435,19 +435,6 @@ def test_school_search_escapes_reflected_value_for_js_context(client, pro):
     assert "Test&#x27;X" not in content
 
 
-@pytest.mark.django_db
-def test_higher_ed_school_search_escapes_reflected_value_for_js_context(client, pro):
-    client.force_login(pro)
-    response = client.post(
-        reverse("create_pro_engagement", args=["training_ambassador"]), {"school_label": "Test'X"}
-    )
-
-    assert response.status_code == 200
-    content = response.content.decode()
-    assert "Test\\u0027X" in content
-    assert "Test&#x27;X" not in content
-
-
 ADDRESS_FEATURE = {
     "properties": {
         "id": "80021_6590_00008",

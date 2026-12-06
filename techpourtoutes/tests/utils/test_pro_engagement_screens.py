@@ -7,7 +7,6 @@ from techpourtoutes.utils.pro_engagement_screens import screen_for
 @pytest.mark.parametrize(
     "engagement,screen",
     [
-        ("training_ambassador", "training_ambassador"),
         ("workshops", "workshop_request"),
         ("sponsor", "sponsor"),
     ],

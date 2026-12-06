@@ -8,7 +8,8 @@ from techpourtoutes.models import Beneficiary, Pro, User
 from techpourtoutes.services.brevo_api.mappings import (
     _serialize,
     brevo_attributes_for,
-    brevo_list_id_for,
+    brevo_list_ids_for,
+    brevo_list_ids_left_by,
 )
 
 
@@ -28,6 +29,7 @@ def test_brevo_attributes_for_pro_returns_mapped_attributes(pro):
         "NOM_DE_LA_STRUCTURE": "Inria",
         "CODE_POSTAL": "75001",
         "ENGAGEMENTS": [],
+        "DATE_DE_NAISSANCE": None,
         "TYPES_DE_CONTACT": ["Coalition TPT"],
     }
 
@@ -51,12 +53,12 @@ def test_brevo_attributes_for_bare_user_returns_none(db):
 
 @pytest.mark.django_db
 @override_settings(BREVO_PRO_LIST_ID=42)
-def test_brevo_list_id_for_pro_returns_pro_list_id(pro):
-    assert brevo_list_id_for(pro) == 42
+def test_brevo_list_ids_for_pro_are_the_pro_list(pro):
+    assert brevo_list_ids_for(pro) == {42}
 
 
 @pytest.mark.django_db
-def test_brevo_list_id_for_bare_user_returns_none(db):
+def test_brevo_list_ids_for_bare_user_are_none(db):
     user = User.objects.create_user(
         username="bare@example.com",
         email="bare@example.com",
@@ -64,7 +66,7 @@ def test_brevo_list_id_for_bare_user_returns_none(db):
         last_name="User",
     )
 
-    assert brevo_list_id_for(user) is None
+    assert brevo_list_ids_for(user) == set()
 
 
 @pytest.mark.django_db
@@ -126,3 +128,74 @@ def test_serialize_passthrough_for_str_int_bool():
     assert _serialize("hello") == "hello"
     assert _serialize(42) == 42
     assert _serialize(True) is True
+
+
+@pytest.mark.django_db
+@override_settings(BREVO_TRAINING_AMBASSADOR_LIST_ID=77)
+def test_brevo_list_ids_for_training_ambassador_are_her_list(training_ambassador):
+    assert brevo_list_ids_for(training_ambassador) == {77}
+
+
+@pytest.mark.django_db
+def test_brevo_attributes_for_training_ambassador_name_her_and_her_birth_date(
+    training_ambassador,
+):
+    training_ambassador.birth_date = date(2004, 5, 2)
+
+    assert brevo_attributes_for(training_ambassador) == {
+        "EMAIL": "lina@example.com",
+        "PRENOM": "Lina",
+        "NOM": "Bernard",
+        "CIVILITE": ["Madame"],
+        "JOB_TITLE": "",
+        "STRUCTURE_TYPE": [],
+        "NOM_DE_LA_STRUCTURE": "",
+        "CODE_POSTAL": "",
+        "ENGAGEMENTS": [],
+        "DATE_DE_NAISSANCE": "2004-05-02",
+        "TYPES_DE_CONTACT": ["Ambassadrice TPT"],
+    }
+
+
+@pytest.mark.django_db
+def test_brevo_attributes_are_the_same_whatever_her_role(pro, beneficiary, training_ambassador):
+    assert (
+        brevo_attributes_for(pro).keys() - {"SMS", "TELEPHONE_RAW_NUMBER"}
+        == brevo_attributes_for(beneficiary).keys() - {"SMS", "TELEPHONE_RAW_NUMBER"}
+        == brevo_attributes_for(training_ambassador).keys()
+    )
+
+
+@pytest.mark.django_db
+@override_settings(
+    BREVO_PRO_LIST_ID=42, BREVO_BENEFICIARY_LIST_ID=43, BREVO_TRAINING_AMBASSADOR_LIST_ID=77
+)
+def test_brevo_list_ids_left_by_are_those_of_the_roles_she_does_not_hold(training_ambassador):
+    assert brevo_list_ids_left_by(training_ambassador) == {42, 43}
+
+
+@pytest.fixture
+def ambassador_and_beneficiary(training_ambassador):
+    training_ambassador.is_beneficiary = True
+    training_ambassador.birth_date = date(2004, 5, 2)
+    training_ambassador.save()
+    return training_ambassador
+
+
+@pytest.mark.django_db
+@override_settings(
+    BREVO_PRO_LIST_ID=42, BREVO_BENEFICIARY_LIST_ID=43, BREVO_TRAINING_AMBASSADOR_LIST_ID=77
+)
+def test_brevo_list_ids_for_an_account_with_two_roles_are_both_lists(ambassador_and_beneficiary):
+    assert brevo_list_ids_for(ambassador_and_beneficiary) == {43, 77}
+    assert brevo_list_ids_left_by(ambassador_and_beneficiary) == {42}
+
+
+@pytest.mark.django_db
+def test_brevo_attributes_for_an_account_with_two_roles_join_those_of_both(
+    ambassador_and_beneficiary,
+):
+    attributes = brevo_attributes_for(ambassador_and_beneficiary)
+
+    assert attributes["DATE_DE_NAISSANCE"] == "2004-05-02"
+    assert attributes["TYPES_DE_CONTACT"] == ["Ambassadrice TPT", "Beneficiaire TPT"]

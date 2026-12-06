@@ -1,6 +1,6 @@
 {% autoescape off %}Bonjour,
 
-{{ event.created_by.full_name }} de {{ event.created_by.structure_name }} vient de publier un nouvel événement :
+{{ event.created_by.full_name }}{% if event.created_by.structure_name %} de {{ event.created_by.structure_name }}{% endif %} vient de publier un nouvel événement :
 
 - Titre : {{ event.title }}
 - Organisateur : {{ event.organizer }}

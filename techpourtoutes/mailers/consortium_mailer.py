@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from ..forms.pro_inscription import OTHER
 from ..models import Pro
-from ..utils.structure_type_teams import recipients_for
+from ..utils.structure_type_teams import event_team_for, recipients_for
 from .base_mailer import BaseMailer
 
 _ENGAGEMENT_LABELS = {**dict(Pro.Engagement.choices), OTHER: "s'engager autrement"}
@@ -26,7 +26,7 @@ class ConsortiumMailer(BaseMailer):
 
     @classmethod
     def training_ambassador_signed_up(cls, *, pro, training_experience):
-        engagement_label = Pro.Engagement("training_ambassador").label
+        engagement_label = "devenir ambassadrice étudiante"
         cls.send_mail(
             subject=f"Une nouvelle demande pour {engagement_label}",
             recipient_list=settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS,
@@ -55,7 +55,7 @@ class ConsortiumMailer(BaseMailer):
         admin_url = cls._event_admin_url(event)
         cls.send_mail(
             subject=f"Un nouvel événement à valider : {event.title}",
-            recipient_list=recipients_for(event.created_by.structure_type),
+            recipient_list=event_team_for(event.created_by),
             context={"event": event, "admin_url": admin_url},
             tags=["interne", "coalition", "nouvel événement"],
         )
@@ -65,7 +65,7 @@ class ConsortiumMailer(BaseMailer):
         admin_url = cls._event_admin_url(event)
         cls.send_mail(
             subject=f"L'événement {event.title} a été modifié",
-            recipient_list=recipients_for(event.created_by.structure_type),
+            recipient_list=event_team_for(event.created_by),
             context={"event": event, "admin_url": admin_url},
             tags=["interne", "coalition", "événement modifié"],
         )

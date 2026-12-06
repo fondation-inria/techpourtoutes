@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from ..decorators import beneficiary_required, pro_required
+from ..decorators import beneficiary_required, coalition_member_required, pro_required
 from ..forms import (
     EventDetailsForm,
     EventLocationForm,
@@ -52,7 +52,7 @@ def index_beneficiary_events(request):
     )
 
 
-@pro_required
+@coalition_member_required
 def index_pro_events(request):
     events = request.user.events
     return render(
@@ -67,11 +67,11 @@ def index_pro_events(request):
     )
 
 
-@pro_required
+@coalition_member_required
 def new_event(request):
     """Renders `event_funnel.html` ;
     nothing is persisted until the last screen: the answers travel as hidden inputs."""
-    if not request.user.structure_type:
+    if request.user.is_pro and not request.user.structure_type:
         return _complete_profile_first(request)
     return _render(request, "coalition/funnels/event_funnel.html", _STEPS[0], {})
 
@@ -96,12 +96,12 @@ def update_pro_additional_information(request):
     return HttpResponse(headers={"HX-Redirect": _next_page(request) or reverse("new_event")})
 
 
-@pro_required
+@coalition_member_required
 def edit_event(request, pk):
     """Renders `event_funnel.html`, opened on the answers the event already holds ;
     nothing is persisted until the last screen: the answers travel as hidden inputs."""
     event = get_object_or_404(request.user.events, pk=pk)
-    if not request.user.structure_type:
+    if request.user.is_pro and not request.user.structure_type:
         return _complete_profile_first(request)
     answers = _answers_from(event)
     back = safe_url(request, request.GET.get("back", ""))
@@ -117,7 +117,7 @@ def edit_event(request, pk):
 
 
 @require_POST
-@pro_required
+@coalition_member_required
 def create_event(request):
     """Every screen of the creation funnel posts here: it moves one step on, one step back,
     or writes the event."""
@@ -126,7 +126,7 @@ def create_event(request):
 
 
 @require_POST
-@pro_required
+@coalition_member_required
 def update_event(request):
     """Every screen of the edit funnel posts here: it moves one step on, one step back,
     or writes the event."""
@@ -135,7 +135,7 @@ def update_event(request):
 
 
 @require_POST
-@pro_required
+@coalition_member_required
 def create_event_image_upload(request):
     """Signs the PUT the details screen sends its visual with, straight to the bucket: the
     funnel then only carries `key` back — the name the storage knows the file by, which the

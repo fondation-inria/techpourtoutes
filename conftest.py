@@ -110,6 +110,8 @@ def celery_eager(settings):
     settings.CELERY_TASK_EAGER_PROPAGATES = True
     settings.BREVO_API_KEY = "test"
     settings.BREVO_PRO_LIST_ID = 42
+    settings.BREVO_BENEFICIARY_LIST_ID = 43
+    settings.BREVO_TRAINING_AMBASSADOR_LIST_ID = 77
     settings.BREVO_SYNC_ENABLED = True
 
 

@@ -1,7 +1,7 @@
 <c-patterns.form
-    id="beneficiary-training-experience-{{ form.dom_id }}"
+    id="training-experience-{{ form.dom_id }}"
     outer_class="w-full mt-4 pb-4 relative"
-    hx-post="{% if experience %}{% url 'update_beneficiary_training_experience' experience.pk %}{% else %}{% url 'create_beneficiary_training_experience' %}{% if form.current_year %}?current_year=true{% endif %}{% endif %}"
+    hx-post="{% if experience %}{% url 'update_training_experience' experience.pk %}{% else %}{% url 'create_training_experience' %}{% if form.current_year %}?current_year=true{% endif %}{% endif %}"
     hx-target="this"
     hx-swap="outerHTML">
         {% if experience and not experience.is_current_school_year %}
@@ -11,10 +11,10 @@
                 class="absolute top-0 right-0 p-1 text-black bg-secondary/20 rounded-sm"
                 aria-label="Supprimer cette année"
                 autofocus="true"
-                hx-post="{% url 'destroy_beneficiary_training_experience' experience.pk %}"
-                hx-target="#beneficiary-training-experience-{{ experience.pk }}"
+                hx-post="{% url 'destroy_training_experience' experience.pk %}"
+                hx-target="#training-experience-{{ experience.pk }}"
                 hx-swap="delete"
-                hx-on::before-request="document.getElementById('add-beneficiary-training-experience').focus()"
+                hx-on::before-request="document.getElementById('add-training-experience').focus()"
                 hx-on::response-error="this.focus()"
                 hx-on::send-error="this.focus()"
                 hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
@@ -93,12 +93,12 @@
         <div class="flex justify-end gap-2">
             {% if experience %}
                 <c-components.button label="Annuler" variant="secondary" type="button" aria-label="Annuler la modification de ma formation – {{ experience.period_label_display }}"
-                    hx-get="{% url 'show_beneficiary_training_experience' experience.pk %}"
-                    hx-target="#beneficiary-training-experience-{{ experience.pk }}"
+                    hx-get="{% url 'show_training_experience' experience.pk %}"
+                    hx-target="#training-experience-{{ experience.pk }}"
                     hx-swap="outerHTML" />
             {% elif not form.current_year %}
                 <c-components.button label="Annuler" variant="secondary" type="button" aria-label="Annuler l’ajout d’une année de formation"
-                    hx-on:click="document.getElementById('add-beneficiary-training-experience').focus(); this.closest('[id^=beneficiary-training-experience-]').remove()" />
+                    hx-on:click="document.getElementById('add-training-experience').focus(); this.closest('[id^=training-experience-]').remove()" />
             {% endif %}
             <c-components.button type="submit" label="Sauvegarder" aria-label="Sauvegarder ma formation – {% if experience %}{{ experience.period_label_display }}{% elif form.current_year %}Année scolaire en cours{% else %}nouvelle année{% endif %}" />
         </div>
