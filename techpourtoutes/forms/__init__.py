@@ -1,10 +1,10 @@
 from .account import (
     BeneficiaryEditUserForm,
     BeneficiaryLegalRepEditForm,
-    BeneficiaryTrainingExperienceForm,
     DestroyUserForm,
     ProEditUserForm,
-    ProTrainingExperienceForm,
+    TrainingAmbassadorMissingInformationForm,
+    TrainingExperienceForm,
     UserCommunicationForm,
     UserEmailChangeForm,
 )
@@ -30,7 +30,6 @@ from .pro_inscription import (
     ProEngagementsForm,
     ProIdentityForm,
     ProSponsorForm,
-    ProTrainingAmbassadorForm,
     ProWorkshopRequestForm,
 )
 from .upcoming_feature_notification_form import UpcomingFeatureNotificationForm
@@ -47,10 +46,11 @@ __all__ = [
     "BeneficiaryTrainingAmbassadorRequestForm",
     "BeneficiaryLegalRepEditForm",
     "BeneficiaryEditUserForm",
-    "BeneficiaryTrainingExperienceForm",
+    "TrainingExperienceForm",
     "UserCommunicationForm",
     "StudyStatus",
     "DestroyUserForm",
+    "TrainingAmbassadorMissingInformationForm",
     "UserEmailChangeForm",
     "UpcomingFeatureNotificationForm",
     "EventSubcategoryForm",
@@ -65,8 +65,6 @@ __all__ = [
     "ProIdentityForm",
     "ProAdditionalInformationForm",
     "ProSponsorForm",
-    "ProTrainingAmbassadorForm",
     "ProWorkshopRequestForm",
-    "ProTrainingExperienceForm",
     "VerificationCodeForm",
 ]

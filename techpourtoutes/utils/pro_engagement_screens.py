@@ -3,7 +3,6 @@ from ..models import Pro
 
 # The screen each engagement calls for; every other one only completes her profile, if needed.
 _INDEPENDANT_SCREEN = {
-    Pro.Engagement.TRAINING_AMBASSADOR: "training_ambassador",
     Pro.Engagement.WORKSHOPS: "workshop_request",
     Pro.Engagement.SPONSOR: "sponsor",
 }

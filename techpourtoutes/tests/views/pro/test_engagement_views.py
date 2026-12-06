@@ -63,7 +63,7 @@ def test_new_pro_engagement_only_asks_what_she_has_not_given(client, pro):
 
 @pytest.mark.parametrize(
     "engagement,field",
-    [("training_ambassador", "id_school_label"), ("workshops", "id_workshop-school_label")],
+    [("workshops", "id_workshop-school_label")],
 )
 def test_new_pro_engagement_shows_the_screen_of_her_engagement(
     client, complete_pro, engagement, field

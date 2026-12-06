@@ -16,7 +16,6 @@ class ProRole(models.Model):
         MENTOR = "mentor", _("mentorer")
         INTERNSHIPS = "internships", _("accueillir une stagiaire")
         WORK_AMBASSADOR = "work_ambassador", _("pitcher son métier")
-        TRAINING_AMBASSADOR = "training_ambassador", _("devenir ambassadrice étudiante")
         SPONSOR = "sponsor", _("devenir mécène")
         WORKSHOPS = "workshops", _("organiser un atelier")
         MOBILIZE_STRUCTURE = "mobilize_structure", _("engager sa structure")
@@ -59,16 +58,6 @@ class ProRole(models.Model):
         engagement = str(engagement)
         if engagement not in self.engagements:
             self.engagements.append(engagement)
-
-    @property
-    def is_training_ambassador(self):
-        return self.Engagement.TRAINING_AMBASSADOR in self.engagements
-
-    @property
-    def may_be_training_ambassador(self):
-        """Whether she is a training ambassador or still could become one: the engagement goes
-        with no other — events, which she may still propose, are none."""
-        return set(self.engagements) <= {self.Engagement.TRAINING_AMBASSADOR}
 
     @property
     def is_work_ambassador(self):

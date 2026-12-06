@@ -1,6 +1,7 @@
 <c-vars back="" right="" hero=False />
 <body class="min-h-screen font-sans bg-neutral-0 text-neutral-900">
     <c-layout.partials.skip_link />
+    <c-layout.partials.training_ambassador_missing_information />
     <c-components.button
         variant="icon"
         href="{% if back %}{{ back }}{% else %}{% url 'home' %}{% endif %}"

@@ -204,7 +204,6 @@ def test_engagements_step_requires_an_engagement(client):
 @pytest.mark.parametrize(
     "engagements,step",
     [
-        (["training_ambassador"], "training_ambassador"),
         (["workshops"], "workshop_request"),
         (["mentor"], "additional_information"),
         (["events"], "additional_information"),
@@ -221,18 +220,6 @@ def test_engagements_step_leads_to_the_screen_they_call_for(client, engagements,
     assert response.context["step"] == step
 
 
-def test_several_engagements_go_through_every_screen_they_call_for(
-    client, higher_ed_school, higher_ed_formation
-):
-    _seed_until_engagements(client, "training_ambassador", "mentor", current="training_ambassador")
-    response = _post_step(
-        client,
-        "training_ambassador",
-        {"school_id": str(higher_ed_school.id), "formation_id": str(higher_ed_formation.pk)},
-    )
-    assert response.context["step"] == "additional_information"
-
-
 def test_only_the_last_screen_joins_the_coalition(client, workshop_request):
     _seed_until_engagements(client, "workshops", "sponsor", current="workshop_request")
     response = client.get(FUNNEL_URL)
@@ -242,15 +229,8 @@ def test_only_the_last_screen_joins_the_coalition(client, workshop_request):
     assert "Rejoindre la coalition" in response.content.decode()
 
 
-@pytest.mark.parametrize(
-    "engagements,step",
-    [
-        (["workshops", "events"], "workshop_request"),
-        (["training_ambassador", "events"], "training_ambassador"),
-    ],
-)
-def test_events_add_no_screen_to_the_one_of_an_engagement(client, engagements, step):
-    _seed_until_engagements(client, *engagements, current=step)
+def test_events_add_no_screen_to_the_one_of_an_engagement(client):
+    _seed_until_engagements(client, "workshops", "events", current="workshop_request")
     response = client.get(FUNNEL_URL)
     assert "Rejoindre la coalition" in response.content.decode()
 
