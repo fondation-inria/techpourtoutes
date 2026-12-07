@@ -1,4 +1,4 @@
-- {{ event.date_range_label }}{% if event.shows_times %}, entre {{ event.start_time|time:"G\hi" }} et {{ event.end_time|time:"G\hi" }}{% if event.time_zone_label %} ({{ event.time_zone_label }}){% endif %}{% endif %}
+- {{ event.date_range_label }}{% if event.start_time %}, entre {{ event.start_time|time:"G\hi" }} et {{ event.end_time|time:"G\hi" }}{% if event.time_zone_label %} ({{ event.time_zone_label }}){% endif %}{% endif %}
 - lieu : {% if event.location_type == "online" %}en ligne{% if event.online_url %} ({{ event.online_url }}){% endif %}{% else %}{{ event.location_label }}{% endif %}
 - accès : {{ event.get_access_type_display }}{% if event.registration_url %} ({{ event.registration_url }}){% endif %}
 - description : {{ event.description }}

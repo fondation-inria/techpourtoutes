@@ -48,14 +48,13 @@ def test_a_recommended_school_open_house_becomes_an_approved_event(recommended_s
     assert result.success
     event = Event.objects.get()
     assert event.school == recommended_school
-    assert event.created_by.email == "plateforme@techpourtoutes.io"
+    assert event.created_by is None
     assert event.status == Event.Status.APPROVED
     assert event.subcategory == Event.Subcategory.OPEN_HOUSE
     assert event.title == "École nationale supérieure d'informatique - Portes ouvertes"
     assert event.organizer == recommended_school.name
     assert (event.start_date, event.end_date) == (in_days(30), in_days(30))
     assert (event.start_time, event.end_time) == (time(13, 30), time(17, 30))
-    assert event.shows_times
     assert event.location_type == Event.LocationType.PHYSICAL
     assert event.location_label == "681 rue de la Passerelle 38402 Saint-Martin-d'Hères"
     assert (event.longitude, event.latitude) == (5.76804, 45.1935)
@@ -64,27 +63,16 @@ def test_a_recommended_school_open_house_becomes_an_approved_event(recommended_s
     assert event.description.startswith(
         "École nationale supérieure d'informatique t'ouvre ses portes"
     )
-    assert event.description.endswith("disponibles sur le site de l'établissement.")
+    assert event.description.endswith("Nous avons hâte de t'y voir !")
 
 
-def test_the_open_houses_are_authored_by_the_configured_platform_address(
-    recommended_school, settings
-):
-    settings.PLATFORM_PRO_EMAIL = "plateforme@example.com"
-
-    ImportSchoolOpenHouses()
-
-    assert Event.objects.get().created_by.email == "plateforme@example.com"
-
-
-def test_an_open_house_without_hours_gets_hidden_generic_ones(recommended_school):
+def test_an_open_house_without_hours_gets_none(recommended_school):
     label(recommended_school, slot(30, hours=""))
 
     ImportSchoolOpenHouses()
 
     event = Event.objects.get()
-    assert (event.start_time, event.end_time) == (time(0, 0), time(23, 59))
-    assert not event.shows_times
+    assert (event.start_time, event.end_time) == (None, None)
 
 
 def test_the_link_after_voir_is_the_registration_link(recommended_school):
@@ -95,7 +83,7 @@ def test_the_link_after_voir_is_the_registration_link(recommended_school):
     event = Event.objects.get()
     assert event.registration_url == URL
     assert event.access_type == Event.AccessType.REGISTRATION
-    assert event.description.endswith(f"disponibles sur le site de l'établissement : {URL}")
+    assert URL not in event.description
 
 
 def test_without_a_link_of_its_own_the_open_house_points_to_the_school_website(
@@ -105,9 +93,7 @@ def test_without_a_link_of_its_own_the_open_house_points_to_the_school_website(
 
     ImportSchoolOpenHouses()
 
-    event = Event.objects.get()
-    assert event.registration_url == "https://www.ensimag.fr/"
-    assert event.description.endswith("site de l'établissement : https://www.ensimag.fr/")
+    assert Event.objects.get().registration_url == "https://www.ensimag.fr/"
 
 
 def test_the_open_house_link_wins_over_the_school_website(recommended_school):
@@ -124,9 +110,8 @@ def test_the_remark_of_the_school_is_added_to_the_description(recommended_school
 
     ImportSchoolOpenHouses()
 
-    assert (
-        "\n\nPrécisions de l'établissement : sur rendez-vous.\n\n"
-        in Event.objects.get().description
+    assert Event.objects.get().description.endswith(
+        "Nous avons hâte de t'y voir !\n\nPrécisions de l'établissement : sur rendez-vous."
     )
 
 
@@ -287,9 +272,16 @@ def test_a_past_open_house_is_kept(recommended_school):
     assert Event.objects.count() == 1
 
 
-def test_an_event_of_a_pro_is_never_touched(recommended_school, event):
-    label(recommended_school, "")
+@pytest.mark.parametrize("listed", [False, True], ids=["gone from onisep", "same day"])
+def test_an_event_of_a_pro_is_never_touched(recommended_school, event, listed):
+    """Even one she published at that very school, on the day of its open house."""
+    Event.objects.filter(pk=event.pk).update(
+        school=recommended_school, status=Event.Status.APPROVED
+    )
+    if not listed:
+        label(recommended_school, "")
 
     ImportSchoolOpenHouses()
 
-    assert Event.objects.get() == event
+    assert Event.objects.get(created_by__isnull=False).title == event.title
+    assert Event.objects.filter(created_by__isnull=True).exists() is listed

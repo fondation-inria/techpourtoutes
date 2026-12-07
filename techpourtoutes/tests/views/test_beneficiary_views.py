@@ -2671,14 +2671,54 @@ def test_show_event_names_the_time_zone_of_an_event_away_from_paris(client, pro)
 
 
 @pytest.mark.django_db
-def test_show_event_leaves_out_the_hours_it_does_not_show(client, pro):
-    event = approved_event(pro, start_time=time(9, 30), end_time=time(17, 45), shows_times=False)
+def test_show_event_gives_only_the_date_of_an_event_without_hours(client, pro):
+    event = approved_event(pro, start_time=None, end_time=None)
     event.save()
 
     content = client.get(reverse("show_event", args=[event.slug])).content.decode()
 
     assert event.date_range_label in content
-    assert "9h30" not in content
+    assert "entre" not in content
+    assert "Date et heure" not in content
+    assert ">Date<" in content
+
+
+@pytest.mark.django_db
+def test_show_event_links_a_school_open_house_to_the_school_website(client, school):
+    open_house = approved_event(
+        None,
+        school=school,
+        description="Nous avons hâte de t'y voir !",
+        registration_url="https://www.ensimag.fr/portes-ouvertes",
+    )
+    open_house.save()
+
+    content = client.get(reverse("show_event", args=[open_house.slug])).content.decode()
+
+    assert "générés automatiquement à partir des données de l'Onisep" in content
+    anchor = content[content.index('href="https://www.ensimag.fr/portes-ouvertes"') :]
+    assert "le site de l&#x27;établissement" in anchor.split("</a>")[0]
+    assert "</a>." in anchor
+
+
+@pytest.mark.django_db
+def test_show_event_names_the_school_website_without_a_link_when_it_has_none(client, school):
+    open_house = approved_event(None, school=school, description="Nous avons hâte de t'y voir !")
+    open_house.save()
+
+    content = client.get(reverse("show_event", args=[open_house.slug])).content.decode()
+
+    assert "disponibles sur le site de l'établissement." in content
+
+
+@pytest.mark.django_db
+def test_show_event_says_nothing_of_onisep_for_a_pros_event(client, pro, school):
+    event = approved_event(pro, school=school)
+    event.save()
+
+    content = client.get(reverse("show_event", args=[event.slug])).content.decode()
+
+    assert "Onisep" not in content
 
 
 @pytest.mark.django_db

@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.core.validators import MinValueValidator, URLValidator
 from django.db import models
+from django.db.models.functions import Coalesce
 from django.template.defaultfilters import floatformat
 from django.templatetags.static import static
 from django.utils import timezone
@@ -14,7 +15,10 @@ from simple_history.models import HistoricalRecords
 
 from ..utils.full_text_search import search_vector
 from ..utils.object_storage import public_storage
-from ..utils.structure_type_teams import structure_types_followed_by
+from ..utils.structure_type_teams import (
+    moderates_school_open_houses,
+    structure_types_followed_by,
+)
 from ..utils.territories import department_code
 from ..utils.text import strip_accents
 from ..utils.time_zones import TimeZone, time_zone_for
@@ -23,11 +27,11 @@ from .mixins import SearchableQuerySetMixin, SlugFromTitleMixin
 from .pro import Pro
 from .school import School
 
-# The instant an event ends: its end date and time, read on its own clock.
+# The instant an event ends: its end date and time, or the end of that day, read on its own clock.
 _ENDS_AT = models.Func(
     models.Func(
         models.F("end_date"),
-        models.F("end_time"),
+        Coalesce(models.F("end_time"), models.Value(time.max)),
         template="(%(expressions)s)",
         arg_joiner=" + ",
         output_field=models.DateTimeField(),
@@ -38,6 +42,8 @@ _ENDS_AT = models.Func(
     output_field=models.DateTimeField(),
 )
 
+_SCHOOL_OPEN_HOUSE = models.Q(school__isnull=False, created_by__isnull=True)
+
 
 class EventQuerySet(SearchableQuerySetMixin, BaseQuerySet):
     def approved(self):
@@ -46,12 +52,15 @@ class EventQuerySet(SearchableQuerySetMixin, BaseQuerySet):
     def pending(self):
         return self.filter(status=Event.Status.PENDING)
 
+    def school_open_houses(self):
+        return self.filter(_SCHOOL_OPEN_HOUSE)
+
     def visible_to(self, user):
         """An event awaiting validation is still a draft: only the pro who submitted it and
         those who moderate it may open it."""
         visible = self.filter(
             models.Q(status=Event.Status.APPROVED)
-            | models.Q(status=Event.Status.PENDING, created_by=user.pk)
+            | models.Q(status=Event.Status.PENDING, created_by__isnull=False, created_by=user.pk)
         )
         if user.is_staff:
             return visible | self.moderated_by(user)
@@ -59,10 +68,15 @@ class EventQuerySet(SearchableQuerySetMixin, BaseQuerySet):
 
     def moderated_by(self, user):
         """A superuser moderates every event; anyone else only those of the pros whose team
-        lists her address."""
+        lists her address, and the training ambassador team the schools' open houses too."""
         if user.is_superuser:
             return self
-        return self.filter(created_by__structure_type__in=structure_types_followed_by(user.email))
+        moderated = models.Q(
+            created_by__structure_type__in=structure_types_followed_by(user.email)
+        )
+        if moderates_school_open_houses(user.email):
+            moderated |= _SCHOOL_OPEN_HOUSE
+        return self.filter(moderated)
 
     def past(self):
         return self.alias(ends_at=_ENDS_AT).filter(ends_at__lt=timezone.now())
@@ -207,6 +221,8 @@ class Event(SlugFromTitleMixin, BaseModel):
     created_by = models.ForeignKey(
         Pro,
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         related_name="events",
         verbose_name=_("pro"),
     )
@@ -223,9 +239,8 @@ class Event(SlugFromTitleMixin, BaseModel):
     subcategory = models.CharField(max_length=22, verbose_name=_("sous-catégorie"))
     start_date = models.DateField(verbose_name=_("date de début"))
     end_date = models.DateField(verbose_name=_("date de fin"))
-    start_time = models.TimeField(verbose_name=_("heure de début"))
-    end_time = models.TimeField(verbose_name=_("heure de fin"))
-    shows_times = models.BooleanField(default=True, verbose_name=_("afficher les horaires"))
+    start_time = models.TimeField(null=True, blank=True, verbose_name=_("heure de début"))
+    end_time = models.TimeField(null=True, blank=True, verbose_name=_("heure de fin"))
     time_zone = models.CharField(
         max_length=40,
         choices=TimeZone.choices,
@@ -285,7 +300,7 @@ class Event(SlugFromTitleMixin, BaseModel):
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name="open_houses",
+        related_name="events",
         verbose_name=_("établissement"),
     )
     search_vector = models.GeneratedField(
@@ -305,7 +320,7 @@ class Event(SlugFromTitleMixin, BaseModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["school", "start_date"],
-                condition=models.Q(school__isnull=False),
+                condition=_SCHOOL_OPEN_HOUSE,
                 name="one_open_house_per_school_and_day",
             ),
             models.CheckConstraint(
@@ -313,6 +328,14 @@ class Event(SlugFromTitleMixin, BaseModel):
                 | models.Q(end_date=models.F("start_date"), end_time__gte=models.F("start_time")),
                 name="event_ends_after_it_starts",
                 violation_error_message=_("La fin de l'événement doit suivre son début."),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(start_time__isnull=True, end_time__isnull=True)
+                | models.Q(start_time__isnull=False, end_time__isnull=False),
+                name="event_has_both_hours_or_none",
+                violation_error_message=_(
+                    "Un événement a une heure de début et une heure de fin, ou aucune des deux."
+                ),
             ),
             # Literal values: a nested class body cannot see the enclosing class namespace.
             models.CheckConstraint(
@@ -345,8 +368,12 @@ class Event(SlugFromTitleMixin, BaseModel):
         self.department_code = department_code(self.cog_code, self.postal_code)
         super().save(*args, **kwargs)
 
+    @property
+    def is_school_open_house(self):
+        return self.school_id is not None and self.created_by_id is None
+
     def is_organized_by(self, user):
-        return self.created_by_id == user.pk
+        return user.is_authenticated and self.created_by_id == user.pk
 
     def fill_from(self, forms):
         """The funnel screens, written onto the columns they collect between them: each says
@@ -422,7 +449,9 @@ class Event(SlugFromTitleMixin, BaseModel):
 
     @property
     def has_ended(self):
-        end = datetime.combine(self.end_date, self.end_time, tzinfo=ZoneInfo(self.time_zone))
+        end = datetime.combine(
+            self.end_date, self.end_time or time.max, tzinfo=ZoneInfo(self.time_zone)
+        )
         return end < timezone.now()
 
     @property

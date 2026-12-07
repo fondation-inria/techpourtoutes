@@ -4,7 +4,7 @@ from django import template
 from django.conf import settings
 from django.core.validators import DomainNameValidator
 from django.template.loader import render_to_string
-from django.utils.html import Urlizer
+from django.utils.html import Urlizer, escape
 from django.utils.safestring import mark_safe
 
 register = template.Library()
@@ -66,6 +66,13 @@ def linkify(text, autoescape=True):
     ignored by the browser, and `noopener` lost with it.
     """
     return mark_safe(_urlize(text, nofollow=False, autoescape=autoescape))
+
+
+@register.simple_tag
+def external_link(href, label):
+    """An `inline_link` opening in a new tab, on one line: a template writing it inside a
+    sentence would otherwise leave a space before the punctuation that follows it."""
+    return mark_safe(_render_link(escape(href), escape(label), external=True))
 
 
 @register.simple_tag

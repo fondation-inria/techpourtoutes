@@ -312,6 +312,35 @@ def test_past_and_upcoming_split_same_day_events_on_their_end_time(pro):
 
 
 @pytest.mark.django_db
+def test_past_and_upcoming_end_an_event_without_hours_with_its_last_day(pro):
+    today = timezone.localdate()
+    yesterday = today - timedelta(days=1)
+    late_evening = timezone.localtime().replace(hour=23, minute=59, second=0, microsecond=0)
+    no_hours = {"start_time": None, "end_time": None}
+    ended = build_event(pro, start_date=yesterday, end_date=yesterday, **no_hours)
+    ended.save()
+    ongoing = build_event(pro, start_date=today, end_date=today, **no_hours)
+    ongoing.save()
+
+    with patch("django.utils.timezone.now", return_value=late_evening):
+        assert list(Event.objects.past()) == [ended]
+        assert list(Event.objects.upcoming()) == [ongoing]
+        assert ended.has_ended is True
+        assert ongoing.has_ended is False
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "times",
+    [{"start_time": None}, {"end_time": None}],
+    ids=["no start time", "no end time"],
+)
+def test_an_event_has_both_hours_or_none(pro, times):
+    with pytest.raises(ValidationError):
+        build_event(pro, **times).save()
+
+
+@pytest.mark.django_db
 def test_past_and_upcoming_read_the_end_in_the_time_zone_of_the_event(pro):
     """At midday in Paris, it is 6:00 or 7:00 in Martinique and 14:00 or 15:00 in La Réunion,
     depending on daylight saving time: read on Paris time, both events would land on the wrong
@@ -708,6 +737,48 @@ def test_is_organized_by_recognises_the_pro_who_submitted_the_event(pro, benefic
     assert event.is_organized_by(pro)
     assert not event.is_organized_by(beneficiary)
     assert not event.is_organized_by(AnonymousUser())
+
+
+@pytest.mark.django_db
+def test_an_event_without_author_is_organized_by_nobody(school):
+    """A visitor has no id either: that is no reason to take her for its author."""
+    event = build_event(None, school=school, status=Event.Status.APPROVED)
+    event.save()
+
+    assert not event.is_organized_by(AnonymousUser())
+
+
+@pytest.mark.django_db
+def test_visible_to_hides_a_pending_event_without_author_from_a_visitor(school):
+    build_event(None, school=school).save()
+
+    assert not Event.objects.visible_to(AnonymousUser()).exists()
+
+
+@pytest.mark.django_db
+def test_moderated_by_gives_the_training_ambassador_team_the_school_open_houses(school, settings):
+    settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS = ["training@example.com"]
+    settings.COALITION_SCHOOL_RECIPIENTS = ["staff@example.com"]
+    open_house = build_event(None, school=school, status=Event.Status.APPROVED)
+    open_house.save()
+    build_event(_author(Pro.StructureType.COMPANY), school=school).save()
+
+    assert list(Event.objects.moderated_by(_staff("training@example.com"))) == [open_house]
+    assert not Event.objects.moderated_by(_staff("staff@example.com")).exists()
+
+
+@pytest.mark.django_db
+def test_a_school_open_house_is_an_event_of_a_school_without_author(pro, school):
+    """A pro's event at a school has an author: the school's own, some day."""
+    open_house = build_event(None, school=school)
+    open_house.save()
+    at_a_school = build_event(pro, school=school)
+    at_a_school.save()
+    build_event(pro).save()
+
+    assert list(Event.objects.school_open_houses()) == [open_house]
+    assert open_house.is_school_open_house
+    assert not at_a_school.is_school_open_house
 
 
 @pytest.mark.django_db
