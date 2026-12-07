@@ -28,12 +28,12 @@ dependencies = [
   "fpdf2>=2.9",
   "gunicorn>=27.0.1",
   "httpx>=0.28.1",
-  "ipython>=9.18.1",
+  "ipython>=9.19.1",
   "nh3>=0.3.8",
   "paramiko>=5.1",
   "phonenumberslite>=9.0.44",
   "psycopg2>=2.9.12,<2.9.13",        # 2.9.13 ships no wheel: building it needs pg_config
-  "redis>=8.1",
+  "redis>=8.2.0",
   "sentry-sdk[celery,django]>=2.75",
   "whitenoise[brotli]>=6.12",
 ]
