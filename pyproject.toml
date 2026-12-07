@@ -40,7 +40,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "moto[s3]>=5.2.5",
+  "moto[s3]>=5.2.6",
   "pre-commit>=4.7",
   "pytest>=9.2",
   "pytest-cov>=7.1",
