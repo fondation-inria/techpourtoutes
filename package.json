@@ -11,8 +11,8 @@
     "url": "git+https://github.com/fondation-inria/techpourtoutes.git"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Fondation Inria",
+  "license": "AGPL-3.0-or-later",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/fondation-inria/techpourtoutes/issues"
