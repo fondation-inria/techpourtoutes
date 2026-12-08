@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.contrib.auth import login
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -11,12 +10,18 @@ from ...forms import (
     TrainingAmbassadorStudiesForm,
     VerificationCodeForm,
 )
-from ...mailers import AuthMailer
 from ...models import User
 from ...ratelimit import rate_limit
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
 from ...services.training_ambassador.create_training_ambassador import CreateTrainingAmbassador
-from ...utils.funnel import FunnelSession, FunnelSteps
+from ...utils.funnel import (
+    FunnelSession,
+    FunnelSteps,
+    StepInterrupt,
+    form_validator,
+    validate_steps,
+)
+from ...utils.login_code import CODE_ERROR, log_in_with_code, send_login_code
 from ..program_views import relay_errors
 
 
@@ -71,7 +76,7 @@ def _advance(request):
     try:
         _require_earlier_steps(request, step)
         _STEP_VALIDATORS[step](request, _funnel(request).answers_with(step, request.POST))
-    except _StepInterrupt as interrupt:
+    except StepInterrupt as interrupt:
         return interrupt.response
     _funnel(request).save_step(step, request.POST)
     return _continue_after(request, step)
@@ -98,10 +103,8 @@ def _continue_after(request, step):
 def _create_training_ambassador(request):
     answers = _funnel(request).answers
     try:
-        validated = {
-            step: _STEP_VALIDATORS[step](request, answers) for step in _FUNNEL.active(answers)
-        }
-    except _StepInterrupt as interrupt:
+        validated = validate_steps(request, _FUNNEL, _STEP_VALIDATORS, answers)
+    except StepInterrupt as interrupt:
         return interrupt.response
     if not validated["studies"].at_a_partner_school:
         return _render_partner_school_missing(
@@ -130,9 +133,12 @@ def _handle_program(request):
         return _render_lost_progress(request, missing)
     answers = funnel.answers
     try:
-        identity = _validate_email(request, answers) | _validate_identity(request, answers)
-        studies = _validate_studies(request, answers)
-    except _StepInterrupt as interrupt:
+        identity = {
+            **_STEP_VALIDATORS["email"](request, answers),
+            **_STEP_VALIDATORS["identity"](request, answers),
+        }
+        studies = _STEP_VALIDATORS["studies"](request, answers)
+    except StepInterrupt as interrupt:
         return interrupt.response
     if not _may_join_the_program(identity, studies):
         return _render_partner_school_missing(request, may_join_the_program=False)
@@ -181,13 +187,11 @@ _LOST_PROGRESS = (
 )
 
 
-# A screen only counts once every screen before it has been answered: the session may have
-# expired, or been started over from another tab, since that screen was displayed.
 def _require_earlier_steps(request, step):
     funnel = _funnel(request)
     missing = _FUNNEL.missing_before(step, funnel.answered, funnel.answers)
     if missing is not None:
-        raise _StepInterrupt(_render_lost_progress(request, missing))
+        raise StepInterrupt(_render_lost_progress(request, missing))
 
 
 def _render_lost_progress(request, step):
@@ -199,30 +203,23 @@ def _render_lost_progress(request, step):
 
 # The code screen says « vous » whoever she is: anyone may post any address there, and must not
 # learn whether it is a beneficiary's. Her register only shows once she is logged in.
-_CODE_ERROR = "Code invalide ou expiré."
 _RESEND_NOTICE = "Un nouveau code vous a été envoyé par mail."
 
 
 def _handle_code(request):
     email = request.POST.get("email", "")
-    user = User.objects.filter(email=email, is_active=True).first()
     form = VerificationCodeForm(request.POST)
-    if form.is_valid() and user is not None and user.consume_login_code(form.cleaned_data["code"]):
-        # required because django-axes is configured
-        user.backend = "django.contrib.auth.backends.ModelBackend"
-        login(request, user)
+    if form.is_valid() and log_in_with_code(request, email, form.cleaned_data["code"]):
         request.session["show_welcome_modal"] = "training_ambassador"
         return HttpResponse(headers={"HX-Redirect": reverse("show_account")})
-    messages.error(request, _CODE_ERROR)
+    messages.error(request, CODE_ERROR)
     return _render_step(request, "code", email=email)
 
 
 @rate_limit("RATELIMIT_LOGIN", keys=("email",))
 def _handle_resend(request):
     email = request.POST.get("email", "")
-    user = User.objects.filter(email=email, is_active=True).first()
-    if user is not None:
-        AuthMailer.login_code(user=user, code=user.issue_login_code())
+    send_login_code(email)
     messages.success(request, _RESEND_NOTICE)
     return _render_step(request, "code", email=email)
 
@@ -230,35 +227,13 @@ def _handle_resend(request):
 # ------------------- validation -------------------
 
 
-class _StepInterrupt(Exception):
-    # Raised by a step validator to short-circuit with a ready-made response: a re-render with
-    # errors, or a login redirect for an existing email.
-    def __init__(self, response):
-        self.response = response
-
-
 def _validate_email(request, answers):
     form = CoalitionEmailForm(data=answers)
     if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "email", form=form))
+        raise StepInterrupt(_render_step(request, "email", form=form))
     if User.objects.filter(email=form.cleaned_data["email"]).exists():
-        raise _StepInterrupt(_login_redirect_for_existing_email(request))
+        raise StepInterrupt(_login_redirect_for_existing_email(request))
     return form.cleaned_data
-
-
-def _validate_identity(request, answers):
-    form = CoalitionIdentityForm(data=answers)
-    if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "identity", form=form))
-    return form.cleaned_data
-
-
-# The studies screen hands over its form: it saves her training.
-def _validate_studies(request, answers):
-    form = TrainingAmbassadorStudiesForm(data=answers)
-    if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "studies", form=form))
-    return form
 
 
 # Once signed in, she reaches the screen to become one, which tells whether she may: the way
@@ -272,12 +247,6 @@ def _login_redirect_for_existing_email(request):
     _funnel(request).clear()
     return HttpResponse(headers={"HX-Redirect": f"{reverse('login_request')}?{urlencode(params)}"})
 
-
-_STEP_VALIDATORS = {
-    "email": _validate_email,
-    "identity": _validate_identity,
-    "studies": _validate_studies,
-}
 
 _FUNNEL = FunnelSteps(("email", "identity", "studies"))
 
@@ -312,3 +281,13 @@ def _step_context(request, step, form=None, **extra):
     if step in _STEP_FORMS:
         context["form"] = form or _STEP_FORMS[step](initial=data)
     return context
+
+
+# The studies screen hands over its form: it saves her training.
+_STEP_VALIDATORS = {
+    "email": _validate_email,
+    "identity": form_validator("identity", CoalitionIdentityForm, _render_step),
+    "studies": form_validator(
+        "studies", TrainingAmbassadorStudiesForm, _render_step, hand_over_form=True
+    ),
+}
