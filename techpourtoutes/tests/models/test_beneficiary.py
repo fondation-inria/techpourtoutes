@@ -210,12 +210,14 @@ def test_a_beneficiary_is_an_account_flagged_as_such(beneficiary):
 @pytest.mark.parametrize(
     "civility, age, expected",
     [
+        (User.Civility.MADAME, 14, False),
+        (User.Civility.MADAME, 15, True),
         (User.Civility.MADAME, 25, True),
         (User.Civility.MADAME, 26, False),
         (User.Civility.MONSIEUR, 20, False),
     ],
 )
-def test_qualifies_as_beneficiary_a_girl_under_26(civility, age, expected):
+def test_qualifies_as_beneficiary_a_girl_from_15_to_25(civility, age, expected):
     user = User(civility=civility, birth_date=birth_date_for_age(age))
     assert user.qualifies_as_beneficiary is expected
 

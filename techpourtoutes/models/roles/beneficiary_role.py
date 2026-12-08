@@ -3,8 +3,9 @@ from django.utils.translation import gettext_lazy as _
 
 from ...utils.dates import compute_age
 
-# The programme is for girls younger than that.
-BENEFICIARY_AGE_LIMIT = 26
+# The programme is for girls of 15 to 25, both included.
+BENEFICIARY_MIN_AGE = 15
+BENEFICIARY_MAX_AGE = 25
 
 
 class BeneficiaryRole(models.Model):
@@ -31,7 +32,7 @@ class BeneficiaryRole(models.Model):
         return (
             self.civility == self.Civility.MADAME
             and self.birth_date is not None
-            and compute_age(self.birth_date) < BENEFICIARY_AGE_LIMIT
+            and BENEFICIARY_MIN_AGE <= compute_age(self.birth_date) <= BENEFICIARY_MAX_AGE
         )
 
     @property

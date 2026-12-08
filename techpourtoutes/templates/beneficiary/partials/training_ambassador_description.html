@@ -1,25 +1,9 @@
 {# What a training ambassador does, as a small embed of its page: beside the form on large screens; #}
-{# below it on the others, where its title folds it, open at first. #}
-{% with id_prefix=collapsible|yesno:"training-ambassador-description-collapsible,training-ambassador-description" %}
-<section aria-labelledby="{{ id_prefix }}-title"
-         {% if collapsible %}x-data="{ open: true }"{% endif %}
-         class="flex flex-col gap-4 p-4 text-sm leading-[1.4] border border-black shadow-box bg-neutral-0 {% if collapsible %}lg:hidden mt-6{% endif %}">
-    <div class="flex items-start justify-between gap-3">
-        <c-components.title variant="h2" title="Ambassadrice étudiante" title_bg="yellow" id="{{ id_prefix }}-title" />
-        {% if collapsible %}
-            <button type="button"
-                    @click="open = !open"
-                    :aria-expanded="open"
-                    aria-controls="{{ id_prefix }}-content"
-                    aria-labelledby="{{ id_prefix }}-title"
-                    class="shrink-0 p-2 mt-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500">
-                <span class="block size-4 transition-transform duration-200" :class="{ 'rotate-180': open }">
-                    <c-components.icon name="chevron-down" class="size-full" />
-                </span>
-            </button>
-        {% endif %}
-    </div>
-    <div id="{{ id_prefix }}-content" {% if collapsible %}x-show="open" x-transition{% endif %} class="flex flex-col gap-4">
+{# below it on the others, where its title folds it. #}
+<c-components.card title="Ambassadrice étudiante" title_bg="yellow" :collapsible="collapsible"
+                   id="training-ambassador-description{% if collapsible %}-collapsible{% endif %}"
+                   class="border-black! {% if collapsible %}lg:hidden mt-6{% endif %}">
+    <div class="flex flex-col gap-4 mt-4 text-sm">
         <ul class="flex flex-wrap gap-2" aria-label="En bref">
             <li><c-components.badge label="1 an" /></li>
             <li><c-components.badge label="Accompagnement dédié" /></li>
@@ -34,5 +18,4 @@
         <p>Tu es invitée à participer à des événements ambassadrices TechPourToutes, l'occasion de rencontrer d'autres étudiantes engagées et les partenaires du programme.</p>
         <p class="text-xs">Cet engagement est complémentaire avec tes autres engagements étudiants existants&nbsp;: égalité, Cordées de la réussite, vie étudiante, etc.</p>
     </div>
-</section>
-{% endwith %}
+</c-components.card>

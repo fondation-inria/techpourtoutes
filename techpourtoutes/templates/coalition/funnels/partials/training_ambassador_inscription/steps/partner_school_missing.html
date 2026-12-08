@@ -10,7 +10,7 @@
         <p class="text-xs text-neutral-500">
             Les champs suivis d'un astérisque (*) sont obligatoires
         </p>
-        {% if not form.level.value or form.level.errors %}
+        {% if "level" in asks_again %}
             <c-components.form_fields.select field=form.level />
         {% endif %}
         <c-components.form_fields.school_search
@@ -31,7 +31,7 @@
             description="Recherche par nom"
             group="{{ form.dom_id }}"
             unique_id="{{ form.dom_id }}" />
-        {% if not form.phone.value or form.phone.errors %}
+        {% if "phone" in asks_again %}
             <c-components.form_fields.input field=form.phone type="tel" autocomplete="tel" />
         {% endif %}
     </c-patterns.funnel_step>
