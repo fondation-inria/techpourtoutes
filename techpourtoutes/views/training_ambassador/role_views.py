@@ -11,7 +11,6 @@ from ...services.training_ambassador.sign_up_as_training_ambassador import (
     SignUpAsTrainingAmbassador,
 )
 from ...utils.training_ambassador_refusal import refusal_reason
-from ..program_views import relay_errors
 
 
 @login_required
@@ -37,7 +36,8 @@ def create_training_ambassador_role(request):
         )
     result = SignUpAsTrainingAmbassador(user=request.user, phone=form.cleaned_data["phone"])
     if result.failure:
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
     else:
         request.session["show_welcome_modal"] = "training_ambassador"
     return HttpResponse(headers={"HX-Redirect": reverse("show_account")})

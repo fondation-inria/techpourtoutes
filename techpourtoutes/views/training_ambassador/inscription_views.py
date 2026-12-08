@@ -22,7 +22,6 @@ from ...utils.funnel import (
     validate_steps,
 )
 from ...utils.login_code import CODE_ERROR, log_in_with_code, send_login_code
-from ..program_views import relay_errors
 
 
 # Every way in from elsewhere on the site starts over, while the URL it redirects to resumes:
@@ -115,7 +114,8 @@ def _create_training_ambassador(request):
         identity=validated["email"] | validated["identity"], studies_form=validated["studies"]
     )
     if result.failure:
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
         return _render_step(request, _FUNNEL.last(answers))
     _funnel(request).clear()
     return _render_step(request, "code", email=result.training_ambassador.email)
@@ -152,7 +152,8 @@ def _handle_program(request):
         training_experience_form=studies,
     )
     if result.failure:
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
         return _render_partner_school_missing(request, may_join_the_program=True)
     funnel.clear()
     # The beneficiaries' own code screen: she lands where their sign-up does.

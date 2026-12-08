@@ -791,8 +791,3 @@ def require_legal_representative(form, minor):
     for field in ("legal_representative_name", "legal_representative_email"):
         if not form.cleaned_data[field]:
             form.add_error(field, "Ce champ est obligatoire.")
-
-
-def relay_errors(request, result):
-    for error in result.errors:
-        messages.error(request, error)
