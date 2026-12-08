@@ -24,12 +24,10 @@ class EmailField(BaseEmailField):
 
     def to_python(self, value):
         value = super().to_python(value)
-        return value.lower() if value else value
-
-    def validate(self, value):
-        super().validate(value)
+        # Checked before lowercasing, which turns the Kelvin sign into a plain "k".
         if not value.isascii():
             raise ValidationError(self.error_messages["accented"], code="accented")
+        return value.lower() if value else value
 
 
 class UploadedImageKeyField(CharField):
