@@ -53,7 +53,7 @@ def test_pre_delete_signal_dispatches_delete_task_after_commit(pro, mock_tasks):
         pro.delete()
         delete_task.delay.assert_not_called()
 
-    delete_task.delay.assert_called_once_with(ext_id=pro_pk, list_ids=[42])
+    delete_task.delay.assert_called_once_with(ext_id=pro_pk, list_ids=[42, 43, 77])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -107,7 +107,7 @@ def test_opt_out_transition_dispatches_delete(pro, mock_tasks):
         reloaded.brevo_sync_enabled = False
         reloaded.save()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
     upsert_task.delay.assert_not_called()
 
 
@@ -124,7 +124,7 @@ def test_opt_out_delete_dispatched_only_once_across_saves(pro, mock_tasks):
         reloaded.save()
         reloaded.save()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -231,7 +231,25 @@ def test_deleting_her_account_dispatches_the_deletion_of_her_contact(pro, mock_t
 
     User.objects.get(pk=pro.pk).delete()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(BREVO_API_KEY="test")
+def test_deleting_her_account_takes_her_contact_out_of_the_lists_of_roles_she_left(
+    training_ambassador, mock_tasks
+):
+    """Migration 0091 made pros training ambassadors without telling Brevo: her contact may still
+    be in the pro list."""
+    _upsert_task, delete_task = mock_tasks
+    training_ambassador.brevo_sync_enabled = True
+    training_ambassador.save()
+
+    User.objects.get(pk=training_ambassador.pk).delete()
+
+    delete_task.delay.assert_called_once_with(
+        ext_id=str(training_ambassador.pk), list_ids=[42, 43, 77]
+    )
 
 
 @pytest.mark.django_db

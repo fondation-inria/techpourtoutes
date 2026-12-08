@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -19,6 +19,16 @@ def _save(user, **data):
 def test_training_ambassador_missing_information_form_requires_the_birth_date():
     form = TrainingAmbassadorMissingInformationForm(data={"level": Level.BAC_3})
     assert "birth_date" in form.errors
+
+
+def test_training_ambassador_missing_information_form_refuses_a_birth_date_to_come():
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+
+    form = TrainingAmbassadorMissingInformationForm(
+        data={"birth_date": tomorrow, "level": Level.BAC_3}
+    )
+
+    assert form.errors["birth_date"] == ["La date de naissance ne peut pas être dans le futur."]
 
 
 def test_training_ambassador_missing_information_form_requires_the_level():
