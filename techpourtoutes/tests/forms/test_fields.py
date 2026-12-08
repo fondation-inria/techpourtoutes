@@ -16,6 +16,13 @@ def test_email_field_leaves_an_omitted_optional_value_alone():
     assert EmailField(required=False).clean("") == ""
 
 
+def test_email_field_rejects_an_accented_domain():
+    with pytest.raises(ValidationError) as error:
+        EmailField().clean("romane@conseil-ia-numérique.fr")
+
+    assert error.value.messages == ["Une adresse mail ne peut pas contenir d'accent."]
+
+
 @pytest.fixture
 def media_root(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path

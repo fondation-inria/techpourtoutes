@@ -17,11 +17,19 @@ class PhoneNumberField(BasePhoneNumberField):
 
 
 class EmailField(BaseEmailField):
-    """Lowercase the address so lookups match how `User.save` stores it."""
+    """Lowercase the address so lookups match how `User.save` stores it, and refuse the
+    accented domains Django accepts: they are taken for typos and never get the mail."""
+
+    default_error_messages = {"accented": _("Une adresse mail ne peut pas contenir d'accent.")}
 
     def to_python(self, value):
         value = super().to_python(value)
         return value.lower() if value else value
+
+    def validate(self, value):
+        super().validate(value)
+        if not value.isascii():
+            raise ValidationError(self.error_messages["accented"], code="accented")
 
 
 class UploadedImageKeyField(CharField):
