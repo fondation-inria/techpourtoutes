@@ -6,14 +6,17 @@ from techpourtoutes.services.school.flag_recommended_schools import FlagRecommen
 pytestmark = pytest.mark.django_db
 
 # Read off the committed lists.
-LISTED_SCHOOL = "6"
+LISTED_SCHOOL = "1967"
 LISTED_FORMATION = "8967"
 UNLISTED_SCHOOL = "13362"
 
 
 @pytest.fixture
 def listed_school(db):
-    school = School(onisep_id=LISTED_SCHOOL, name="Université Jean Moulin - Lyon 3")
+    school = School(
+        onisep_id=LISTED_SCHOOL,
+        name="École nationale supérieure d'arts et métiers - campus Arts et Métiers de Paris",
+    )
     school.save()
     return school
 

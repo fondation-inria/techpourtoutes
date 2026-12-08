@@ -1,350 +1,691 @@
 onisep_id,name
-6,Université Jean Moulin - Lyon 3
-9,Université Paris Dauphine-PSL
-10,Université Paris Nanterre
-16,Université de Brest
-19,Université polytechnique Hauts-de-France
-31,Université Rennes 2
-34,Université de Rennes
-37,Université Toulouse Capitole
 49,Nîmes Université
-50,Université Paris 8 - Vincennes Saint-Denis
-53,Université Jean Monnet Saint-Étienne
-61,Université de Toulouse
 79,Université Sorbonne Nouvelle
-81,Université de Rouen Normandie
-84,Université Paris-Panthéon-Assas
 85,Institut national des langues et civilisations orientales
-93,Université Picardie Jules Verne
-101,Université de Corse
-106,Nantes université
-107,Université de Montpellier Paul-Valéry
-113,Université Toulouse - Jean Jaurès
-117,Université Gustave Eiffel
-148,Université Paris-Est Créteil Val de Marne
-155,Université Lumière - Lyon 2
-167,Université Savoie Mont Blanc
-176,Institut National Universitaire Jean-François Champollion
-177,Université Marie et Louis Pasteur
-181,Université Paris 1 - Panthéon-Sorbonne
-182,Université de Limoges
-185,Université de Toulon
-192,Université de Poitiers
-213,Université d'Orléans
-215,Université de Nouvelle Calédonie
-220,Université Sorbonne Paris Nord
-223,Conservatoire national des arts et métiers
-224,Université de la Polynésie française
-233,Université de Caen Normandie
-236,Université d'Artois
-257,Université Paris-Saclay
-259,Université Évry Paris Saclay
-266,Université de La Réunion
-272,Université Bourgogne Europe
-302,Université Bordeaux Montaigne
-303,Université des Antilles
-324,Le Mans université
-325,Université d'Angers
-359,La Rochelle Université
-366,Université de Lille
-370,Université du Littoral Côte d'Opale
-374,Avignon Université
-376,Université de Bretagne Sud
-378,Université de Reims Champagne-Ardenne
-403,Centre universitaire de formation et de recherche de Mayotte
-417,Université de Guyane
-477,Université de Montpellier
-490,Université Grenoble Alpes
-527,Université Clermont Auvergne
-643,Aix-Marseille Université
-724,Université de Bordeaux
+357,Grenoble INP - UGA (Institut d'ingénierie et de management)
+860,Faculté des sciences et technologies - Département électronique électrotechnique automatique
+862,École Centrale de Lille
 916,"École internationale du papier, de la communication imprimée et des biomatériaux - Grenoble INP-UGA"
+936,Institut supérieur d'agriculture Rhône-Alpes - campus d'Avignon
+971,UFR des sciences
+981,"IUT Grand Ouest Normandie - Pôle de Cherbourg en Cotentin, campus de Saint-Lô"
+1017,Faculté d'informatique
+1035,IUT de Rodez
 1059,ENSCL - École Nationale Supérieure de Chimie de Lille
 1206,Institut national des sciences appliquées Hauts-de-France
 1258,École supérieure des agricultures - campus d'Angers
+1299,Faculté des sciences et techniques
+1334,UFR Sciences et Montagne
+1418,IUT Clermont Auvergne - site du Puy-en-Velay
 1434,EFREI Paris - campus de Villejuif
+1446,"UFR de physique, ingénierie, terre, environnement, mécanique"
 1459,École nationale supérieure des industries chimiques
+1464,Département scientifique interfacultaire
 1493,Isep - École d'ingénieurs du numérique - site de Paris
 1546,Isep - École d'ingénieurs du numérique - site Issy-les-Moulineaux
 1554,Service formation continue et alternance Université Rennes 2
+1679,IUT d'Angers-Cholet
 1697,École nationale supérieure des sciences applicatives et du risque
+1716,UFR de sciences
 1722,Géodata Paris (ex ENSG-Géomatique)
 1728,École nationale supérieure d'ingénieurs du Mans
 1813,École normale supérieure Paris-Saclay
 1857,École des hautes études en santé publique
 1868,École supérieure de physique et de chimie industrielles de la ville de Paris
+1878,Faculté des sciences - Campus Marseille Étoile-Saint-Jérôme
 1942,Institut supérieur de l'aéronautique et de l'espace
 1967,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Paris
+1978,Faculté de sciences et techniques
 2015,École nationale supérieure Mines-Télécom Nord Europe - campus de Lille
+2075,UFR Sciences de l'Homme et de la société
+2149,École supérieure des techniques aéronautiques et de construction automobile - Laval
+2215,IUT de Lille - site de Tourcoing
+2309,IUT Nord Franche-Comté Montbéliard
+2341,Unité de formation de physique
+2374,Institut catholique d'arts et métiers - site de Nantes
+2383,École nationale supérieure de techniques avancées - site de Brest
+2391,"IUT Grand Ouest Normandie - pôle de Caen, campus de Caen"
 2425,École polytechnique universitaire de l'université Sorbonne Université
 2427,École nationale supérieure des mines de Paris - Campus de Paris
 2429,CFA Gobelins l'école de l'image - Campus Paris Saint-Marcel
+2446,IUT de Guadeloupe
+2453,UFR de sciences exactes et naturelles de Guadeloupe
+2481,UFR de sciences et techniques
 2540,Département Afrique et Océan Indien
 2653,École catholique d'arts et métiers de la Fondation ECAM LaSalle - site de Lyon
+2658,CESI école d'ingénieurs - campus de Strasbourg
 2684,École polytechnique universitaire de l'Institut national polytechnique Clermont Auvergne - Clermont Auvergne INP
 2707,École nationale des chartes - PSL
+2724,Institut supérieur des sciences et techniques
+2872,Faculté des sciences et sciences de l'ingénieur
+3046,"UFR des sciences du langage, de l'Homme et de la société"
 3076,École d'ingénieurs en sciences industrielles et numérique - site de Reims
+3141,IUT Clermont Auvergne - site de Clermont-Ferrand
+3151,IUT Bordeaux Montaigne
 3190,École nationale supérieure en génie des technologies industrielles
+3203,Institut des technosciences de l'information et de la communication
 3323,Formation traduction et interprétation
 3349,École nationale supérieure de création industrielle Les Ateliers
+3403,UFR de sciences et technologies
+3407,UFR Systèmes industriels et techniques de communication (Saint-Cloud)
+3544,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Lille
 3548,Gobelins Paris - Campus Saint-Marcel
+3594,UFR des sciences
+3616,École supérieure d'électronique de l'Ouest - site Dijon
 3661,École des ingénieurs de la ville de Paris
 3666,École normale supérieure
 3697,EURECOM
 3722,IG2I - Institut de Génie Informatique et Industriel
+3846,Faculté des sciences - Campus Marseille Luminy
+3951,CESI école d'ingénieurs - campus de Bordeaux
+4145,Institut de la communication
 4170,Institut Galilée
+4211,UFR de lettres et sciences humaines
+4235,Institut universitaire de technologie de l'Aisne - Campus de Soissons
+4256,Institut d'électronique et d'informatique Gaspard Monge
+4291,UFR de droit et sciences politiques
+4302,IUT de Lille - site de Roubaix
 4305,École des Pupilles de l'air et de l'espace
+4308,Département universitaire des sciences d'Agen
 4396,École nationale supérieure de mécanique et des microtechniques
+4481,École nationale supérieure Mines-Télécom Nord Europe - Polyvia formation - campus d'Alençon
+4595,UFR de sciences fondamentales et appliquées
 4628,École polytechnique universitaire de l'université d'Orléans - site d'Orléans
 4666,École supérieure d'agro-développement international
+4885,IUT de Nantes - site de Nantes
+4890,IUT de Valenciennes - campus de Maubeuge
+4906,Centre de gestion universitaire de la Mi-Voix
+4971,École nationale supérieure d'ingénieurs de Bretagne Sud - site de Vannes
 4983,École nationale supérieure des sciences appliquées et de technologie
+4984,UFR Informatique et électronique - ISTIC
 5017,École pour l'informatique et les techniques avancées - site du Kremlin-Bicêtre
 5032,Institut supérieur d'études logistiques - site du Havre
+5175,IUT de Lens
 5249,Département études chinoises
 5250,Institut national des sciences appliquées de Rouen Normandie - site du Havre
 5257,Télécom Physique Strasbourg
+5261,IUT de Ville d'Avray
 5262,Département Europe
+5274,"IUT Grand Ouest Normandie - pôle de Cherbourg en Cotentin, campus de Cherbourg en Cotentin"
 5329,ITECH Lyon
+5396,UFR de sciences et techniques des activités physiques et sportives
+5402,Toulouse School of Management
 5497,École nationale d'ingénieurs de Tarbes
+5503,UFR d'économie de Grenoble
+5518,IUT de Valenciennes - campus du Mont Houy
+5551,UFR de sciences et technologie
 5567,École centrale de Nantes
+5571,IUT de Nantes - site de Carquefou
 5579,"INSA Hauts-de-France - campus de Maubeuge, UPHF"
+5598,IUT Clermont Auvergne - site de Vichy
 5624,École normale supérieure de Rennes
 5638,École nationale supérieure Mines-Télécom Atlantique Bretagne Pays de la Loire - campus de Nantes
 5705,Université de technologie de Compiègne
+5773,IUT d'Aix-Marseille - site de Marseille Luminy
 5833,École supérieure des techniques aéronautiques et de construction automobile - Paris-Saclay
+5918,"IUT Grand Ouest Normandie - pôle de Caen,  campus de Ifs"
+5924,École polytechnique universitaire de l'université d'Orléans - site de Chartres
+6001,IUT Nord Franche-Comté  Belfort
 6008,École supérieure d'ingénieurs en agroalimentaire de Bretagne Atlantique - site de Brest - Bretagne INP
+6021,UFR de sciences et techniques
+6022,Cnam Cholet
 6161,Université de technologie de Belfort-Montbéliard - campus de Belfort
+6166,Faculté des sciences économiques
+6187,École nationale supérieure maritime - site de Marseille
+6191,Centre d'enseignement et de recherche en informatique
+6204,Institut d'administration des entreprises Aix - Aix-Marseille Graduate School of Management
+6253,IUT de Brest-Morlaix - site de Brest
 6268,École et observatoire des sciences de la Terre de Strasbourg
+6339,Institut d'administration des entreprises Grenoble INP - site de Valence
+6362,IUT de Laval
+6522,UFR des sciences économiques et gestion - Économie
+6532,IUT de Villetaneuse
 6568,Institut supérieur de l'automobile et des transports - site de Nevers
 6682,ITEEM
 6736,Département études coréennes
+6772,IUT 2 de Grenoble
 6827,École normale supérieure de Lyon
+6830,"UFR Anthropologie, sociologie, science politique"
 6898,Filière commerce international
+7185,IUT de Châlons
+7199,"UFR de sciences économiques, gestion, mathématiques, informatique"
+7223,Institut d'administration des entreprises
+7313,UFR des sciences et techniques des activités physiques et sportives
 7418,"École supérieure de chimie, physique, électronique de Lyon"
+7431,IUT Le Creusot
+7463,Institut supérieur de l'électronique et du numérique Yncréa Ouest - campus de Nantes
 7479,3iL Ingénieurs - site de Limoges
 7508,CY Tech - campus de Cergy
 7550,ISTY UVSQ - campus de Mantes en Yvelines
+7636,Centre de gestion universitaire Saint-Louis
 7646,Institut national des sciences appliquées de Rouen Normandie - site de Rouen
 7774,École des hautes études en sciences sociales
 7791,"INSA Hauts-de-France - campus du Mont Houy, UPHF"
 7854,ESME - campus d'Ivry-sur-Seine
+7866,UFR des sciences
+7867,NEOMA Business School
 7967,École de biologie industrielle
 8047,Institut catholique d'arts et métiers - site de Lille
+8058,UFR des sciences et techniques - site du Madrillet
 8062,École polytechnique universitaire de Nantes Université
+8063,Département Master des sciences des organisations
 8064,École nationale supérieure de techniques avancées site de Palaiseau
+8084,IUT de Blagnac
 8091,École supérieure du soudage et de ses applications
+8145,IUT de Béziers
 8174,École d'ingénieurs de Purpan
+8193,IUT de Roanne
+8231,IUT 1 (campus - Saint-Martin-d'Hères)
 8262,Institut national des sciences appliquées de Rennes
+8263,École nationale supérieure maritime - site de Saint-Malo
 8334,École d'ingénieurs généralistes
 8340,Institut d'administration des entreprises - Grenoble INP
+8373,IUT Toulouse Auch Castres - site de Castres
+8400,Cnam sécurité défense
+8402,IUT d'Aix-Marseille - site Gaston Berger
+8403,Faculté des sciences - Campus Aix Montperrin
 8476,"École nationale supérieure de matériaux, d'agroalimentaire et de chimie"
 8496,École supérieure d'ingénieurs Léonard de Vinci - campus de Paris
 8546,ECAM Louis de Broglie - campus de Rennes
+8673,IUT de Saint-Pierre
+8697,IUT de Chartres
 8757,École polytechnique universitaire de Nantes Université
+8763,IAE Nantes - Economie et management
 8774,École nationale supérieure de l'électronique et de ses applications
 8838,Filière didactique des langues
+8898,IUT de Saint-Denis
+8901,IUT de Créteil-Vitry (site de Créteil)
+8940,IUT de Nîmes
 8949,École nationale supérieure de chimie de Rennes
 8969,École nationale supérieure des ingénieurs en arts chimiques et technologiques - Toulouse INP
+8970,CFA Union université économie
+9005,Institut polytechnique des sciences avancées - campus de Lyon
+9011,Départements de formation et recherche
+9048,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Cluny
+9101,UFR des sciences de Montpellier
+9132,"UFR Informatique, mathématiques et mathématiques appliquées"
+9179,ESME - campus de Lyon
 9238,École supérieure d'ingénieurs Réunion Océan Indien
+9251,IUT Clermont Auvergne - site d'Aurillac
+9322,IUT Chalon-sur-Saône
+9372,IUT de Rennes
 9383,École nationale supérieure de mécanique et d'aérotechnique
+9407,IUT de Cachan
 9532,Centrale Lyon ENISE (École nationale d'ingénieurs de Saint-Étienne de l'École centrale de Lyon)
+9541,IUT d'Orléans
 9557,École supérieure de biologie - biochimie - biotechnologies
 9586,École nationale supérieure des mines de Saint-Étienne - campus de Saint-Étienne
 9610,École polytechnique universitaire de Bourgogne (ex ESIREM) - site de Dijon
+9635,IUT de l'Indre - site de Châteauroux
 9649,École nationale supérieure maritime - site du Havre
 9688,École d'ingénieurs SIGMA Clermont - Clermont Auvergne INP
+9690,École pour l'informatique et les techniques avancées - site de Rennes
+9854,IUT de Toulon Site de Toulon
+9913,IUT d'Avignon
+9940,Département mathématiques et informatique de la décision et des organisations
+9963,Faculté des sciences et technologies - Département sciences de la terre
 9971,École polytechnique universitaire de Savoie - site d'Annecy
 10013,Institut Mines-Télécom Business School
+10044,"UFR Études, recherche et ingénierie en Territoires - Environnements - Sociétés"
 10072,École nationale des ponts et chaussées - site de Champs-sur-Marne
 10113,École supérieure d'ingénieurs des travaux de la construction de Metz
 10130,Institut supérieur de l'électronique et du numérique Yncréa Ouest - campus de Brest
+10147,École nationale supérieure d'arts et métiers - campus Arts et Métiers d'Angers
+10172,CESI école d'ingénieurs - campus de Dijon
 10282,École polytechnique universitaire de l'Université Lyon - 1 - site de Villeurbanne
 10298,École nationale d'ingénieurs de Brest - Bretagne INP
 10300,École navale
+10430,Faculté des sciences et techniques
 10466,École supérieure d'informatique électronique automatique - campus de Paris
+10564,CESI école d'ingénieurs - campus de Rouen
+10652,Pôle licences
 10660,École polytechnique universitaire de l'université d'Aix-Marseille - site de Luminy
+10683,IUT de Créteil-Vitry (site de Vitry-sur-Seine)
 10745,École supérieure de biotechnologie de Strasbourg
 10818,Institut national des sciences et techniques nucléaires
 10835,École nationale supérieure des Mines d'Albi - IMT Mines Albi
 10841,"ENS d'électrotechnique, électronique, informatique, hydraulique, télécommunications - Toulouse INP"
 10859,Institut Agro Montpellier
+10897,AgroParisTech - Centre de Montpellier
+10905,Institut catholique d'arts et métiers - site de Vendée
+10945,IUT de Toulon Site de La Garde
+10955,IUT du Limousin - site de Brive
+10956,Faculté des sciences et techniques
+10979,Ensemble universitaire de Gavy - antenne universitaire Nantes
+11024,École polytechnique universitaire de Bourgogne (ex ESIREM) - site du Creusot
+11036,IUT de Montpellier
+11040,IUT d'Orsay
+11071,ECAM-EPMI - site de Grasse
 11085,École nationale supérieure Mines-Télécom Nord Europe - campus de Douai
+11093,École polytechnique universitaire de Savoie - site de Chambery
+11098,IUT de La Roche sur Yon
+11174,École nationale supérieure des mines de Saint-Étienne - Campus Provence
+11188,IUT de Saint-Malo
 11250,ENSIL-ENSCI - site de Limoges
+11325,Faculté des sciences
+11374,IUT d'Aix-Marseille - site de Saint-Jérôme Marseille
 11390,École nationale supérieure des technologies et industries du bois
+11405,CFA des universités Centre-Val de Loire
 11412,Institut polytechnique des sciences avancées - campus d'Ivry-sur-Seine
+11540,IUT Toulouse Auch Castres - site de Toulouse
 11548,École nationale supérieure d'ingénieurs de Reims
+11570,Institut polytechnique UniLaSalle - campus de Rennes
+11576,CFA Gobelins l'école de l'image - Campus Paris Gambetta
+11710,"Faculté des sciences économiques, sociales et des territoires - Institut des sciences économiques et du management"
+11720,École supérieure d'informatique électronique automatique - campus de Laval
 11747,École nationale supérieure d'informatique pour l'industrie et l'entreprise
+11752,IUT de Kourou
 11784,Service formation continue et alternance Université Rennes
 11788,École nationale supérieure de technologie des biomolécules de Bordeaux
+11824,"UFR des sciences économiques, de gestion, de géographie et d'aménagement des territoires"
+11831,"IUT Grand Ouest Normandie - pôle de Caen,  campus de Lisieux"
+11860,IUT de Montreuil
 11919,École supérieure de chimie organique et minérale
 11922,Institut national des sciences et techniques nucléaires
 11946,École nationale de la météorologie
 11957,École de l'air et de l'espace
+11998,Institut polytechnique UniLaSalle - campus de Rouen
 12077,École nationale de la statistique et de l'analyse de l'information
+12127,École polytechnique universitaire de l'université Clermont Auvergne - Clermont Auvergne INP - site de Montluçon
 12142,École nationale supérieure des Mines de Nancy - site de Nancy
 12143,École nationale supérieure d'électricité et de mécanique
+12173,Faculté des sciences et technologies - Département informatique
+12244,IUT d'Évry (site Le Pelvoux - GEII)
+12245,UFR Systèmes industriels et techniques de communication (Ville d'Avray)
 12264,École polytechnique universitaire de l'université de Montpellier - site de Montpellier
 12352,Département études russes
 12431,Institut national des sciences appliquées de Strasbourg
+12436,IUT d'Annecy
+12479,UFR de sciences exactes et naturelles
+12533,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Bordeaux Talence
+12544,IUT d'Aix-Marseille - site de Salon de Provence
+12619,IUT Lumière
+12635,AgroParisTech - Centre de Clermont-Ferrand
+12653,"UFR Sciences, techniques et gestion de l'industrie site Belfort"
+12738,UFR 09 École d'histoire de la Sorbonne
 12767,ACESTE-Conservatoire national des arts et métiers
+12915,Institut catholique d'arts et métiers - site de Bretagne
+12990,IUT de Tarbes
+13067,IUT de Chambéry
+13177,IUT de Valence
+13186,IUT de Lannion
 13213,"École nationale supérieure de l'énergie, l'eau et l'environnement - Grenoble INP-UGA"
 13238,Institut supérieur d'ingénieurs de Franche-Comté
 13250,Institut national des sciences appliquées de Lyon - site de Lyon
 13277,École nationale supérieure de Chimie de Paris - PSL
+13278,CFA des sciences et technologies du vivant
 13282,Filière relations internationales
+13289,Département sciences Drôme Ardèche - site Briffaut
 13406,Campus Supérieur de Marseille - ISBA TP
+13552,École nationale supérieure Mines-Télécom Nord Europe - InGHénia - campus de Valenciennes
+13596,"UFR de droit, administration économique et sociale et administration publique"
+13607,AgroParisTech - Centre de Nancy
+13615,UFR Sciences et techniques
 13656,École nationale supérieure des Mines d'Alès - IMT Mines Alès
+13660,UFR de sciences et techniques
 13694,École supérieure des technologies industrielles avancées
 13704,École nationale supérieure de cognitique
+13720,UFR Sciences et technologies du numérique
+13745,"Sciences Po, campus de Poitiers"
+13784,Institut d'administration des entreprises
+13843,Faculté d'économie et de gestion - Campus Aix - site Pauliane
+13973,École supérieure d'informatique électronique automatique - campus d'Ivry-sur-Seine
+13980,"UFR Sciences, Technologies"
 14008,École nationale supérieure d'informatique et de mathématiques appliquées - Grenoble INP-UGA
 14054,"École nationale supérieure en environnement, géoressources et ingénierie du développement durable"
+14063,École d'ingénieurs des sciences aérospatiales - campus de Bordeaux
+14098,"UFR Sciences, techniques et gestion de l'industrie site Montbéliard"
+14114,"UFR Sciences, espaces, sociétés"
+14153,Institut francilien des sciences appliquées
 14198,École polytechnique
+14281,IUT de Vannes
+14297,CFA EVE (Évry Val d'Essonne) (siège administratif)
+14314,"Faculté des humanités, lettres et sociétés - Campus des quais"
 14353,École nationale de la statistique et de l'administration économique
 14393,Département Asie du Sud Est et Pacifique
+14433,IUT de Sénart - Fontainebleau (site Sénart)
 14494,École nationale supérieure de chimie de Montpellier
+14513,Descartes SUP
 14534,ENTPE Lyon
 14564,Télécom Nancy - Lorraine INP
+14573,IUT Dijon - Auxerre - Nevers - site de Dijon
+14586,École nationale supérieure d'arts et métiers - campus Arts et Métiers d'Aix-en-Provence
+14587,CFA interconsulaire Méditerranée
+14604,CNAM Saint-Denis
 14692,École nationale supérieure d'ingénieurs Sud Alsace
+14862,CESI école d'ingénieurs - campus de Pau
+14913,Faculté des sciences et technologies - Département mathématiques
 14918,CESI école d'ingénieurs - campus de Paris Nanterre
+14926,IUT de Sénart - Fontainebleau (site Fontainebleau)
+14927,IUT de Marne-la-Vallée (site Meaux)
+14930,IUT de Marne-La-Vallée (site Champs-sur-Marne)
+14955,CESI école d'ingénieurs - campus de Nancy
+14963,UFR Mathématiques
+14965,École pour l'informatique et les techniques avancées - site de Strasbourg
+14988,IUT de Béthune
+15067,École nationale supérieure Mines-Télécom Atlantique Bretagne Pays de la Loire - campus de Brest
 15079,Institut supérieur des matériaux du Mans - ISMANS CESI Le Mans
 15081,École européenne d'ingénieurs en génie des matériaux
+15181,École nationale supérieure des Mines de Nancy - Institut supérieur d'ingénierie de la conception - site de Saint-Dié-des-Vosges
+15250,IUT d'Aix-Marseille - site d'Arles
 15308,ESIGELEC - site de Rouen
 15309,École polytechnique universitaire de l'Université Côte d'Azur
+15310,"Sciences Po, campus de Menton"
+15311,"Sciences Po, campus de Nancy"
+15312,"Sciences Po Paris, campus de Dijon"
 15322,École d'ingénieurs de l'université de Toulon
+15391,Faculté des sciences et technologies - Département physique
+15392,IUT de Lille - site de la Cité scientifique
+15396,Faculté des sciences et technologies - Département biologie
 15400,École européenne de chimie polymères et matériaux
+15415,Cnam Grenoble
+15457,IUT du Limousin
+15464,UFR de sciences et techniques
+15517,"Sciences Po, campus du Havre"
 15526,École nationale supérieure en systèmes avancés et réseaux - Grenoble INP-UGA
 15530,École nationale supérieure d'agronomie et des industries alimentaires
 15535,École nationale supérieure de géologie
+15613,CESI école d'ingénieurs - campus de Pau - site d'Assat
 15638,École nationale supérieure d'ingénieurs de Bretagne Sud - site de Lorient
+15639,IUT Rouen site d'Elbeuf
 15653,École supérieure de fonderie et de forge
+15692,UFR 06 École de management de la Sorbonne
 15747,NEOMA Business School
 15763,École pratique des hautes études - PSL
 15764,Filière communication interculturelle et internationale
+15804,CESI école d'ingénieurs - campus du Mans
 15845,CFA IFP School
+15927,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Châlons-en-Champagne
+15929,Institut polytechnique UniLaSalle - campus d'Amiens
+15933,CESI école d'ingénieurs - campus de Saint-Nazaire
+15935,ESME - campus de Paris
+15939,"Faculté d'économie et de gestion - Campus Marseille, site Colbert"
+15967,"UFR Droit, économie, gestion"
 15981,École polytechnique universitaire de l'université de Tours
 16003,École centrale d'électronique - Groupe ECE - campus de Paris
+16031,Faculté des sciences et sciences de l'ingénieur
+16062,IUT de Reims
 16070,École d'ingénieurs du littoral Côte d'Opale - site de Dunkerque
+16107,Faculté de sciences fondamentales et appliquées
 16163,EPF école d'ingénieurs généralistes - site de Paris-Cachan
+16250,Département licence sciences et technologies
+16266,UFR de mathématiques
+16305,Faculté des sciences Jean Perrin
 16356,"Département études indiennes, sud-asiatiques et tibétaines"
 16368,ISTY UVSQ - campus de Vélizy-Villacoublay
 16414,École supérieure du bois - campus de Nantes
+16423,CentraleSupélec - campus de Rennes
 16434,CentraleSupélec - campus de Paris-Saclay
 16435,EICnam Hauts-de-France - site d'Amiens
+16505,IUT de Lorient-Pontivy - site de Lorient
+16526,École nationale de l'aviation civile - campus de Montpellier
+16550,CESI école d'ingénieurs - campus de Reims
+16552,Institut polytechnique des sciences avancées - campus de Toulouse
 16553,ICAM - pôle de formation professionnelle
 16567,École polytechnique universitaire de l'université Lille
+16570,Institut d'administration des entreprises - Campus de la Manufacture des Tabacs
 16584,EICnam Nouvelle-Aquitaine - site de Limoges
+16610,EPF école d'ingénieurs généralistes - site de Troyes
 16645,École polytechnique universitaire de l'université d'Aix-Marseille - site de Château Gombert
 16655,Institut supérieur aquitain du bâtiment et des travaux publics
 16666,ECAM-EPMI - site de Cergy
 16681,Institut supérieur de l'automobile et des transports - site d'Auxerre
 16697,Institut national des sciences appliquées Centre-Val de Loire - site de Bourges
+16700,École d'ingénieur de l'université de Caen - site de Caen
 16725,ENS pour la performance industrielle et la maintenance aéronautique
+16727,ESTP - Grande école d'ingénieurs de la construction - campus de Dijon
+16732,Cnam Bretagne
+16743,École universitaire de physique et d'ingénierie
 16747,Université de Caen Normandie - SUFCA
 16752,Département études japonaises
 16767,"Sciences Po, campus de Paris"
 16821,École nationale supérieure agronomique de Toulouse - Toulouse INP
+16823,CESI école d'ingénieurs - campus de Caen
+16863,Faculté des sciences et technologies - Département mécanique
+16873,IUT de Saint-Étienne
 16880,École supérieure d'ingénieurs des travaux de la construction de Paris
 16881,École nationale de l'aviation civile - campus de Toulouse
 16882,École nationale supérieure des sciences agronomiques de Bordeaux Aquitaine
 16883,Institut d'administration des entreprises de La Réunion
 16940,École supérieure d'ingénieurs en agroalimentaire de Bretagne Atlantique - site de Quimper - Bretagne INP
+16949,UFR Sciences sociales
+16951,CESI école d'ingénieurs - campus d'Arras
 16975,Université Paris Sciences et Lettres
+16982,CESI école d'ingénieurs - campus de Lille
+17020,École nationale supérieure Mines-Télécom Nord Europe - campus de Dunkerque
 17022,École d'ingénieurs du littoral Côte d'Opale - site de Saint-Omer Longuenesse
+17024,École supérieure d'informatique électronique automatique - campus d'Agen
+17051,Cnam Régional Grand Est
 17055,École d'ingénieurs en énergies renouvelables
 17072,Télécom Saint-Étienne - site de Saint-Étienne
 17074,Institut national des sciences appliquées de Toulouse - site de Toulouse
+17155,ESME - campus de Lille
+17173,CESI école d'ingénieurs - campus d'Aix-en-Provence
 17183,Institut polytechnique UniLaSalle - campus de Beauvais
+17209,"Département de sciences, technologies, santé"
 17210,Institut supérieur d'informatique de modélisation et de leurs applications - Clermont Auvergne INP
+17222,NEOMA Business School
 17281,Builders École d'ingénieurs - site de Caen
 17287,Institut supérieur de biotechnologies de Paris - campus de Villejuif
 17294,École nationale supérieure de chimie de Mulhouse
+17330,IUT de Nouvelle-Calédonie
 17348,Institut supérieur d'agriculture Rhône-Alpes - campus de Lyon
+17359,Cnam Lyon Métropole
+17462,IUT Clermont Auvergne - site de Montluçon
+17471,"UFR 6 Éducation et sciences pour lettres, langues, arts et sciences humaines et sociales"
+17472,École nationale supérieure maritime - site de Nantes
+17563,Conservatoire national des arts et métiers Bourgogne-Franche-Comté - Chalon-sur-Saône
+17582,Département licence sciences et technologies
 17598,ESTP - Grande école d'ingénieurs de la construction - campus de Cachan
+17604,École polytechnique universitaire de l'université de Montpellier - site de Nîmes
+17614,Institut national des transports internationaux et des ports
+17638,Institut supérieur de l'électronique et du numérique Yncréa Méditerranée - campus de Marseille
+17640,IUT de La Rochelle
+17641,IUT d'Angoulême
+17642,IUT de Poitiers - Niort - Châtellerault - site de Niort
+17643,IUT de Poitiers - Niort - Châtellerault - site de Châtellerault
+17645,IUT de Poitiers - Niort - Châtellerault - site de Poitiers campus
 17687,EICnam Grand Est - site de Reims
+17691,3iL Ingénieurs - site de Rodez
 17696,École publique d'ingénieurs de la santé et du numérique
 17720,École nationale du génie de l'eau et de l'environnement de Strasbourg
 17721,Institut Agro Rennes-Angers - campus d'Angers
+17761,École supérieure angevine d'informatique et de productique - site d'Aix-en-Provence
 17767,Télécom SudParis - site de Palaiseau
+17796,École d'ingénieur informatique et systèmes d'information pour la santé
+17797,EICnam PACA - site d'Avignon - Académie Vaucluse Provence
+17800,GAMAGORA
+17814,Cnam - École nationale du jeu et des médias interactifs numériques
 17828,École polytechnique universitaire de l'université d'Angers
+17847,École nationale supérieure Mines-Télécom Atlantique Bretagne Pays de la Loire - campus de Rennes
+17864,École pour l'informatique et les techniques avancées - site de Lyon
+17876,CESI école d'ingénieurs - campus de Toulouse
 17889,JUNIA Institut supérieur d'agriculture
 17912,Département de la formation et des Etudes Doctorales (DFED) de Institut de physique du globe de Paris
 17914,Muséum national d'histoire naturelle
+17949,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Chalon-sur-Saône
+17958,Institut catholique d'arts et métiers - site de Grand Paris Sud
 17975,"École nationale supérieure d'électronique, informatique, télécommunications, mathématiques et mécanique de Bordeaux"
+17990,UFR 27 Mathématiques et informatique
+18001,IUT Rouen site de Mont-Saint-Aignan
 18003,Département Eurasie
 18004,Département études hébraïques et juives
 18005,Département études arabes
+18015,IUT Dijon - Auxerre - Nevers - site d'Auxerre
 18038,École d'ingénieurs en sciences industrielles et numérique - site de Charleville-Mézières
 18061,Institut national des sciences appliquées Centre-Val de Loire - site de Blois
 18136,École supérieure d'ingénieurs en technologies innovantes
 18181,ISART Digital
 18192,École supérieure d'ingénieurs de Rennes - campus de Rennes
+18195,CESI école d'ingénieurs - campus d'Orléans
+18226,UFR Sciences et techniques
 18228,École polytechnique universitaire de l'Université Lyon 1 - site de Roanne
+18280,Départements d'enseignement et de recherche
+18336,Institut catholique d'arts et métiers - site de Strasbourg-Europe
 18345,Conservatoire national des arts et métiers de la Guadeloupe
 18369,École supérieure angevine d'informatique et de productique - site d'Angers
 18402,Gobelins Paris - Campus Gambetta
+18450,Institut littoral urbain durable intelligent
 18464,CY Tech - campus de Pau
 18486,École nationale supérieure d'ingénieurs de Caen et centre de recherche
 18499,Télécom SudParis - site d'Évry
+18510,Unité de formation d'informatique
 18528,École d'ingénieurs des sciences aérospatiales - campus de Saint-Quentin
+18552,IUT de Troyes
+18567,UFR Biologie
+18577,UFR des sciences et techniques
 18581,École nationale supérieure en génie des systèmes et de l'innovation
 18587,École d'ingénieurs du littoral Côte d'Opale - site de Calais
 18637,École d'ingénieurs Denis Diderot Paris
+18640,Centre de formation d'apprentis de l'Université de La Réunion
+18654,EICnam Pays-de-la-Loire - site de La Roche-sur-Yon
 18655,Institut Agro Montpellier
+18674,Institut Agro Rennes-Angers - campus de Rennes
 18679,Institut Agro Dijon
 18681,École nationale d'ingénieurs de Metz
+18688,CESI école d'ingénieurs - campus de Lyon
+18712,CESI école d'ingénieurs - campus de Nice
+18742,CESI école d'ingénieurs - campus de La Rochelle
 18776,EICnam Grand Est - site de Strasbourg
 18777,EICnam Grand Est - site de Nancy
 18778,EICnam Paris et Ile-de-France - campus de Paris
+18780,Institut catholique d'arts et métiers - site de Toulouse
 18796,Filière traitement automatique des langues
 18804,École polytechnique universitaire de l'Université de Lorraine - Polytech Nancy
+18842,"Faculté des sciences - Campus Marseille Étoile, Site de Château-Gombert"
 18870,École d'ingénieurs - Paoli Tech de l'Université de Corse
+18903,CentraleSupélec - campus de Metz
+18914,IUT 1 (site Grenoble - Martyrs)
 18921,Conservatoire national des arts et métiers de la Martinique
+18994,Centre de gestion universitaire de la Citadelle
+18996,Faculté des sciences appliquées
 19007,EICnam Nouvelle-Aquitaine - site de Niort
+19020,IUT du littoral de Calais
+19041,IUT de Bordeaux - Site de Bordeaux-Gradignan
+19049,École centrale d'électronique - Groupe ECE - campus de Lyon
 19061,AgroParisTech - Centre de Paris-Saclay
 19083,"Université de Toulouse, sciences, ingénierie et technologie"
+19090,École nationale de l'enseignement professionnel supérieur
 19104,"École nationale supérieure de physique, électronique, matériaux - Grenoble INP-UGA"
 19117,EICnam Nouvelle-Aquitaine - site de Poitiers
 19123,EICnam Grand Est - site de Metz
+19138,Faculté des sciences - Campus Marseille Centre
+19140,Institut universitaire de technologie d'Amiens
 19169,École polytechnique universitaire Grenoble INP-UGA
+19172,Observatoire des sciences de l'Univers en région Centre
 19197,ESIEE Paris
 19204,Institut supérieur de mécanique de Paris
+19220,UFR Sciences des territoires et de la communication
+19231,CESI école d'ingénieurs - campus d'Angoulême
+19242,CESI école d'ingénieurs - campus de Brest
 19293,École polytechnique universitaire de Paris Saclay
 19296,École centrale de Lyon
+19304,Faculté des sciences et ingénierie
 19342,VetAgro Sup - campus vétérinaire de Lyon
+19356,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Metz
+19364,Conservatoire national des arts et métiers Bourgogne-Franche-Comté - Belfort
 19372,EICnam Normandie - ITII Normandie
 19376,École nationale supérieure de Génie industriel - Grenoble INP-UGA
 19435,Institut supérieur de l'électronique et du numérique Yncréa Méditerranée - campus de Toulon
 19453,École supérieure d'électronique de l'Ouest - site Angers
+19503,IUT de Bobigny (Département MMI)
 19518,CFA Université Bordeaux Montaigne
+19524,"Sciences Po, campus de Reims"
+19593,Institut supérieur de l'électronique et du numérique Yncréa Ouest - campus de Rennes
 19645,Centre des hautes études de la construction
+19656,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Chambéry
 19672,Université de technologie de Troyes - site de Troyes
 19675,Centrale Méditerranée - campus de Marseille
+19681,École pour l'informatique et les techniques avancées - site de Toulouse
+19683,EPF école d'ingénieurs généralistes - site de Montpellier
 19706,EICnam Nouvelle-Aquitaine - site d'Angoulême
 19740,École nationale supérieure des arts et industries textiles
+19782,ESME - campus de Bordeaux
+21661,École supérieure des agricultures - Paris - St Quentin
 21696,Institut national des sciences appliquées de Lyon - site Oyonnax
+21703,Institut supérieur de biotechnologies de Paris - campus de Lyon
+21707,École supérieure d'électronique de l'Ouest - site Paris-Vélizy
+21734,CFA ISARA-ISEMA
 21738,Université de technologie de Troyes - site de Nogent
 21754,École polytechnique universitaire de l'université d'Aix-Marseille - site de Saint-Jérôme
+21762,Graduate School Computer Science
+21808,IUT Dijon - Auxerre - Nevers - site de Nevers
 21822,Conservatoire national des arts et métiers PACA
+21916,Builders École d'ingénieurs - site de Lyon (exESITC Lyon)
+21957,EFREI Paris - campus de Bordeaux
+21960,CESI école d'ingénieurs - campus de Montpellier
+21973,Institut supérieur de l'électronique et du numérique Yncréa Ouest - campus de Caen
 21991,ESIEE-IT - École d'ingénieurs - CCI Paris Ile de France Éducation - site de Pontoise
+22145,Institut d'administration des entreprises de Nouvelle-Calédonie
+22183,Cnam ARA
 22199,Clermont Auvergne INP
+22201,École d'ingénieurs du littoral Côte d'Opale - site de Boulogne-sur-Mer
+22259,ENSIL-ENSCI - site d'Egletons
+22288,École supérieure des techniques aéronautiques et de construction automobile - Bordeaux
 22391,EICnam PACA - site de Toulon
 22392,EICnam Nouvelle Aquitaine - site de Châtellerault
+22393,EICnam Hauts-de-France - PROMEO - site de Beauvais
+22549,Institut supérieur d'études logistiques - CFAI Mécavenir - site de Puteaux
+22555,AgroParisTech - Centre d'Orléans
+22615,Cnam Occitanie - site de Montpellier
+22621,Cnam Occitanie - site de Toulouse
+22643,EICnam Paris et Ile-de-France - campus de Mantes-la-Jolie
+22644,EICnam Paris et Ile-de-France - campus de Saint-Denis
+22774,Cnam La Roche-sur-Yon
+22799,École supérieure d'ingénieurs Léonard de Vinci - campus de Nantes
+22803,Service formation professionnelle et alternance
+22925,IUT de Dole
+22963,ECAM-EPMI - site de Cachan
+22965,Centrale Méditerranée - Campus de Nice
 22977,Centrale Lille Institut
+22979,ESTP - Grande école d'ingénieurs de la construction - campus d'Orléans
 23057,École des hautes études en santé publique - site de Paris-Nord
+23132,École centrale d'électronique - Groupe ECE - campus de Bordeaux
 23177,ESIEE-IT - CCI Paris Ile de France Éducation - campus de Pontoise
 23251,Section langues et cultures des Amériques
 23254,Formation sciences du langage
+23341,Institut supérieur de l'électronique et du numérique Yncréa Ouest - campus de Paris - Antony
+23424,Faculté de sciences fondamentales et appliquées - site du Futuroscope
+23443,ENSIL-ENSCI - site de Brive
+23480,EPF école d'ingénieurs généralistes - site de Saint-Nazaire
+23499,École supérieure d'ingénieurs Léonard de Vinci - campus cyber
+23524,3iL Ingénieurs - site de Nantes
+23697,DUNEO - CFA de l'ULCO
+23733,Département de formation et recherche sciences et technologies
 23795,École d'ingénieurs Jules Verne - site d'Amiens
 23797,École d'ingénieurs Jules Verne - site de Saint-Quentin
+23802,ESIGELEC - site de Poitiers
+24012,École nationale supérieure d'arts et métiers - campus Arts et Métiers de Saint-Étienne - ISTP
+24013,CFA AMTalents
+24032,École supérieure du bois - campus de Lyon
+24097,Université de technologie de Belfort-Montbéliard - campus de Montbéliard
 24098,Université de technologie de Belfort-Montbéliard - campus de Sevenans
 24124,École polytechnique universitaire de l'Université Lyon 1 - site de Bourg-en-Bresse
 24150,Mediterranean Institute of Robotics and Automation - Aflokkat Ajaccio
 24198,Conservatoire national des arts et métiers - site de Paris
-24211,Université de technologie de Tarbes Occitanie Pyrénées
+24249,"Faculté d'économie et de gestion - campus Marseille, site îlot Bernard Dubois"
+24355,Institut Evering Bordeaux
 24515,MIRA - AFLOKKAT Ajaccio
 24521,MIRA -AFLOKKAT Furiani
+24552,EICnam Grand Est - site de Saint-Dié-des-Vosges
+24553,EICnam Grand Est - UIMM Alsace - site d'Eckbolsheim
+24658,Isep - École d'ingénieurs du numérique - site de Bordeaux
 24764,Bretagne INP
 24822,Institut national des sciences appliquées - Martinique Caraïbe
+24916,CESI école d'ingénieurs - campus de Tours
+24918,CESI école d'ingénieurs - campus de Grenoble
+24925,CESI école d'ingénieurs - campus de Nantes
+24941,École supérieure d'ingénieurs Léonard de Vinci - campus de Montpellier
+25133,EICnam Paris et Ile-de-France - campus de Mantes-la-Ville
+25262,ESTP - Grande école d'ingénieurs de la construction - ECIR - campus d'Aix-en-Provence
 25391,EICnam Bretagne - Institut Boussingault
+25420,ECAM Louis de Broglie - campus de Cherbourg-en-Cotentin
 25504,ISART Digital
+25588,École centrale d'électronique - Groupe ECE - campus de Rennes
+25589,École centrale d'électronique - Groupe ECE - campus de Marseille
+25620,École polytechnique universitaire de l'université de Montpellier - site de Béziers
+25631,École supérieure du bois - campus de Versailles
+25649,Télécom Saint-Étienne - site de Roanne
+25650,ESIEE-IT - École d'ingénieurs - CCI Paris Ile-de-France Éducation - site de Paris
 25706,Observatoire de Paris - PSL
+25755,CFA de l'Institut de soudure de Yutz

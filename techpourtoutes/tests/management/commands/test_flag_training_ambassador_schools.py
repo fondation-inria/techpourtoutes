@@ -18,7 +18,7 @@ def test_flag_marks_the_schools_listed_in_the_committed_file():
 
     call_command("flag_training_ambassador_schools")
 
-    assert School.objects.training_ambassador().count() == 90
+    assert School.objects.training_ambassador().count() == 54
 
 
 def test_flag_survives_a_later_school_import():
@@ -27,7 +27,7 @@ def test_flag_survives_a_later_school_import():
 
     call_command("import_onisep_schools", sample=True)
 
-    assert School.objects.training_ambassador().count() == 90
+    assert School.objects.training_ambassador().count() == 54
 
 
 def test_if_empty_skips_when_schools_are_already_flagged():

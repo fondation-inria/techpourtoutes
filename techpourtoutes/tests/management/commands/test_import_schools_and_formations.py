@@ -19,8 +19,8 @@ def test_the_master_command_imports_everything_in_order():
     assert Formation.objects.count() == 149
     # The actions need both ends imported first: a wrong order would leave this at zero.
     assert FormationAction.objects.count() == 200
-    assert School.objects.training_ambassador().count() == 90
-    assert School.objects.filter(recommended=True).count() == 49
+    assert School.objects.training_ambassador().count() == 54
+    assert School.objects.filter(recommended=True).count() == 56
 
 
 def test_running_twice_changes_no_count():
@@ -34,8 +34,8 @@ def test_running_twice_changes_no_count():
         Formation.objects.count(),
         FormationAction.objects.count(),
     ) == counts
-    assert School.objects.training_ambassador().count() == 90
-    assert School.objects.filter(recommended=True).count() == 49
+    assert School.objects.training_ambassador().count() == 54
+    assert School.objects.filter(recommended=True).count() == 56
 
 
 def test_if_empty_is_forwarded_to_every_step():
@@ -74,8 +74,8 @@ def test_async_runs_the_same_import_when_celery_is_eager():
     assert School.objects.count() == 188
     assert Formation.objects.count() == 149
     assert FormationAction.objects.count() == 200
-    assert School.objects.training_ambassador().count() == 90
-    assert School.objects.filter(recommended=True).count() == 49
+    assert School.objects.training_ambassador().count() == 54
+    assert School.objects.filter(recommended=True).count() == 56
 
 
 def test_the_carif_oref_links_are_in_place_before_the_recommendation():

@@ -15,4 +15,4 @@ def test_the_task_flags_the_curated_schools():
 
     flag_training_ambassador_schools_task()
 
-    assert School.objects.training_ambassador().count() == 90
+    assert School.objects.training_ambassador().count() == 54

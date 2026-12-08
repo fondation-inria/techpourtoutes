@@ -11,11 +11,14 @@ SERVICE = "techpourtoutes.management.commands.flag_recommended_schools.FlagRecom
 
 
 def test_flag_marks_the_recommended_schools():
-    School(onisep_id="6", name="Université Jean Moulin - Lyon 3").save()
+    School(
+        onisep_id="1967",
+        name="École nationale supérieure d'arts et métiers - campus Arts et Métiers de Paris",
+    ).save()
 
     call_command("flag_recommended_schools")
 
-    assert School.objects.get(onisep_id="6").recommended
+    assert School.objects.get(onisep_id="1967").recommended
 
 
 def test_a_school_matching_no_criterion_loses_a_stale_flag():
