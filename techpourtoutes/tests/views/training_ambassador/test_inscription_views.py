@@ -418,9 +418,10 @@ def test_studies_step_creates_the_training_ambassador_and_shows_the_code_screen(
     response = _post_step(client, "studies", _studies(higher_ed_school, higher_ed_formation))
 
     assert response.context["step"] == "code"
-    # Under 26, she joins the club too: from now on she is spoken to as a beneficiary.
-    assert "Saisis le code reçu par mail" in response.content.decode()
-    assert "Un code à 6 chiffres t'a été envoyé" in response.content.decode()
+    # Even if she joined the club too, the code screen says « vous » like the screens before:
+    # anyone may post any address there, and must not learn whether it is a beneficiary's.
+    assert "Saisissez le code reçu par mail" in response.content.decode()
+    assert "Un code à 6 chiffres vous a été envoyé" in response.content.decode()
     assert _funnel(client).answers == {}
     ambassador = TrainingAmbassador.objects.get(email="lina@example.com")
     assert ambassador.first_name == "Lina"
@@ -530,11 +531,16 @@ def test_resend_mails_a_new_login_code(client, training_ambassador):
     assert [m.to for m in mail.outbox] == [[training_ambassador.email]]
 
 
-def test_resend_speaks_to_a_beneficiary_as_to_one(client, training_ambassador):
+@pytest.mark.parametrize("action", ["resend", "code"])
+def test_the_code_screen_never_tells_the_role_of_an_address(client, training_ambassador, action):
+    """Anyone may post any address: the screen must not tell whether it is a beneficiary's."""
     training_ambassador.is_beneficiary = True
     training_ambassador.save()
 
-    response = client.post(FUNNEL_URL, {"action": "resend", "email": training_ambassador.email})
+    response = client.post(
+        FUNNEL_URL, {"action": action, "email": training_ambassador.email, "code": "000000"}
+    )
 
-    assert "Saisis le code reçu par mail" in response.content.decode()
-    assert "Un nouveau code t&#x27;a été envoyé par mail." in response.content.decode()
+    content = response.content.decode()
+    assert "Saisissez le code reçu par mail" in content
+    assert "t&#x27;a été envoyé" not in content

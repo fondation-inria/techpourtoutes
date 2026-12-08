@@ -61,8 +61,7 @@ def test_a_student_of_a_partner_school_joins_the_coalition(page, new_funnel_url,
     pick(page, "Quelle est votre formation ?*", "master", "Master Informatique")
     page.get_by_role("button", name="Rejoindre la coalition").click()
 
-    # Under 26, she joins the club too: the code screen speaks to her as to a beneficiary.
-    expect(page.get_by_text("Saisis le code reçu par mail")).to_be_visible()
+    expect(page.get_by_text("Saisissez le code reçu par mail")).to_be_visible()
     ambassador = TrainingAmbassador.objects.get(email="lina@example.com")
     assert ambassador.training_experiences.get().school == partner_school
 
