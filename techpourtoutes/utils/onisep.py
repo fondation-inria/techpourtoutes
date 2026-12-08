@@ -1,6 +1,8 @@
 import csv
 import re
+from collections.abc import Iterator
 
+import ijson
 from django.conf import settings
 
 from techpourtoutes.models.level import Level
@@ -35,6 +37,12 @@ def read_onisep_csv(filename: str) -> list[dict]:
     very same dicts — one mapper serves both."""
     with open(ONISEP_DATA_DIR / filename, encoding="utf-8") as file:
         return list(csv.DictReader(file))
+
+
+def read_onisep_json(file) -> Iterator[dict]:
+    """Read a downloaded dataset one record at a time, never whole, its decimals as `json` reads
+    them."""
+    return ijson.items(file, "item", use_float=True)
 
 
 def onisep_id_from_url(url: str | None) -> str:

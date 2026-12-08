@@ -1,3 +1,5 @@
+import io
+
 import pytest
 
 from techpourtoutes.services.onisep_api.fetch_formation_actions import (
@@ -17,7 +19,9 @@ def test_each_scope_downloads_its_own_dataset(httpx_mock, scope, dataset_id):
         json=[{"action_de_formation_af_identifiant_onisep": "AF.1"}],
     )
 
-    result = FetchOnisepFormationActions(scope=scope)
+    file = io.BytesIO()
+
+    result = FetchOnisepFormationActions(scope=scope, file=file)
 
     assert result.success
-    assert result.onisep_records == [{"action_de_formation_af_identifiant_onisep": "AF.1"}]
+    assert file.read() == b'[{"action_de_formation_af_identifiant_onisep":"AF.1"}]'
