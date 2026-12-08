@@ -15,7 +15,11 @@
             Un engagement complémentaire avec vos engagements étudiants existants&nbsp;: égalité, Cordées de la réussite, vie étudiante, etc.
         </c-components.list>
         <div class="flex w-full items-center justify-center mt-5">
-            <c-patterns.pro_engagement_button engagement="training_ambassador" label="Je deviens ambassadrice" />
+            {% if cta_href %}
+                <c-components.button href="{{ cta_href }}" label="Je deviens ambassadrice" />
+            {% else %}
+                <c-patterns.disabled_button label="Je deviens ambassadrice" reason="{{ refusal_reason }}" />
+            {% endif %}
         </div>
     </c-components.card>
 

@@ -140,6 +140,17 @@ def test_save_step_replaces_the_previous_answers_of_that_step(request_with_sessi
     assert funnel.answers == {"first_name": "Léa"}
 
 
+def test_forget_step_drops_its_answers_as_if_never_given(request_with_session):
+    funnel = _funnel(request_with_session)
+    funnel.save_step("study_status", {"study_status": "high_school"})
+    funnel.save_step("training_experience", {"school_id": "42"})
+
+    funnel.forget_step("training_experience")
+
+    assert funnel.answers == {"study_status": "high_school"}
+    assert funnel.answered == {"study_status"}
+
+
 def test_save_step_ignores_the_control_fields(request_with_session):
     funnel = _funnel(request_with_session)
     funnel.save_step("email", {"email": "a@b.fr", "action": "email", "csrfmiddlewaretoken": "t"})

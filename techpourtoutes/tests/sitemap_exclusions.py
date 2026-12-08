@@ -43,6 +43,7 @@ NEVER_LISTED_URL_NAMES = {
     "create_training_ambassador_request",
     "new_makeuse_project_submission",
     "create_makeuse_project_submission",
+    "new_training_ambassador_role",
     # Form submission endpoints (their GET page is the one listed)
     "create_manifeste_signature",
     "create_upcoming_feature_notification",
@@ -51,11 +52,14 @@ NEVER_LISTED_URL_NAMES = {
     "create_event_image_upload",
     "update_event",
     "update_pro_additional_information",
+    "create_training_ambassador_role",
     # Funnel steps (not entry points)
     "beneficiary_inscription_funnel",
     "new_beneficiary_inscription_funnel",
     "pro_inscription_funnel",
     "new_pro_inscription_funnel",
+    "training_ambassador_inscription_funnel",
+    "new_training_ambassador_inscription_funnel",
     "mentoring_funnel",
     "show_manifeste_signature",
     # Redirects

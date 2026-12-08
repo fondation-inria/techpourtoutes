@@ -1,0 +1,9 @@
+<div id="funnel-aside" class="hidden lg:block flex-1"{% if oob %} hx-swap-oob="true"{% endif %}>
+    {% if step == "training_ambassador" %}
+        <div class="pt-20 pb-8">
+            {% include "beneficiary/partials/training_ambassador_description.html" %}
+        </div>
+    {% else %}
+        <c-layout.partials.funnel_hero />
+    {% endif %}
+</div>

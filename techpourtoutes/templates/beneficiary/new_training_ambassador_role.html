@@ -1,0 +1,11 @@
+<c-layout.base
+    variant="funnel"
+    title="Devenir ambassadrice étudiante – TechPourToutes"
+    back="{% url 'show_account' %}">
+    {% include "beneficiary/partials/training_ambassador_role_step.html" %}
+    <c-slot name="right">
+        <div class="hidden lg:block flex-1 pt-20 pb-8">
+            {% include "beneficiary/partials/training_ambassador_description.html" %}
+        </div>
+    </c-slot>
+</c-layout.base>

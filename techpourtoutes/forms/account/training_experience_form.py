@@ -59,7 +59,7 @@ class TrainingExperienceForm(TrainingExperienceFormMixin, forms.Form):
         cleaned_data = super().clean()
         period_label = cleaned_data.get("period_label")
         if period_label and self._has_duplicate_period_label(period_label):
-            self.add_error("period_label", _("Tu as déjà renseigné cette année."))
+            self.add_error("period_label", self._duplicate_period_message())
         if not cleaned_data.get("not_enrolled"):
             self.resolve_school_for_level(cleaned_data.get("level"))
             self.resolve_formation()
@@ -94,6 +94,11 @@ class TrainingExperienceForm(TrainingExperienceFormMixin, forms.Form):
         self.fields["not_enrolled"].initial = self._experience is None
         if self.data.get("not_enrolled"):
             self.fields["level"].required = False
+
+    def _duplicate_period_message(self):
+        if self._user.is_beneficiary:
+            return _("Tu as déjà renseigné cette année.")
+        return _("Vous avez déjà renseigné cette année.")
 
     def _has_duplicate_period_label(self, period_label):
         if self._user is None:

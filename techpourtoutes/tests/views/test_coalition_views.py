@@ -4,8 +4,12 @@ import pytest
 from django.test import override_settings
 from django.urls import reverse
 
-from techpourtoutes.models import User
+from techpourtoutes.models import Level, TrainingExperience, User
 from techpourtoutes.templatetags.pro_engagements import REFUSAL_REASON
+from techpourtoutes.utils.school_year import (
+    current_school_year_end_date,
+    current_school_year_start_date,
+)
 
 
 @pytest.mark.django_db
@@ -29,6 +33,64 @@ def test_new_work_ambassador_get(client):
 @pytest.mark.django_db
 def test_new_training_ambassador_get(client):
     assert client.get(reverse("new_training_ambassador")).status_code == 200
+
+
+@pytest.mark.django_db
+def test_new_training_ambassador_sends_a_visitor_to_her_funnel(client):
+    response = client.get(reverse("new_training_ambassador"))
+
+    assert response.context["cta_href"] == reverse("new_training_ambassador_inscription_funnel")
+    assert "Je deviens ambassadrice" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_new_training_ambassador_sends_a_student_of_a_partner_school_to_her_screen(
+    client, beneficiary, higher_ed_school
+):
+    TrainingExperience.objects.create(
+        user=beneficiary,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Licence informatique",
+        level=Level.BAC_3,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    client.force_login(beneficiary)
+
+    response = client.get(reverse("new_training_ambassador"))
+
+    assert response.context["cta_href"] == reverse("new_training_ambassador_role")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("user", "reason"),
+    [
+        (
+            "pro",
+            "L&#x27;ambassadorat étudiant est réservé aux étudiantes. Vous êtes inscrite sur "
+            "TechPourToutes en tant que professionnelle.",
+        ),
+        ("training_ambassador", "Vous êtes déjà ambassadrice étudiante."),
+        (
+            "beneficiary",
+            "L&#x27;ambassadorat étudiant est réservé aux étudiantes du supérieur d&#x27;un "
+            "établissement partenaire.",
+        ),
+    ],
+)
+def test_new_training_ambassador_shows_anyone_else_the_button_disabled_with_why(
+    client, request, user, reason
+):
+    client.force_login(request.getfixturevalue(user))
+
+    response = client.get(reverse("new_training_ambassador"))
+
+    content = response.content.decode()
+    assert response.context["cta_href"] is None
+    assert 'aria-disabled="true"' in content
+    assert reason in content
+    assert reverse("new_training_ambassador_inscription_funnel") not in content
 
 
 @pytest.mark.django_db

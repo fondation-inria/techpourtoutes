@@ -95,7 +95,26 @@ def test_form_rejects_duplicate_period_label_for_same_beneficiary(beneficiary, s
     )
 
     assert not form.is_valid()
-    assert "period_label" in form.errors
+    assert form.errors["period_label"] == ["Tu as déjà renseigné cette année."]
+
+
+@pytest.mark.django_db
+def test_form_tells_a_training_ambassador_of_a_duplicate_period_as_to_the_coalition(
+    training_ambassador, higher_ed_school
+):
+    TrainingExperience.objects.create(
+        user=training_ambassador,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Licence informatique",
+        level=Level.BAC_1,
+        start_date=date(2024, 9, 1),
+        end_date=date(2025, 8, 31),
+    )
+
+    form = TrainingExperienceForm(user=training_ambassador, data={"period_label": "2024-2025"})
+
+    assert not form.is_valid()
+    assert form.errors["period_label"] == ["Vous avez déjà renseigné cette année."]
 
 
 @pytest.mark.django_db
