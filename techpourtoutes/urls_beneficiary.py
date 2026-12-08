@@ -55,6 +55,16 @@ urlpatterns = [
         name="create_training_ambassador_request",
     ),
     path(
+        "devenir-ambassadrice/",
+        views.new_training_ambassador_role,
+        name="new_training_ambassador_role",
+    ),
+    path(
+        "devenir-ambassadrice/enregistrer/",
+        views.create_training_ambassador_role,
+        name="create_training_ambassador_role",
+    ),
+    path(
         "inscription/passer/<str:step>/",
         views.show_skip_beneficiary_inscription_step_modal,
         name="show_skip_beneficiary_inscription_step_modal",

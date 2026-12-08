@@ -3,11 +3,15 @@
     <p class="text-center text-sm">
         {% if step == "makeuse_project_submission" %}
         Pour pouvoir proposer ton projet, nous avons besoin que tu nous transmettes ces informations.
+        {% elif step == "training_ambassador" %}
+        Si tu passes cette étape, tu pourras toujours devenir ambassadrice plus tard depuis ton espace personnel.
         {% else %}
         Pour te mettre en relation avec une {% if step == "mentoring_signup" %}mentor{% else %}ambassadrice{% endif %}, nous avons besoin que tu nous transmettes ces informations.
         {% endif %}
+        {% if step != "training_ambassador" %}
         <br><br>
         Si tu passes cette étape, tu pourras toujours compléter le formulaire plus tard dans ton espace personnel.
+        {% endif %}
     </p>
     <br>
     <div class="flex justify-center">

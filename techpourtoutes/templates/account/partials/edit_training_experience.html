@@ -1,3 +1,4 @@
+{% load politeness %}
 <c-patterns.form
     id="training-experience-{{ form.dom_id }}"
     outer_class="w-full mt-4 pb-4 relative"
@@ -18,13 +19,13 @@
                 hx-on::response-error="this.focus()"
                 hx-on::send-error="this.focus()"
                 hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                hx-confirm="Veux-tu vraiment supprimer cette année de formation ?" />
+                hx-confirm="{% politeness 'Voulez-vous' 'Veux-tu' %} vraiment supprimer cette année de formation ?" />
         {% endif %}
         <p class="description-text-xxs pr-8">Les champs suivis d'un astérisque (*) sont obligatoires.</p>
         <c-components.form_fields.select field=form.period_label
             variant="{% if form.current_year %}disabled{% else %}default{% endif %}"
             autofocus="{% if not experience and not form.current_year %}true{% endif %}" />
-        <div x-data="{ notEnrolled: {% if form.current_year %}{{ form.not_enrolled.value|yesno:'true,false' }}{% else %}false{% endif %}, level: '{{ form.level.value|default:'' }}' }"
+        <div x-data="{ notEnrolled: {% if form.current_year %}{{ form.not_enrolled.value|yesno:'true,false' }}{% else %}false{% endif %}, level: '{{ form.level.value|default:''|escapejs }}' }"
              @select-change="level = $event.detail.value"
              @change="if ($event.target.name === '{{ form.not_enrolled.html_name|default:'' }}') notEnrolled = $event.target.checked">
             {% if form.current_year %}
@@ -38,23 +39,25 @@
                     <template x-if="level != '' && !level.startsWith('bac_')">
                         <div>
                             <c-components.form_fields.school_search
+                                prefill="{% if 'secondary' in form.school_scopes %}True{% endif %}"
                                 name_field=form.school_label
                                 id_field=form.school_id
                                 not_found_field=form.school_not_found
                                 scope="secondary"
-                                label="Ton établissement*"
+                                label="{% politeness 'Votre établissement*' 'Ton établissement*' %}"
                                 description="Saisis le nom et/ou code postal de l'établissement"
                                 group="{{ form.dom_id }}"
                                 unique_id="{{ form.dom_id }}"
                             />
                             <br>
                             <c-components.form_fields.formation_search
+                                prefill="{% if 'secondary' in form.formation_scopes %}True{% endif %}"
                                 name_field=form.formation_label
                                 id_field=form.formation_id
                                 not_found_field=form.formation_not_found
                                 school_id_field=form.school_id
                                 scope="secondary"
-                                label="Ta formation*"
+                                label="{% politeness 'Votre formation*' 'Ta formation*' %}"
                                 description="Recherche par nom"
                                 group="{{ form.dom_id }}"
                                 unique_id="{{ form.dom_id }}"
@@ -64,23 +67,25 @@
                     <template x-if="level.startsWith('bac_')">
                         <div>
                             <c-components.form_fields.school_search
+                                prefill="{% if 'higher_ed' in form.school_scopes %}True{% endif %}"
                                 name_field=form.school_label
                                 id_field=form.school_id
                                 not_found_field=form.school_not_found
                                 scope="higher_ed"
-                                label="Ton établissement*"
+                                label="{% politeness 'Votre établissement*' 'Ton établissement*' %}"
                                 description="Saisis le nom de l'établissement"
                                 group="{{ form.dom_id }}"
                                 unique_id="{{ form.dom_id }}-sup"
                             />
                             <br>
                             <c-components.form_fields.formation_search
+                                prefill="{% if 'higher_ed' in form.formation_scopes %}True{% endif %}"
                                 name_field=form.formation_label
                                 id_field=form.formation_id
                                 not_found_field=form.formation_not_found
                                 school_id_field=form.school_id
                                 scope="higher_ed"
-                                label="Ta formation*"
+                                label="{% politeness 'Votre formation*' 'Ta formation*' %}"
                                 description="Recherche par nom"
                                 group="{{ form.dom_id }}"
                                 unique_id="{{ form.dom_id }}-sup"

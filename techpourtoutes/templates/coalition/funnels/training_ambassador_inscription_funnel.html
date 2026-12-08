@@ -1,0 +1,8 @@
+<c-layout.base
+    variant="funnel"
+    title="Rejoignez la coalition TechPourToutes !"
+    back="{% url 'new_training_ambassador' %}"
+    hero>
+    {# The page opens on the step she reached; every step after it arrives through htmx. #}
+    {% include step_template %}
+</c-layout.base>

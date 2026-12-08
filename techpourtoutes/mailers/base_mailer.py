@@ -16,13 +16,14 @@ class BaseMailer:
     a `from_email` override per call, and `attachments` as `(filename, content, mimetype)`.
     No other attribute is required:
     - the template name is the calling method's name;
-    - the folder is derived from the class name (`Mailer` suffix dropped, CamelCase split).
+    - the folder is the class name, `Mailer` suffix dropped, in snake_case.
 
     `tags` are attached to the message and consumed by Anymail's Brevo backend in production;
     other backends ignore them. Every subject is prefixed with `EMAIL_SUBJECT_PREFIX`, which
     names the environment outside production (`[staging] `, `[pr-320] `) and is empty there.
 
-    Example: `ProMailer.welcome` renders `emails/coalition/user/welcome.{txt,html}`.
+    Example: `LegalRepresentativeMailer.authorization_signed` renders
+    `emails/legal_representative/authorization_signed.{txt,html}`.
     """
 
     from_email = None
@@ -56,7 +57,7 @@ class BaseMailer:
     @classmethod
     def _template_path(cls, template, extension):
         segments = re.findall(r"[A-Z][a-z]+", cls.__name__.removesuffix("Mailer"))
-        return f"emails/{'/'.join(segments).lower()}/{template}.{extension}"
+        return f"emails/{'_'.join(segments).lower()}/{template}.{extension}"
 
     @staticmethod
     def _base_context():

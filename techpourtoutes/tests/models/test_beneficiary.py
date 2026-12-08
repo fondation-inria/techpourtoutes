@@ -207,11 +207,6 @@ def test_a_beneficiary_is_an_account_flagged_as_such(beneficiary):
     assert account.birth_date == date(2008, 3, 15)
 
 
-@pytest.mark.django_db
-def test_a_beneficiary_is_no_coalition_member(beneficiary):
-    assert not beneficiary.is_coalition_member
-
-
 @pytest.mark.parametrize(
     "civility, age, expected",
     [

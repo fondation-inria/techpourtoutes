@@ -12,7 +12,13 @@ from django.utils import timezone
 from techpourtoutes.models import (
     Event,
     LegalRepresentativeAuthorization,
+    Level,
     SavedEvent,
+    TrainingExperience,
+)
+from techpourtoutes.utils.school_year import (
+    current_school_year_end_date,
+    current_school_year_start_date,
 )
 
 
@@ -35,17 +41,38 @@ def test_show_account_renders_when_authenticated(client, pro):
 
 
 @pytest.mark.django_db
-def test_show_account_shows_forum_link_to_a_training_ambassador(client, training_ambassador):
+def test_show_account_shows_discord_link_to_a_training_ambassador(client, training_ambassador):
     client.force_login(training_ambassador)
 
     content = client.get(reverse("show_account")).content.decode()
 
-    assert "Rejoindre le forum" in content
-    assert "Retrouve tes informations personnelles" in content
+    assert "Accéder au serveur Discord" in content
+    assert "Retrouvez toutes les ambassadrices étudiantes" in content
+    assert "Retrouvez vos informations personnelles" in content
+    assert "favicon-tpt-coalition.svg" in content
 
 
 @pytest.mark.django_db
-def test_show_account_shows_only_profile_and_training_ambassador_to_a_training_ambassador(
+@pytest.mark.parametrize(
+    ("account", "wording"),
+    [
+        ("pro", "Retrouvez les échanges avec votre mentorée"),
+        ("beneficiary", "Retrouve les échanges avec ta mentore"),
+    ],
+)
+def test_show_account_speaks_to_a_mentoring_member_in_her_own_register(
+    client, request, account, wording
+):
+    user = request.getfixturevalue(account)
+    user.jobirl_user_id = 42
+    user.save()
+    client.force_login(user)
+
+    assert wording in client.get(reverse("show_account")).content.decode()
+
+
+@pytest.mark.django_db
+def test_show_account_shows_the_student_cards_to_a_training_ambassador(
     client, training_ambassador
 ):
     client.force_login(training_ambassador)
@@ -54,8 +81,17 @@ def test_show_account_shows_only_profile_and_training_ambassador_to_a_training_a
 
     for title in ("Profil", "Ambassadorat étudiant"):
         assert f"{title}<" in content
-    for title in ("Mentorat", "Événements", "Ambassadorat métier", "Stages &amp; alternances"):
-        assert title not in content
+    # The other cards lead to pages reserved to beneficiaries or to pros.
+    for title in (
+        "Opportunités",
+        "Événements",
+        "Projet makeuses",
+        "Mentorat",
+        "Tes échanges",
+        "Ambassadorat métier",
+        "Stages &amp; alternances",
+    ):
+        assert f"{title}<" not in content
 
 
 @pytest.mark.django_db
@@ -69,19 +105,42 @@ def test_show_account_speaks_to_a_training_ambassador_who_is_a_beneficiary_as_to
     content = client.get(reverse("show_account")).content.decode()
 
     assert "Retrouve tes informations personnelles" in content
+    assert "Retrouve toutes les ambassadrices étudiantes" in content
     assert "Mes événements" in content
-    assert "Rejoindre le forum" in content
-    assert "Découvrir l&#x27;ambassadorat étudiant" not in content
+    assert "Accéder au serveur Discord" in content
+    assert "Devenir ambassadrice" not in content
     assert "Échanger avec une ambassadrice" not in content
 
 
 @pytest.mark.django_db
-def test_show_account_offers_the_training_ambassador_to_a_beneficiary(client, beneficiary):
+def test_show_account_offers_a_student_of_a_partner_school_to_become_a_training_ambassador(
+    client, beneficiary, higher_ed_school
+):
+    TrainingExperience.objects.create(
+        user=beneficiary,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Licence informatique",
+        level=Level.BAC_3,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
     client.force_login(beneficiary)
 
     content = client.get(reverse("show_account")).content.decode()
 
-    assert "Découvrir l&#x27;ambassadorat étudiant" in content
+    assert "Devenir ambassadrice" in content
+    assert reverse("new_training_ambassador_role") in content
+
+
+@pytest.mark.django_db
+def test_show_account_only_shows_the_ambassadorship_to_a_student_of_another_school(
+    client, beneficiary
+):
+    client.force_login(beneficiary)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert reverse("new_training_ambassador_role") not in content
 
 
 @pytest.mark.django_db

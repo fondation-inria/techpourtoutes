@@ -245,6 +245,34 @@ def test_edit_training_experience_get_prefills_form(client, beneficiary, benefic
 
 
 @pytest.mark.django_db
+def test_edit_training_experience_speaks_to_a_training_ambassador_as_to_the_coalition(
+    client, training_ambassador, experience
+):
+    experience.user = training_ambassador
+    experience.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("edit_training_experience", args=[experience.pk])).content
+    content = content.decode()
+
+    assert "Votre établissement*" in content
+    assert "Voulez-vous vraiment supprimer cette année de formation ?" in content
+
+
+@pytest.mark.django_db
+def test_edit_training_experience_speaks_to_a_beneficiary_as_to_one(
+    client, beneficiary, beneficiary_experience
+):
+    client.force_login(beneficiary)
+
+    content = client.get(reverse("edit_training_experience", args=[beneficiary_experience.pk]))
+    content = content.content.decode()
+
+    assert "Ton établissement*" in content
+    assert "Veux-tu vraiment supprimer cette année de formation ?" in content
+
+
+@pytest.mark.django_db
 def test_update_training_experience_updates_experience(
     client, beneficiary, beneficiary_experience, higher_ed_school, higher_ed_formation
 ):
@@ -264,6 +292,25 @@ def test_update_training_experience_updates_experience(
     beneficiary_experience.refresh_from_db()
     assert beneficiary_experience.formation == higher_ed_formation
     assert beneficiary_experience.school == higher_ed_school
+
+
+@pytest.mark.django_db
+def test_update_training_experience_escapes_the_reflected_level_for_js_context(
+    client, beneficiary, beneficiary_experience
+):
+    # Re-rendered with its errors, the form interpolates the posted level into the Alpine
+    # x-data JS string: escapejs emits \u0027 for a quote, where HTML autoescaping would emit
+    # &#x27;, which the browser decodes back into a quote closing the string.
+    client.force_login(beneficiary)
+
+    response = client.post(
+        reverse("update_training_experience", args=[beneficiary_experience.pk]),
+        data={"period_label": "2024-2025", "level": "x'X"},
+    )
+
+    content = response.content.decode()
+    assert "level: 'x\\u0027X'" in content
+    assert "level: 'x&#x27;X'" not in content
 
 
 @pytest.mark.django_db
@@ -673,3 +720,18 @@ def test_a_parcours_without_a_linked_formation_shows_the_name_she_typed(
     content = client.get(reverse("show_user")).content.decode()
 
     assert 'Formation : <span class="font-medium">Spécialité mathématiques</span>' in content
+
+
+@pytest.mark.django_db
+def test_edit_training_experience_empties_the_searches_of_a_level_her_school_is_not_taught_at(
+    client, beneficiary, beneficiary_experience
+):
+    # Her school and formation are secondary ones: the higher-ed searches, shown once she picks
+    # a higher-ed level, start empty instead of offering what would be refused.
+    client.force_login(beneficiary)
+
+    response = client.get(reverse("edit_training_experience", args=[beneficiary_experience.pk]))
+
+    content = response.content.decode()
+    assert content.count("if ('True' !== 'True')") == 2
+    assert content.count("if ('' !== 'True')") == 2

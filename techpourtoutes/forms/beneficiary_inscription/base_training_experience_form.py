@@ -23,6 +23,8 @@ class BaseTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form):
     search component, and the school year the training belongs to.
     """
 
+    postal_code_required = _("Indique ton code postal.")
+
     school_not_found = forms.BooleanField(widget=forms.HiddenInput, required=False)
     formation_not_found = forms.BooleanField(widget=forms.HiddenInput, required=False)
     postal_code = forms.CharField(
@@ -48,7 +50,7 @@ class BaseTrainingExperienceForm(TrainingExperienceFormMixin, forms.Form):
             and not cleaned_data.get("postal_code")
             and not self.has_error("postal_code")
         ):
-            self.add_error("postal_code", _("Indique ton code postal."))
+            self.add_error("postal_code", self.postal_code_required)
         return cleaned_data
 
     @property

@@ -123,7 +123,7 @@ def test_training_ambassador_signed_up_includes_experience_in_body(
         user=training_ambassador, school=higher_ed_school, formation=formation
     )
     ConsortiumMailer.training_ambassador_signed_up(
-        pro=training_ambassador, training_experience=experience
+        training_ambassador=training_ambassador, training_experience=experience
     )
 
     message = mail.outbox[0]
@@ -197,24 +197,6 @@ def test_event_submitted_routes_to_the_team_of_the_authors_structure_type(
     ConsortiumMailer.event_submitted(event=event)
 
     assert mail.outbox[0].to == [recipient]
-
-
-@pytest.mark.django_db
-@structure_type_recipients
-@pytest.mark.parametrize(
-    "send", [ConsortiumMailer.event_submitted, ConsortiumMailer.event_updated]
-)
-def test_an_event_of_a_training_ambassador_goes_to_their_team_without_a_structure(
-    event, training_ambassador, send
-):
-    event.created_by = training_ambassador
-
-    send(event=event)
-
-    message = mail.outbox[0]
-    assert message.to == ["training@example.com"]
-    assert "Lina Bernard de" not in message.body
-    assert "Lina Bernard de" not in message.alternatives[0][0]
 
 
 @pytest.mark.django_db

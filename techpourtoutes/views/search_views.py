@@ -44,7 +44,7 @@ SCOPES = {
         disambiguate_homonyms=True,
     ),
     "training_ambassador": SearchScope(
-        filters=Q(training_ambassador_eligible=True),
+        filters=Q(training_ambassador_eligible=True, higher_ed=True),
         match_postal_code=False,
         ordering="postal_code",
         row_template="common/partials/school_row/higher_ed.html",

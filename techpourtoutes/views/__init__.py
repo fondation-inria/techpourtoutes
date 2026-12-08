@@ -113,6 +113,14 @@ from .static_views import (
     qui_sommes_nous,
     schema_pluriannuel,
 )
+from .training_ambassador.inscription_views import (
+    new_training_ambassador_inscription_funnel,
+    training_ambassador_inscription_funnel,
+)
+from .training_ambassador.role_views import (
+    create_training_ambassador_role,
+    new_training_ambassador_role,
+)
 from .training_experience_views import (
     create_training_experience,
     destroy_training_experience,
@@ -140,6 +148,7 @@ __all__ = [
     "create_saved_event_modal",
     "create_saved_job_posting_modal",
     "create_training_ambassador_request",
+    "create_training_ambassador_role",
     "create_makeuse_project_submission",
     "create_upcoming_feature_notification",
     "destroy_user",
@@ -176,7 +185,9 @@ __all__ = [
     "new_structure_engagement",
     "new_training_ambassador",
     "new_training_ambassador_beneficiary",
+    "new_training_ambassador_inscription_funnel",
     "new_training_ambassador_request",
+    "new_training_ambassador_role",
     "new_makeuse_project_submission",
     "new_upcoming_feature_notification",
     "create_pro_engagement",
@@ -187,6 +198,7 @@ __all__ = [
     "notre_manifeste",
     "pourquoi_nous_ecrivons_au_feminin",
     "pro_inscription_funnel",
+    "training_ambassador_inscription_funnel",
     "qui_sommes_nous",
     "schema_pluriannuel",
     "html_sitemap",
