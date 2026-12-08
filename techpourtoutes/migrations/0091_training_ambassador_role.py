@@ -1,6 +1,4 @@
 import django.contrib.postgres.fields
-import django.db.models.deletion
-from django.conf import settings
 from django.db import migrations, models
 
 import techpourtoutes.models.user
