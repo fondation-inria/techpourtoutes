@@ -1,8 +1,7 @@
-{% load politeness %}
-<c-patterns.funnel_step post_url="{{ funnel_url }}" action="code" title="{% politeness 'Saisissez' 'Saisis' %} le code reçu par mail" centered>
+<c-patterns.funnel_step post_url="{{ funnel_url }}" action="code" title="Saisissez le code reçu par mail" centered>
     <input type="hidden" name="email" value="{{ email }}">
     <p>
-        Un code à 6 chiffres {% politeness 'vous a' "t'a" %} été envoyé par mail à
+        Un code à 6 chiffres vous a été envoyé par mail à
         <span class="font-medium break-all">{{ email }}</span>
     </p>
     <div class="flex flex-col gap-2">

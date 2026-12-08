@@ -116,7 +116,7 @@ def _create_training_ambassador(request):
         relay_errors(request, result)
         return _render_step(request, _FUNNEL.last(answers))
     _funnel(request).clear()
-    return _render_code_step(request, result.training_ambassador.email, result.training_ambassador)
+    return _render_step(request, "code", email=result.training_ambassador.email)
 
 
 # ------------------- school missing from the partners -------------------
@@ -234,7 +234,10 @@ def _render_lost_progress(request, step):
 
 # ------------------- login code -------------------
 
+# The code screen says « vous » whoever she is: anyone may post any address there, and must not
+# learn whether it is a beneficiary's. Her register only shows once she is logged in.
 _CODE_ERROR = "Code invalide ou expiré."
+_RESEND_NOTICE = "Un nouveau code vous a été envoyé par mail."
 
 
 def _handle_code(request):
@@ -248,7 +251,7 @@ def _handle_code(request):
         request.session["show_welcome_modal"] = "training_ambassador"
         return HttpResponse(headers={"HX-Redirect": reverse("show_account")})
     messages.error(request, _CODE_ERROR)
-    return _render_code_step(request, email, user)
+    return _render_step(request, "code", email=email)
 
 
 @rate_limit("RATELIMIT_LOGIN", keys=("email",))
@@ -257,21 +260,8 @@ def _handle_resend(request):
     user = User.objects.filter(email=email, is_active=True).first()
     if user is not None:
         AuthMailer.login_code(user=user, code=user.issue_login_code())
-    messages.success(request, _resend_notice(user))
-    return _render_code_step(request, email, user)
-
-
-# Once her account exists, the funnel speaks to her as the site will: « tu » if she joined the
-# club too. An unknown address keeps the « vous » of the screens before.
-def _render_code_step(request, email, user):
-    is_beneficiary = user is not None and user.is_beneficiary
-    return _render_step(request, "code", email=email, is_beneficiary=is_beneficiary)
-
-
-def _resend_notice(user):
-    if user is not None and user.is_beneficiary:
-        return "Un nouveau code t'a été envoyé par mail."
-    return "Un nouveau code vous a été envoyé par mail."
+    messages.success(request, _RESEND_NOTICE)
+    return _render_step(request, "code", email=email)
 
 
 # ------------------- validation -------------------
