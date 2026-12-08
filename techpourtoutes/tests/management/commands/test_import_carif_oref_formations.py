@@ -29,14 +29,13 @@ def test_the_command_calls_the_service():
     service.assert_called_once_with()
 
 
-def test_the_command_reports_the_rows_it_created(capsys, carif_oref_record):
+def test_the_command_reports_the_rows_it_created(capsys, httpx_mock, carif_oref_record):
     School(onisep_id="1967", name="CFAI", siret="38855948600070", uai="0681832X").save()
-    with patch(
-        "techpourtoutes.services.formation.import_carif_oref_formations.FetchCarifOrefFormations"
-    ) as fetch:
-        fetch.return_value.failure = False
-        fetch.return_value.carif_oref_records = [carif_oref_record()]
-        call_command("import_carif_oref_formations")
+    httpx_mock.add_response(
+        json={"formations": [carif_oref_record()], "pagination": {"nombre_de_page": 1}}
+    )
+
+    call_command("import_carif_oref_formations")
 
     output = capsys.readouterr().out
     assert "1 formation" in output
