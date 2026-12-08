@@ -198,22 +198,15 @@ def test_update_pro_additional_information_rejects_a_get(client, pro):
 
 
 @pytest.mark.django_db
-def test_the_funnel_is_reserved_to_pros(client, beneficiary):
-    client.force_login(beneficiary)
+@pytest.mark.parametrize("account", ["beneficiary", "training_ambassador"])
+@pytest.mark.parametrize("url", [NEW_EVENT_URL, reverse("index_pro_events")])
+def test_the_event_pages_are_reserved_to_pros(client, request, account, url):
+    client.force_login(request.getfixturevalue(account))
 
-    response = client.get(NEW_EVENT_URL, follow=True)
+    response = client.get(url, follow=True)
 
     assert response.redirect_chain[-1][0] == reverse("show_account")
     assert any("réservée aux professionnelles" in str(m) for m in response.context["messages"])
-
-
-@pytest.mark.django_db
-def test_the_funnel_is_open_to_training_ambassadors(client, training_ambassador):
-    client.force_login(training_ambassador)
-
-    content = client.get(NEW_EVENT_URL).content.decode()
-
-    assert 'name="action" value="subcategory"' in content
 
 
 @pytest.mark.django_db

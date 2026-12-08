@@ -2,18 +2,18 @@
 <c-layout.email>
   <p style="font-size:15px;color:#374151;">Bonjour,</p>
   <p style="font-size:15px;color:#374151;">
-    {{ pro.civility }} <strong>{{ pro.first_name }} {{ pro.last_name }}</strong>, qui étudie à <strong>{{ training_experience.school_label }}</strong> (formation : <strong>{{ training_experience.formation_label }}</strong>) souhaite devenir ambassadrice étudiante.
+    {{ training_ambassador.civility }} <strong>{{ training_ambassador.first_name }} {{ training_ambassador.last_name }}</strong>, qui étudie à <strong>{{ training_experience.school_label }}</strong> (formation : <strong>{{ training_experience.formation_label }}</strong>) souhaite devenir ambassadrice étudiante.
   </p>
   <br>
   <p style="font-size:15px;color:#374151;">
-    Peux-tu {% if pro.civility == "Madame" %}la{% else %}le{% endif %} recontacter&nbsp;?
+    Peux-tu {% if training_ambassador.civility == "Madame" %}la{% else %}le{% endif %} recontacter&nbsp;?
   </p>
   <p style="font-size:15px;color:#374151;">
-    - <strong>{{ pro.email }}</strong>
+    - <strong>{{ training_ambassador.email }}</strong>
   </p>
-  {% if pro.phone %}
+  {% if training_ambassador.phone %}
     <p style="font-size:15px;color:#374151;">
-      - <strong>{{ pro.phone|phone_national }}</strong>
+      - <strong>{{ training_ambassador.phone|phone_national }}</strong>
     </p>
   {% endif %}
   <br>

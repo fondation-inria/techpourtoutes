@@ -6,10 +6,10 @@ from django.urls import reverse
 from django.utils.http import urlencode
 
 from ...forms import (
+    CoalitionEmailForm,
+    CoalitionIdentityForm,
     ProAdditionalInformationForm,
-    ProEmailForm,
     ProEngagementsForm,
-    ProIdentityForm,
     ProWorkshopRequestForm,
     VerificationCodeForm,
 )
@@ -191,7 +191,7 @@ class _StepInterrupt(Exception):
 
 
 def _validate_email(request, answers):
-    form = ProEmailForm(data=answers)
+    form = CoalitionEmailForm(data=answers)
     if not form.is_valid():
         raise _StepInterrupt(_render_step(request, "email", form=form))
     existing_user = User.objects.filter(email=form.cleaned_data["email"]).first()
@@ -233,8 +233,8 @@ def _after_login(request, user):
 
 
 _STEP_FORMS = {
-    "email": ProEmailForm,
-    "identity": ProIdentityForm,
+    "email": CoalitionEmailForm,
+    "identity": CoalitionIdentityForm,
     "engagements": ProEngagementsForm,
     "workshop_request": ProWorkshopRequestForm,
     "additional_information": ProAdditionalInformationForm,

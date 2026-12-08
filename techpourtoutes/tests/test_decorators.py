@@ -5,11 +5,11 @@ from django.http import HttpResponse
 from django.test import RequestFactory
 from django.urls import reverse
 
-from techpourtoutes.decorators import beneficiary_required, coalition_member_required
+from techpourtoutes.decorators import beneficiary_required, pro_required
 
 
-@coalition_member_required
-def coalition_view(request):
+@pro_required
+def pro_view(request):
     return HttpResponse("ok")
 
 
@@ -27,15 +27,15 @@ def call(view, user):
 
 @pytest.mark.django_db
 def test_an_anonymous_visitor_is_sent_to_the_login_page():
-    _, response = call(coalition_view, AnonymousUser())
+    _, response = call(pro_view, AnonymousUser())
 
     assert response.status_code == 302
     assert reverse("login_request") in response["Location"]
 
 
 @pytest.mark.django_db
-def test_a_beneficiary_is_turned_away_from_a_coalition_page(beneficiary):
-    request, response = call(coalition_view, beneficiary)
+def test_a_beneficiary_is_turned_away_from_a_pro_page(beneficiary):
+    request, response = call(pro_view, beneficiary)
 
     assert response.status_code == 302
     assert response["Location"] == reverse("show_account")
@@ -52,7 +52,6 @@ def test_a_pro_is_turned_away_from_a_beneficiary_page(pro):
 
 
 @pytest.mark.django_db
-def test_each_role_reaches_its_own_page(pro, training_ambassador, beneficiary):
-    assert call(coalition_view, pro)[1].status_code == 200
-    assert call(coalition_view, training_ambassador)[1].status_code == 200
+def test_each_role_reaches_its_own_page(pro, beneficiary):
+    assert call(pro_view, pro)[1].status_code == 200
     assert call(beneficiary_view, beneficiary)[1].status_code == 200

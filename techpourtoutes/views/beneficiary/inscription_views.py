@@ -13,7 +13,9 @@ from ...forms import (
     BeneficiaryMakeuseProjectSubmissionForm,
     BeneficiaryMentoringSignUpForm,
     BeneficiaryStudyStatusForm,
+    BeneficiaryTrainingAmbassadorForm,
     BeneficiaryTrainingAmbassadorRequestForm,
+    StudyStatus,
     VerificationCodeForm,
 )
 from ...mailers import AuthMailer
@@ -105,13 +107,25 @@ def _advance(request):
     step = request.POST.get("action")
     if step not in _STEP_VALIDATORS:
         step = _FUNNEL.first
+    answers = _funnel(request).answers_with(step, request.POST)
     try:
         _require_earlier_steps(request, step)
-        _STEP_VALIDATORS[step](request, _funnel(request).answers_with(step, request.POST))
+        validated = _STEP_VALIDATORS[step](request, answers)
     except _StepInterrupt as interrupt:
         return interrupt.response
+    # A training given for another study status would prefill fields that no longer fit it.
+    if step == "study_status" and _changes_study_status(request, answers):
+        _funnel(request).forget_step("training_experience")
     _funnel(request).save_step(step, request.POST)
+    if step == "training_experience":
+        _funnel(request).update(
+            may_become_training_ambassador=_studies_at_a_partner_school(answers, validated)
+        )
     return _continue_after(request, step)
+
+
+def _changes_study_status(request, answers):
+    return answers["study_status"] != _funnel(request).answers.get("study_status")
 
 
 def _handle_back(request):
@@ -156,6 +170,7 @@ def _create_beneficiary(request):
         mentoring_signup_data=validated.get("mentoring_signup"),
         training_ambassador_request_data=validated.get("training_ambassador_request"),
         makeuse_project_submission_data=validated.get("makeuse_project_submission"),
+        training_ambassador_data=validated.get("training_ambassador"),
     )
     if result.failure:
         relay_errors(request, result)
@@ -310,6 +325,13 @@ def _validate_makeuse_project_submission(request, answers):
     return form.cleaned_data
 
 
+def _validate_training_ambassador(request, answers):
+    form = BeneficiaryTrainingAmbassadorForm(data=answers)
+    if not form.is_valid():
+        raise _StepInterrupt(_render_step(request, "training_ambassador", form=form))
+    return form.cleaned_data
+
+
 def _login_redirect_for_existing_email(request, email, answers):
     user = User.objects.filter(email=email).first()
     if user is None:
@@ -352,6 +374,7 @@ _STEP_VALIDATORS = {
     "mentoring_signup": _validate_mentoring_signup,
     "training_ambassador_request": _validate_training_ambassador_request,
     "makeuse_project_submission": _validate_makeuse_project_submission,
+    "training_ambassador": _validate_training_ambassador,
 }
 
 
@@ -368,6 +391,17 @@ def _wants_training_ambassador(data):
 
 def _submits_makeuse_project(data):
     return data.get("submits_makeuse_project", False)
+
+
+# Settled once her training is saved, since it takes a query: a student of a partner school may
+# represent it, not a pupil nor a graduate.
+def _studies_at_a_partner_school(answers, training_experience_form):
+    school = training_experience_form.school
+    return (
+        answers["study_status"] == StudyStatus.HIGHER_EDUCATION
+        and school is not None
+        and school.training_ambassador_eligible
+    )
 
 
 def _birth_date(data):
@@ -387,11 +421,13 @@ _FUNNEL = FunnelSteps(
         "mentoring_signup",
         "training_ambassador_request",
         "makeuse_project_submission",
+        "training_ambassador",
     ),
     optional={
         "mentoring_signup": "wants_mentor",
         "training_ambassador_request": "wants_training_ambassador",
         "makeuse_project_submission": "submits_makeuse_project",
+        "training_ambassador": "may_become_training_ambassador",
     },
 )
 
@@ -406,6 +442,7 @@ _STEP_FORMS = {
     "mentoring_signup": BeneficiaryMentoringSignUpForm,
     "training_ambassador_request": BeneficiaryTrainingAmbassadorRequestForm,
     "makeuse_project_submission": BeneficiaryMakeuseProjectSubmissionForm,
+    "training_ambassador": BeneficiaryTrainingAmbassadorForm,
 }
 
 
@@ -413,7 +450,7 @@ def _render_step(request, step, *, form=None, **extra):
     if step in _FUNNEL.steps:
         _funnel(request).current_step = step
     context = _step_context(request, step, form, **extra)
-    return render(request, context["step_template"], context)
+    return render(request, "beneficiary/funnels/partials/inscription/step.html", context)
 
 
 def _render_age_dead_end(request, template):
@@ -443,6 +480,8 @@ def _step_context(request, step, form=None, **extra):
 
 
 def _submit_label(step, data):
+    if step == "training_ambassador":
+        return "Devenir ambassadrice"
     if step in _FUNNEL.steps and step == _FUNNEL.last(data):
         return "Rejoindre le club"
     return "Continuer"

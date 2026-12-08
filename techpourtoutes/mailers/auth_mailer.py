@@ -4,12 +4,11 @@ from .base_mailer import BaseMailer
 class AuthMailer(BaseMailer):
     @classmethod
     def login_code(cls, *, user, code):
-        is_pro = user.is_pro
-        pronoun = "Votre" if is_pro else "Ton"
+        pronoun = "Ton" if user.is_beneficiary else "Votre"
         cls.send_mail(
             subject=f"{pronoun} code de connexion à TechPourToutes",
             recipient_list=[user.email],
-            context={"user": user, "code": code, "is_pro": is_pro},
+            context={"user": user, "code": code, "is_beneficiary": user.is_beneficiary},
             tags=["utilisateur", "mail de connexion"],
         )
 

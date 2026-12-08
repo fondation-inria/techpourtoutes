@@ -4,7 +4,9 @@ from playwright.sync_api import expect
 from techpourtoutes.models import (
     Beneficiary,
     Formation,
+    FormationAction,
     Level,
+    School,
     TrainingExperience,
 )
 from techpourtoutes.utils.school_year import current_school_year_start_date
@@ -292,3 +294,68 @@ def test_both_records_missing_registers_on_free_text_alone(page, funnel_url):
     assert experience.formation is None
     assert experience.out_of_scope_formation_name == "Bac pro maréchalerie"
     assert experience.level == Level.TERMINALE
+
+
+def _reach_the_training_ambassador_screen(page, funnel_url):
+    school = School(onisep_id="490", name="Université Paris-Saclay", acronym="UPSaclay")
+    school.higher_ed = True
+    school.training_ambassador_eligible = True
+    school.save()
+    formation = Formation(onisep_id="9701", name="Master Informatique", higher_ed=True)
+    formation.save()
+    FormationAction(onisep_id="69396", formation=formation, school=school).save()
+    page.goto(funnel_url)
+    _complete_email_step(page)
+    _complete_identity_step(page)
+    choose_study_status(page, "Je fais des études supérieures")
+    select_option(page, "Quel est ton niveau d'études actuel ?", "Bac +3")
+    pick(page, HIGH_SCHOOL_LABEL, "saclay", "UPSaclay (Université Paris-Saclay)")
+    pick(page, HIGH_SCHOOL_FORMATION_LABEL, "master", "Master Informatique")
+    page.get_by_role("button", name="Rejoindre le club").click()
+    expect(page.get_by_role("heading", name="Veux-tu devenir ambassadrice ?")).to_be_focused()
+
+
+def test_a_student_of_a_partner_school_reads_the_ambassadorship_beside_the_form_and_takes_it(
+    page, funnel_url
+):
+    _reach_the_training_ambassador_screen(page, funnel_url)
+
+    expect(page.get_by_role("heading", name="Ambassadrice étudiante")).to_be_visible()
+    expect(page.get_by_role("button", name="Ambassadrice étudiante")).to_be_hidden()
+    page.fill('input[name="phone"]', "0698765432")
+    page.get_by_role("button", name="Devenir ambassadrice").click()
+
+    expect(page.get_by_text("Saisis le code")).to_be_visible()
+    # The illustration takes the description's place again.
+    expect(page.get_by_role("heading", name="Ambassadrice étudiante")).to_have_count(0)
+    beneficiary = Beneficiary.objects.get(email="oceane@example.com")
+    assert beneficiary.is_training_ambassador
+
+
+def test_on_a_small_screen_the_ambassadorship_is_an_open_card_its_title_folds(page, funnel_url):
+    page.set_viewport_size({"width": 390, "height": 844})
+    _reach_the_training_ambassador_screen(page, funnel_url)
+
+    step = page.locator("#funnel-step")
+    accordion = step.get_by_role("button", name="Ambassadrice étudiante")
+    description = step.get_by_text("Tu fais connaître à ta communauté")
+    badge = step.get_by_text("Accompagnement dédié")
+    expect(step.get_by_role("heading", level=2, name="Ambassadrice étudiante")).to_be_visible()
+    expect(accordion).to_have_attribute("aria-expanded", "true")
+    expect(description).to_be_visible()
+    expect(page.locator("#funnel-aside")).to_be_hidden()
+    accordion.click()
+    expect(accordion).to_have_attribute("aria-expanded", "false")
+    expect(description).to_be_hidden()
+    expect(badge).to_be_hidden()
+    expect(step.get_by_role("heading", level=2, name="Ambassadrice étudiante")).to_be_visible()
+
+
+def test_a_student_of_a_partner_school_may_skip_the_ambassadorship(page, funnel_url):
+    _reach_the_training_ambassador_screen(page, funnel_url)
+
+    page.get_by_role("button", name="Passer").click()
+    page.get_by_role("dialog").get_by_role("button", name="Passer").click()
+
+    expect(page.get_by_text("Saisis le code")).to_be_visible()
+    assert not Beneficiary.objects.get(email="oceane@example.com").is_training_ambassador

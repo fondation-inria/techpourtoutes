@@ -5,9 +5,6 @@ from django.db import migrations, models
 
 import techpourtoutes.models.user
 
-EVENT_AUTHORS = models.Q(("is_pro", True), ("is_training_ambassador", True), _connector="OR")
-
-
 class Migration(migrations.Migration):
     dependencies = [
         ("techpourtoutes", "0090_pro_and_beneficiary_proxies"),
@@ -44,33 +41,6 @@ class Migration(migrations.Migration):
                 blank=True,
                 default=list,
                 verbose_name="engagements",
-            ),
-        ),
-        migrations.AlterField(
-            model_name="event",
-            name="created_by",
-            field=models.ForeignKey(
-                blank=True,
-                limit_choices_to=EVENT_AUTHORS,
-                null=True,
-                on_delete=django.db.models.deletion.CASCADE,
-                related_name="events",
-                to=settings.AUTH_USER_MODEL,
-                verbose_name="proposé par",
-            ),
-        ),
-        migrations.AlterField(
-            model_name="historicalevent",
-            name="created_by",
-            field=models.ForeignKey(
-                blank=True,
-                db_constraint=False,
-                limit_choices_to=EVENT_AUTHORS,
-                null=True,
-                on_delete=django.db.models.deletion.DO_NOTHING,
-                related_name="+",
-                to=settings.AUTH_USER_MODEL,
-                verbose_name="proposé par",
             ),
         ),
         migrations.CreateModel(

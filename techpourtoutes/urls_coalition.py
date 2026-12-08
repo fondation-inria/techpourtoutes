@@ -24,6 +24,16 @@ urlpatterns = [
         views.new_training_ambassador,
         name="new_training_ambassador",
     ),
+    path(
+        "devenir-ambassadrice-etudiante/inscription/",
+        views.training_ambassador_inscription_funnel,
+        name="training_ambassador_inscription_funnel",
+    ),
+    path(
+        "devenir-ambassadrice-etudiante/inscription/new/",
+        views.new_training_ambassador_inscription_funnel,
+        name="new_training_ambassador_inscription_funnel",
+    ),
     path("accueillir-une-stagiaire/", views.new_internship, name="new_internship"),
     path(
         "devenir-mecene/",

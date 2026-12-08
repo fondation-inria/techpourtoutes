@@ -109,6 +109,12 @@ def _last_diploma_training(school, formation):
     }
 
 
+# The account is created right after her training, unless her school offers the ambassadorship.
+def _offers_no_ambassadorship(school):
+    school.training_ambassador_eligible = False
+    school.save()
+
+
 # She answered every screen up to the optional ones, which `values` ask for.
 def _seed_after_training(client, higher_ed_school, higher_ed_formation, *, current, **kwargs):
     _seed_until_training(
@@ -541,6 +547,7 @@ def test_study_status_step_asks_a_graduate_about_her_last_diploma(client):
 def test_training_experience_step_creates_beneficiary_and_shows_code_screen(
     client, higher_ed_school, higher_ed_formation
 ):
+    _offers_no_ambassadorship(higher_ed_school)
     _seed_until_training(client, "higher_education")
 
     response = _post_step(
@@ -562,6 +569,7 @@ def test_training_experience_step_creates_beneficiary_and_shows_code_screen(
 def test_training_experience_step_creates_the_current_year_training(
     client, higher_ed_school, higher_ed_formation
 ):
+    _offers_no_ambassadorship(higher_ed_school)
     _seed_until_training(client, "higher_education")
 
     _post_step(
@@ -653,6 +661,7 @@ def test_a_missing_school_still_creates_the_account_and_reports_it(client, schoo
 def test_training_experience_step_sends_login_code_and_welcome_emails(
     client, higher_ed_school, higher_ed_formation
 ):
+    _offers_no_ambassadorship(higher_ed_school)
     _seed_until_training(client, "higher_education")
 
     _post_step(
@@ -1040,6 +1049,7 @@ def test_beneficiary_inscription_funnel_carries_the_bookmarked_event_through_eve
 def test_account_creation_step_carries_the_bookmarked_event_onto_the_code_screen(
     client, higher_ed_school, higher_ed_formation, approved_salon
 ):
+    _offers_no_ambassadorship(higher_ed_school)
     # The funnel is cleared as soon as the account exists, before the code is even submitted, so
     # the event bookmark must travel as a field of the "code" screen itself.
     _seed_until_training(
@@ -1165,6 +1175,7 @@ def test_beneficiary_inscription_funnel_carries_the_saved_job_posting_through_ev
 def test_account_creation_step_carries_the_saved_job_posting_onto_the_code_screen(
     client, higher_ed_school, higher_ed_formation, job_posting
 ):
+    _offers_no_ambassadorship(higher_ed_school)
     _seed_until_training(
         client, "higher_education", values={"saved_job_posting": str(job_posting.pk)}
     )
@@ -1186,6 +1197,7 @@ _WAY_BACK = "/stages-alternances-emplois/1/?back=%2Fstages-alternances-emplois%2
 def test_account_creation_step_carries_the_way_back_onto_the_code_screen(
     client, higher_ed_school, higher_ed_formation
 ):
+    _offers_no_ambassadorship(higher_ed_school)
     _seed_until_training(client, "higher_education", values={"back": _WAY_BACK})
 
     response = _post_step(
@@ -1335,6 +1347,7 @@ def test_resend_step_with_unknown_email_sends_nothing(client):
 def test_an_email_taken_meanwhile_sends_her_to_the_login_instead_of_creating(
     client, higher_ed_school, higher_ed_formation
 ):
+    _offers_no_ambassadorship(higher_ed_school)
     _seed_until_training(client, "higher_education")
     User.objects.create_user(
         username="oceane@example.com",
@@ -1397,6 +1410,39 @@ def test_progress_counts_the_mentoring_screen_when_a_mentor_is_wanted(client):
 
 
 @pytest.mark.django_db
+def test_changing_her_study_status_forgets_the_training_she_gave_for_the_other_one(
+    client, school, formation
+):
+    _seed_until_training(
+        client,
+        "high_school",
+        current="study_status",
+        training_experience=_high_school_training(school, formation),
+    )
+
+    response = _post_step(client, "study_status", {"study_status": "higher_education"})
+
+    assert response.context["step"] == "training_experience"
+    assert "training_experience" not in _funnel(client).answered
+    assert not response.context["form"]["school_id"].value()
+
+
+@pytest.mark.django_db
+def test_keeping_her_study_status_keeps_her_training(client, school, formation):
+    _seed_until_training(
+        client,
+        "high_school",
+        current="study_status",
+        training_experience=_high_school_training(school, formation),
+    )
+
+    response = _post_step(client, "study_status", {"study_status": "high_school"})
+
+    assert "training_experience" in _funnel(client).answered
+    assert response.context["form"]["school_id"].value() == str(school.pk)
+
+
+@pytest.mark.django_db
 def test_back_step_returns_previous_step_prefilled(client):
     _seed_funnel(client, current="study_status", email=_EMAIL, identity=_identity_for_age(20))
 
@@ -1405,3 +1451,230 @@ def test_back_step_returns_previous_step_prefilled(client):
     assert b'name="action" value="identity"' in response.content
     assert "Océane".encode() in response.content
     assert f'value="{birth_date_for_age(20).isoformat()}"'.encode() in response.content
+
+
+# ------------------- training ambassador -------------------
+
+
+def _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation):
+    _seed_after_training(
+        client,
+        higher_ed_school,
+        higher_ed_formation,
+        current="training_ambassador",
+        values={"may_become_training_ambassador": True},
+    )
+
+
+@pytest.mark.django_db
+def test_a_student_of_a_partner_school_is_offered_to_become_a_training_ambassador(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_training(client, "higher_education")
+
+    response = _post_step(
+        client,
+        "training_experience",
+        _higher_education_training(higher_ed_school, higher_ed_formation),
+    )
+
+    assert b'name="action" value="training_ambassador"' in response.content
+    assert b"Veux-tu devenir ambassadrice" in response.content
+    assert not Beneficiary.objects.exists()
+
+
+@pytest.mark.django_db
+def test_a_high_schooler_of_a_partner_school_is_not_offered_it(client, school, formation):
+    school.training_ambassador_eligible = True
+    school.save()
+    _seed_until_training(client, "high_school")
+
+    response = _post_step(client, "training_experience", _high_school_training(school, formation))
+
+    assert b"Saisis le code" in response.content
+
+
+@pytest.mark.django_db
+def test_a_high_schooler_of_another_school_is_not_offered_it(client, school, formation):
+    _seed_until_training(client, "high_school")
+
+    response = _post_step(client, "training_experience", _high_school_training(school, formation))
+
+    assert b"Saisis le code" in response.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("study_status", ["finished", "resuming"])
+def test_a_graduate_of_a_partner_school_is_not_offered_it(
+    client, higher_ed_school, higher_ed_formation, study_status
+):
+    _seed_until_training(client, study_status)
+
+    response = _post_step(
+        client,
+        "training_experience",
+        {
+            **_higher_education_training(higher_ed_school, higher_ed_formation),
+            "period_label": DIPLOMA_PERIOD_LABEL,
+        },
+    )
+
+    assert b"Saisis le code" in response.content
+
+
+@pytest.mark.django_db
+def test_a_student_whose_school_is_missing_from_the_catalogue_is_not_offered_it(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_training(client, "higher_education")
+
+    response = _post_step(
+        client,
+        "training_experience",
+        _higher_education_training(
+            higher_ed_school,
+            higher_ed_formation,
+            school_id="",
+            school_label="École du bout du monde",
+            school_not_found="on",
+            postal_code="29200",
+        ),
+    )
+
+    assert b"Saisis le code" in response.content
+
+
+@pytest.mark.django_db
+def test_training_ambassador_step_describes_the_ambassadorship_beside_the_form(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_after_training(
+        client,
+        higher_ed_school,
+        higher_ed_formation,
+        current="training_experience",
+    )
+
+    response = _post_step(
+        client,
+        "training_experience",
+        _higher_education_training(higher_ed_school, higher_ed_formation),
+    )
+
+    content = response.content.decode()
+    assert 'id="funnel-aside" class="hidden lg:block flex-1" hx-swap-oob="true"' in content
+    assert "Deviens le contact étudiant de référence" in content
+    assert "Devenir ambassadrice" in content
+
+
+@pytest.mark.django_db
+def test_leaving_the_training_ambassador_step_brings_the_illustration_back(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+
+    response = client.post(FUNNEL_URL, {"action": "back"})
+
+    content = response.content.decode()
+    assert 'name="action" value="training_experience"' in content
+    assert 'id="funnel-aside"' in content
+    assert "Deviens le contact étudiant de référence" not in content
+    assert "badge-purple" in content
+
+
+@pytest.mark.django_db
+def test_resuming_on_the_training_ambassador_step_describes_the_ambassadorship(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+
+    content = client.get(FUNNEL_URL).content.decode()
+
+    assert content.count("Deviens le contact étudiant de référence") == 2
+    assert "hx-swap-oob" not in content.split('id="funnel-aside"')[1].split(">")[0]
+
+
+@pytest.mark.django_db
+def test_training_ambassador_step_creates_a_beneficiary_who_is_a_training_ambassador(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+
+    response = _post_step(client, "training_ambassador", {"phone": "0698765432"})
+
+    assert b"Saisis le code" in response.content
+    beneficiary = User.objects.get(email="oceane@example.com")
+    assert beneficiary.is_beneficiary
+    assert beneficiary.is_training_ambassador
+    assert beneficiary.phone == "+33698765432"
+    assert beneficiary.manifesto_signed_at is not None
+    subjects = {message.subject for message in mail.outbox}
+    assert "Une dernière étape pour devenir ambassadrice étudiante" in subjects
+
+
+@pytest.mark.django_db
+def test_training_ambassador_step_with_an_invalid_phone_creates_nothing(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+
+    response = _post_step(client, "training_ambassador", {"phone": "pas un numéro"})
+
+    assert b'name="action" value="training_ambassador"' in response.content
+    assert not Beneficiary.objects.exists()
+
+
+@pytest.mark.django_db
+def test_skipping_the_training_ambassador_step_creates_a_beneficiary_only(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+
+    response = _post_step(client, "skip", {"step": "training_ambassador"})
+
+    assert b"Saisis le code" in response.content
+    beneficiary = User.objects.get(email="oceane@example.com")
+    assert beneficiary.is_beneficiary
+    assert not beneficiary.is_training_ambassador
+
+
+@pytest.mark.django_db
+def test_the_training_ambassador_step_may_be_skipped(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+
+    response = client.get(FUNNEL_URL)
+
+    assert (
+        reverse("show_skip_beneficiary_inscription_step_modal", args=["training_ambassador"])
+        in response.content.decode()
+    )
+
+
+@pytest.mark.django_db
+def test_show_skip_beneficiary_inscription_step_modal_submits_the_skipped_ambassadorship(
+    client,
+):
+    response = client.get(
+        reverse("show_skip_beneficiary_inscription_step_modal", args=["training_ambassador"])
+    )
+
+    content = response.content.decode()
+    assert 'name="step" value="training_ambassador"' in content
+    assert "devenir ambassadrice plus tard depuis ton espace personnel" in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("study_status", ["finished", "resuming"])
+def test_training_experience_step_escapes_the_reflected_level_for_js_context(client, study_status):
+    # Re-rendered with its errors, the screen interpolates the posted level into the Alpine
+    # x-data JS string: escapejs emits ' for a quote, where HTML autoescaping would emit
+    # &#x27;, which the browser decodes back into a quote closing the string.
+    _seed_until_training(client, study_status)
+
+    response = _post_step(client, "training_experience", {"level": "x'X"})
+
+    content = response.content.decode()
+    assert "level: 'x\\u0027X'" in content
+    assert "level: 'x&#x27;X'" not in content
