@@ -6,7 +6,7 @@ from django.db import connections, transaction
 from django.db.models.signals import m2m_changed, post_migrate, post_save, pre_delete
 from django.dispatch import Signal
 
-from techpourtoutes.services.brevo_api.mappings import brevo_list_ids_for
+from techpourtoutes.services.brevo_api.mappings import brevo_list_ids_for, brevo_role_list_ids
 from techpourtoutes.tasks.create_mentoree import create_mentoree_task
 from techpourtoutes.tasks.delete_brevo_contact import delete_brevo_contact_task
 from techpourtoutes.tasks.upsert_brevo_contact import upsert_brevo_contact_task
@@ -42,8 +42,10 @@ def _schedule_contact_upsert(instance, sender):
     )
 
 
+# Every role's list, not only those she holds: her contact may still be in the list of a role she
+# left without Brevo being told, as the pros migration 0091 made training ambassadors.
 def _schedule_contact_deletion(instance):
-    list_ids = sorted(brevo_list_ids_for(instance))
+    list_ids = sorted(brevo_role_list_ids())
     if not list_ids:
         return
     pk = str(instance.pk)

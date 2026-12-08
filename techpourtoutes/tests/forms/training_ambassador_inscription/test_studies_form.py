@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -156,3 +156,11 @@ def test_studies_form_validating_her_birth_date_alone_only_reports_it():
 
     assert form.validate_birth_date_alone() is None
     assert list(form.errors) == ["birth_date"]
+
+
+def test_studies_form_refuses_a_birth_date_to_come():
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    form = TrainingAmbassadorStudiesForm(data={"birth_date": tomorrow})
+
+    assert form.validate_birth_date_alone() is None
+    assert form.errors["birth_date"] == ["La date de naissance ne peut pas être dans le futur."]

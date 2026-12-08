@@ -4,7 +4,7 @@ from django.utils.translation import gettext_lazy as _
 from ...models import School, TrainingExperience
 from ...utils.school_year import current_school_year_end_date, current_school_year_start_date
 from ..beneficiary_inscription.base_training_experience_form import level_choices
-from ..fields import PhoneNumberField
+from ..fields import BirthDateField, PhoneNumberField
 from ..mixins import TrainingExperienceFormMixin
 from ..validators import FORMATION_LABEL_MAX_LENGTH, SCHOOL_LABEL_MAX_LENGTH
 
@@ -13,9 +13,7 @@ class TrainingAmbassadorStudiesForm(TrainingExperienceFormMixin, forms.Form):
     """Her higher-ed studies at a partner school: unlike the formation, the school has no
     free-text fallback, hence no `school_not_found` flag."""
 
-    birth_date = forms.DateField(
-        label=_("Quelle est votre date de naissance ?*"), input_formats=["%Y-%m-%d", "%d/%m/%Y"]
-    )
+    birth_date = BirthDateField(label=_("Quelle est votre date de naissance ?*"))
     level = forms.ChoiceField(
         label=_("Quel est votre niveau d'études actuel ?*"),
         choices=level_choices(TrainingExperience.HIGHER_ED_LEVELS),

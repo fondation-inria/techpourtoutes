@@ -41,7 +41,10 @@ def test_show_account_renders_when_authenticated(client, pro):
 
 
 @pytest.mark.django_db
-def test_show_account_shows_discord_link_to_a_training_ambassador(client, training_ambassador):
+def test_show_account_shows_discord_link_to_a_training_ambassador(
+    client, settings, training_ambassador
+):
+    settings.FAVICON_DYNAMIC_ENABLED = True
     client.force_login(training_ambassador)
 
     content = client.get(reverse("show_account")).content.decode()
@@ -851,7 +854,7 @@ def test_update_user_communication_opt_out_dispatches_delete(client, pro):
     with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
         client.post(reverse("update_user_communication"), data={})
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
 
 
 @pytest.mark.django_db
@@ -911,7 +914,7 @@ def test_destroy_user_dispatches_the_brevo_contact_deletion(client, pro):
     with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
         client.post(reverse("destroy_user"), data={"confirm_delete": True})
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
 
 
 @patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")

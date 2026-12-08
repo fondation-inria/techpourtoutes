@@ -3,15 +3,14 @@ from django.db.models import F
 from django.utils.translation import gettext_lazy as _
 
 from ...models import TrainingExperience
+from ..fields import BirthDateField
 
 
 class TrainingAmbassadorMissingInformationForm(forms.Form):
     """What a pro made a training ambassador never gave: her birth date, which may make her a
     beneficiary too, and the level of her last training."""
 
-    birth_date = forms.DateField(
-        label=_("Date de naissance*"), input_formats=["%Y-%m-%d", "%d/%m/%Y"]
-    )
+    birth_date = BirthDateField(label=_("Date de naissance*"))
     level = forms.ChoiceField(
         label=_("Niveau actuel d'étude*"),
         choices=[
