@@ -232,11 +232,16 @@ def test_search_higher_ed_schools_does_not_match_a_postal_code(client, higher_ed
 
 
 @pytest.mark.django_db
-def test_training_ambassador_scope_only_offers_the_eligible_schools(client, higher_ed_schools):
+def test_training_ambassador_scope_only_offers_the_eligible_higher_ed_schools(
+    client, schools, higher_ed_schools
+):
+    School.objects.filter(name="Lycée Voltaire").update(training_ambassador_eligible=True)
+
     content = search_schools(client, "training_ambassador", q="").content.decode()
 
     assert "VetAgro Sup" in content
     assert "École polytechnique" not in content
+    assert "Lycée Voltaire" not in content
 
 
 @pytest.mark.django_db

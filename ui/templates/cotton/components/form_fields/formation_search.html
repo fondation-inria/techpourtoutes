@@ -3,6 +3,7 @@
     id_field
     not_found_field
     school_id_field
+    prefill=True
     scope="secondary"
     group=""
     label=""
@@ -21,6 +22,12 @@
             query: '{{ name_field.value|default:""|escapejs }}',
             formationName: '{{ name_field.value|default:""|escapejs }}',
             formationId: '{{ id_field.value|default:""|escapejs }}',
+            init() {
+                if ('{{ prefill|escapejs }}' !== 'True') {
+                    this.reset();
+                    this.notFound = false;
+                }
+            },
             get searchable() {
                 return this.schoolId !== '' || this.schoolNotFound;
             },

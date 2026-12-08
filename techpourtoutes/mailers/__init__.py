@@ -5,6 +5,7 @@ from .consortium_mailer import ConsortiumMailer
 from .legal_representative_mailer import LegalRepresentativeMailer
 from .perfectible_mailer import PerfectibleMailer
 from .pro_mailer import ProMailer
+from .training_ambassador_mailer import TrainingAmbassadorMailer
 
 __all__ = [
     "AccountMailer",
@@ -14,4 +15,5 @@ __all__ = [
     "LegalRepresentativeMailer",
     "PerfectibleMailer",
     "ProMailer",
+    "TrainingAmbassadorMailer",
 ]

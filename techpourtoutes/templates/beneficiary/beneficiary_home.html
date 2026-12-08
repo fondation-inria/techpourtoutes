@@ -21,21 +21,19 @@
     </c-components.card>
 
     <div class="grid w-full grid-cols-1 md:grid-cols-2 gap-6">
-        <c-components.card-link color="yellow" title="Club TechPourToutes" button="S'inscrire au programme" href="{% url "new_beneficiary_inscription_funnel" %}">
-            Viens discuter avec des pro du numérique, des étudiantes ou des camarades pour en savoir plus sur leur parcours et recueillir de précieux conseils.
-        </c-components.card-link>
-
-        <c-components.card-link color="orange" title="Mentorat" button="Découvrir le mentorat" href="{% url "new_mentoree" %}">
+        <c-components.card-link color="yellow" title="Mentorat" button="Découvrir le mentorat" href="{% url "new_mentoree" %}">
             TechPourToutes te propose un programme de mentorat de 6&nbsp;mois, 100% gratuit et digital pour t'aider à faire grandir ton projet.
         </c-components.card-link>
 
+        <c-components.card-link color="orange" title="Club TechPourToutes" button="S'inscrire au programme" href="{% url "new_beneficiary_inscription_funnel" %}">
+            Viens discuter avec des pro du numérique, des étudiantes ou des camarades pour en savoir plus sur leur parcours et recueillir de précieux conseils.
+        </c-components.card-link>
 
         <c-components.card-link color="blue" title="Événements" button="Découvrir les événements tech" href="{% url "index_events" %}">
             Salons, portes-ouvertes, hackathons, stages de renforcement des compétences, tous les événements tech sont sur TechPourToutes.
         </c-components.card-link>
 
-        
-        <c-components.card-link color="purple" title="Stages, alternances &amp; 1er emploi" button="Trouver ma prochaine opportunité" href="{% url "index_job_postings" %}">
+        <c-components.card-link color="green" title="Stages, alternances &amp; 1er emploi" button="Trouver ma prochaine opportunité" href="{% url "index_job_postings" %}">
             Trouve ton stage, ton alternance ou ton 1er emploi sur notre plateforme dédiée aux métiers tech spécifiquement pour les filles.
         </c-components.card-link>
     </div>

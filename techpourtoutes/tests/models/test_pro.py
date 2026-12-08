@@ -133,11 +133,6 @@ def test_pro_may_mobilize_her_structure(pro):
 
 
 @pytest.mark.django_db
-def test_a_pro_is_a_coalition_member(pro):
-    assert pro.is_coalition_member
-
-
-@pytest.mark.django_db
 def test_default_event_organizer_is_her_structure_name(pro):
     assert pro.default_event_organizer == "Inria"
 

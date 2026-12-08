@@ -39,7 +39,7 @@
         group="{{ form.dom_id }}"
         unique_id="{{ form.dom_id }}" />
 {% else %}
-    <div x-data="{ level: '{{ form.level.value|default:'' }}' }"
+    <div x-data="{ level: '{{ form.level.value|default:''|escapejs }}' }"
          @select-change="level = $event.detail.value"
          class="flex flex-col gap-y-4">
         <c-components.form_fields.select field=form.level :watchable=True />
@@ -47,6 +47,7 @@
         <template x-if="level != '' && !level.startsWith('bac_')">
             <div class="flex flex-col gap-y-4">
                 <c-components.form_fields.school_search
+                    prefill="{% if 'secondary' in form.school_scopes %}True{% endif %}"
                     name_field=form.school_label
                     id_field=form.school_id
                     not_found_field=form.school_not_found
@@ -56,6 +57,7 @@
                     unique_id="{{ form.dom_id }}" />
                 {% include "beneficiary/funnels/partials/fields/out_of_scope_postal_code.html" %}
                 <c-components.form_fields.formation_search
+                    prefill="{% if 'secondary' in form.formation_scopes %}True{% endif %}"
                     name_field=form.formation_label
                     id_field=form.formation_id
                     not_found_field=form.formation_not_found
@@ -69,6 +71,7 @@
         <template x-if="level.startsWith('bac_')">
             <div class="flex flex-col gap-y-4">
                 <c-components.form_fields.school_search
+                    prefill="{% if 'higher_ed' in form.school_scopes %}True{% endif %}"
                     name_field=form.school_label
                     id_field=form.school_id
                     not_found_field=form.school_not_found
@@ -78,6 +81,7 @@
                     unique_id="{{ form.dom_id }}-sup" />
                 {% include "beneficiary/funnels/partials/fields/out_of_scope_postal_code.html" %}
                 <c-components.form_fields.formation_search
+                    prefill="{% if 'higher_ed' in form.formation_scopes %}True{% endif %}"
                     name_field=form.formation_label
                     id_field=form.formation_id
                     not_found_field=form.formation_not_found

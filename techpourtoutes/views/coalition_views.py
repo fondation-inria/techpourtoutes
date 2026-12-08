@@ -1,12 +1,20 @@
 from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..forms import ManifesteSignatureForm
+from ..services.training_ambassador.sign_up_as_training_ambassador import NOT_A_PARTNER_SCHOOL
 from ..tasks import upsert_manifeste_signatory_task
 
 MANIFESTE_TEMPLATE = "coalition/new_manifeste_signature.html"
+
+ALREADY_TRAINING_AMBASSADOR = "Vous êtes déjà ambassadrice étudiante."
+STUDENTS_ONLY = (
+    "L'ambassadorat étudiant est réservé aux étudiantes. Vous êtes inscrite sur TechPourToutes en "
+    "tant que professionnelle."
+)
 
 
 def coalition_home(request):
@@ -22,7 +30,34 @@ def new_work_ambassador(request):
 
 
 def new_training_ambassador(request):
-    return render(request, "coalition/new_training_ambassador.html", {})
+    return render(
+        request,
+        "coalition/new_training_ambassador.html",
+        {
+            "cta_href": _training_ambassador_cta_href(request.user),
+            "refusal_reason": _training_ambassador_refusal_reason(request.user),
+        },
+    )
+
+
+# A visitor signs up through her own funnel, a beneficiary of a partner school from her account;
+# anybody else sees the button disabled, with the reason.
+def _training_ambassador_cta_href(user):
+    if not user.is_authenticated:
+        return reverse("new_training_ambassador_inscription_funnel")
+    if user.may_become_training_ambassador:
+        return reverse("new_training_ambassador_role")
+    return None
+
+
+def _training_ambassador_refusal_reason(user):
+    if not user.is_authenticated or user.may_become_training_ambassador:
+        return ""
+    if user.is_training_ambassador:
+        return ALREADY_TRAINING_AMBASSADOR
+    if user.is_beneficiary:
+        return NOT_A_PARTNER_SCHOOL
+    return STUDENTS_ONLY
 
 
 def new_structure_engagement(request):

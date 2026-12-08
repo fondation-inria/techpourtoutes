@@ -157,12 +157,3 @@ def test_event_modification_requested_links_to_the_edit_funnel(event):
     assert f"evenements%2F{event.pk}%2Fmodifier%2F" in message.body
     event.created_by.refresh_from_db()
     assert event.created_by.login_token_hash
-
-
-@pytest.mark.django_db
-def test_welcome_training_ambassador_tells_her_the_last_step(training_ambassador):
-    ProMailer.welcome_training_ambassador(pro=training_ambassador)
-
-    message = mail.outbox[0]
-    assert message.to == [training_ambassador.email]
-    assert message.subject == "Une dernière étape pour devenir ambassadrice étudiante"

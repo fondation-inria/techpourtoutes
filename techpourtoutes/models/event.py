@@ -5,7 +5,6 @@ from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.core.validators import MinValueValidator, URLValidator
 from django.db import models
-from django.db.models import Q
 from django.template.defaultfilters import floatformat
 from django.templatetags.static import static
 from django.utils import timezone
@@ -15,7 +14,7 @@ from simple_history.models import HistoricalRecords
 
 from ..utils.full_text_search import search_vector
 from ..utils.object_storage import public_storage
-from ..utils.structure_type_teams import follows_training_ambassadors, structure_types_followed_by
+from ..utils.structure_type_teams import structure_types_followed_by
 from ..utils.territories import department_code
 from ..utils.text import strip_accents
 from ..utils.time_zones import TimeZone, time_zone_for
@@ -58,14 +57,11 @@ class EventQuerySet(SearchableQuerySetMixin, BaseQuerySet):
         return visible
 
     def moderated_by(self, user):
-        """A superuser moderates every event; anyone else only those of the authors whose team
+        """A superuser moderates every event; anyone else only those of the pros whose team
         lists her address."""
         if user.is_superuser:
             return self
-        authors = models.Q(created_by__structure_type__in=structure_types_followed_by(user.email))
-        if follows_training_ambassadors(user.email):
-            authors |= models.Q(created_by__is_training_ambassador=True)
-        return self.filter(authors)
+        return self.filter(created_by__structure_type__in=structure_types_followed_by(user.email))
 
     def past(self):
         return self.alias(ends_at=_ENDS_AT).filter(ends_at__lt=timezone.now())
@@ -210,9 +206,9 @@ class Event(SlugFromTitleMixin, BaseModel):
     created_by = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        limit_choices_to=Q(is_pro=True) | Q(is_training_ambassador=True),
+        limit_choices_to={"is_pro": True},
         related_name="events",
-        verbose_name=_("proposé par"),
+        verbose_name=_("pro"),
     )
     saved_by = models.ManyToManyField(
         "User",

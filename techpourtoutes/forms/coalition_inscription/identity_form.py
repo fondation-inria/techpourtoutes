@@ -6,7 +6,9 @@ from django.utils.translation import gettext_lazy as _
 from ...models import User
 
 
-class ProIdentityForm(forms.Form):
+class CoalitionIdentityForm(forms.Form):
+    """Who signs up to the coalition: a pro or a training ambassador."""
+
     civility = forms.ChoiceField(
         label=_("Civilité*"),
         choices=User.Civility.choices,

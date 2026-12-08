@@ -101,6 +101,11 @@ class FunnelSession:
     def save_step(self, step, data):
         self._write(steps={**self._state()["steps"], step: self._answers_in(data)})
 
+    def forget_step(self, step):
+        """Drops the answers of `step`, as if it had never been answered."""
+        steps = self._state()["steps"]
+        self._write(steps={name: answers for name, answers in steps.items() if name != step})
+
     def update(self, **values):
         self._write(values={**self._state()["values"], **values})
 

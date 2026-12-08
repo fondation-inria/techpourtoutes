@@ -163,7 +163,7 @@ def destroy_user_modal(request):
     return render(
         request,
         "account/partials/destroy_user_modal.html",
-        {"form": form, "is_pro": request.user.is_pro},
+        {"form": form, "is_beneficiary": request.user.is_beneficiary},
     )
 
 
@@ -344,4 +344,8 @@ def _render_user_email_verification(request, user, token, payload, form):
 
 
 def _role_flags(user):
-    return {"is_pro": user.is_pro, "is_beneficiary": user.is_beneficiary}
+    return {
+        "is_pro": user.is_pro,
+        "is_beneficiary": user.is_beneficiary,
+        "is_training_ambassador": user.is_training_ambassador,
+    }

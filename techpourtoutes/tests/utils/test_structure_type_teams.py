@@ -3,7 +3,6 @@ from django.test import override_settings
 
 from techpourtoutes.models import Pro
 from techpourtoutes.utils.structure_type_teams import (
-    event_team_for,
     recipients_for,
     structure_types_followed_by,
 )
@@ -61,16 +60,3 @@ def test_structure_types_followed_by_ignores_the_case_of_the_address():
 @teams
 def test_structure_types_followed_by_gives_nothing_to_who_is_in_no_team():
     assert structure_types_followed_by("nobody@example.com") == []
-
-
-@teams
-def test_event_team_for_a_pro_is_the_team_of_her_structure_type(pro):
-    pro.structure_type = Pro.StructureType.ASSOCIATION
-    assert event_team_for(pro) == ["association@example.com"]
-
-
-@teams
-def test_event_team_for_a_training_ambassador_is_their_team_whatever_her_school(
-    training_ambassador,
-):
-    assert event_team_for(training_ambassador) == ["training@example.com"]

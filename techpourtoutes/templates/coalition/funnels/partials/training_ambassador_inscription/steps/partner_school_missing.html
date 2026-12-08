@@ -1,0 +1,53 @@
+{# Her school is not a partner: no ambassadorship, but maybe the program, for which her training #}
+{# is searched anew in the whole catalogue, with what her studies left blank. Back is her studies. #}
+{% if may_join_the_program %}
+    <c-patterns.funnel_step post_url="{{ funnel_url }}" action="program" title="Votre école ne fait pas encore partie de TechPourToutes" submit_label="S'inscrire au programme" centered>
+        <c-slot name="header">
+            <c-patterns.funnel_back post_url="{{ funnel_url }}"><input type="hidden" name="dead_end" value="1"></c-patterns.funnel_back>
+        </c-slot>
+        <p>L'ambassadorat étudiant n'est pas proposé par tous les établissements pour le moment.</p>
+        <p>Mais vous êtes éligible au programme TechPourToutes, un programme 100% gratuit, à la carte et sur-mesure pour les filles de 15 à 25 ans.</p>
+        <p class="text-xs text-neutral-500">
+            Les champs suivis d'un astérisque (*) sont obligatoires
+        </p>
+        {% if not form.level.value or form.level.errors %}
+            <c-components.form_fields.select field=form.level />
+        {% endif %}
+        <c-components.form_fields.school_search
+            name_field=form.school_label
+            id_field=form.school_id
+            not_found_field=form.school_not_found
+            scope="higher_ed"
+            description="Saisissez le nom de l'établissement"
+            group="{{ form.dom_id }}"
+            unique_id="{{ form.dom_id }}" />
+        {% include "beneficiary/funnels/partials/fields/out_of_scope_postal_code.html" %}
+        <c-components.form_fields.formation_search
+            name_field=form.formation_label
+            id_field=form.formation_id
+            not_found_field=form.formation_not_found
+            school_id_field=form.school_id
+            scope="higher_ed"
+            description="Recherche par nom"
+            group="{{ form.dom_id }}"
+            unique_id="{{ form.dom_id }}" />
+        {% if not form.phone.value or form.phone.errors %}
+            <c-components.form_fields.input field=form.phone type="tel" autocomplete="tel" />
+        {% endif %}
+    </c-patterns.funnel_step>
+{% else %}
+    <div id="funnel-step" class="w-full flex flex-col flex-1">
+        <c-patterns.funnel_back post_url="{{ funnel_url }}"><input type="hidden" name="dead_end" value="1"></c-patterns.funnel_back>
+        <div class="flex flex-col my-auto">
+            <c-components.card nobg=True>
+                <div class="flex flex-col gap-4">
+                    <c-components.title title="Votre école ne fait pas encore partie de TechPourToutes" variant="h1" />
+                    <p>L'ambassadorat étudiant n'est pas proposé par tous les établissements pour le moment.</p>
+                    <div class="flex justify-center">
+                        <c-components.button href="{% url 'coalition_home' %}" label="Retour à l'accueil" />
+                    </div>
+                </div>
+            </c-components.card>
+        </div>
+    </div>
+{% endif %}

@@ -8,15 +8,16 @@ class AccountMailer(BaseMailer):
 
     @classmethod
     def deletion_confirmation(cls, *, user):
-        is_pro = user.is_pro
-        pronoun = "votre" if is_pro else "ton"
-        from_email = cls.from_email if is_pro else "TechPourToutes <bonjour@techpourtoutes.io>"
+        pronoun = "ton" if user.is_beneficiary else "votre"
+        from_email = (
+            "TechPourToutes <bonjour@techpourtoutes.io>" if user.is_beneficiary else cls.from_email
+        )
         cls.send_mail(
             subject=f"Confirmation de suppression de {pronoun} compte",
             recipient_list=[user.email],
             context={
                 "first_name": user.first_name,
-                "is_pro": is_pro,
+                "is_beneficiary": user.is_beneficiary,
                 "has_jobirl_account": user.jobirl_user_id is not None,
             },
             tags=["utilisateur", "suppression du compte"],

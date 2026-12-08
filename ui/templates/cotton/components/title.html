@@ -1,4 +1,4 @@
-<c-vars icon-name="" title="" title_bg="" variant="h1" class="" />
+<c-vars icon-name="" title="" title_bg="" variant="h1" class="" id="" />
 
 {% if variant == "tagline" %}
     <h2 class="tagline-lines flex flex-col items-start font-serif text-3xl sm:text-5xl font-medium italic text-neutral-0 [&>span]:flex [&>span]:items-center [&>span]:h-(--grid-cell) [&>span]:leading-none [&>span]:bg-neutral-950 [&>span]:px-3 [&>span:nth-child(even)]:ml-25 {{ class }}">
@@ -11,7 +11,18 @@
         {% if icon_name %}
             <c-components.icon name="{{ icon_name }}" class="size-12 shrink-0" />
         {% endif %}
-        {% if variant == "h2" %}
+        {# A coloured pill, wrapping line by line: the size of a page's title, or a smaller h2. #}
+        {% if variant == "h1" or variant == "h2" and title_bg and title_bg != "black" %}
+            <{{ variant }} {% if id %}id="{{ id }}"{% endif %} class="font-serif font-extrabold italic
+                        {% if variant == "h2" %}text-xl leading-11{% elif title_bg %}text-2xl sm:text-4xl leading-(--grid-cell){% else %}text-3xl text-black leading-[1.4]{% endif %}
+            ">
+                {% if title_bg %}
+                    <span class="box-decoration-clone {% if title_bg == "blue" %}bg-blue-500 text-neutral-0{% elif title_bg == "green" %}bg-green-500{% else %}bg-yellow-500{% endif %} border-[0.5px] border-neutral-950 rounded-full {% if variant == "h2" %}px-5 py-2{% else %}px-6 py-4.5 sm:py-2.5{% endif %}">{{ title|safe }}</span>
+                {% else %}
+                    {{ title|safe }}
+                {% endif %}
+            </{{ variant }}>
+        {% elif variant == "h2" %}
             <h2 class="text-xl
                         {% if title_bg == "black" %}bg-black text-white p-2 leading-[1.4]{% else %}leading-[1.2]{% endif %}
                         {% if style == "serif" %}font-serif font-extrabold italic{% else %}font-medium{% endif %}
@@ -20,16 +31,6 @@
             </h2>
         {% elif variant == "h3" %}
             <h3 class="text-lg leading-[1.4] {% if style == "serif" %}font-serif font-extrabold italic{% endif %}">{{ title|safe }}</h3>
-        {% elif variant == "h1" %}
-            <h1 class="font-serif font-extrabold italic
-                        {% if title_bg %}text-2xl sm:text-4xl leading-(--grid-cell){% else %}text-3xl text-black leading-[1.4]{% endif %}
-            ">
-                {% if title_bg %}
-                    <span class="box-decoration-clone {% if title_bg == "blue" %}bg-blue-500 text-neutral-0{% elif title_bg == "green" %}bg-green-500{% else %}bg-yellow-500{% endif %} border-[0.5px] border-neutral-950 rounded-full px-6 py-4.5 sm:py-2.5">{{ title|safe }}</span>
-                {% else %}
-                    {{ title|safe }}
-                {% endif %}
-            </h1>
         {% endif %}
     </div>
 {% endif %}

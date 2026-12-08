@@ -151,11 +151,6 @@ class User(BaseModel, ProRole, TrainingAmbassadorRole, BeneficiaryRole, Abstract
         super().save(*args, **kwargs)
 
     @property
-    def is_coalition_member(self):
-        """Pros and training ambassadors propose events."""
-        return self.is_pro or self.is_training_ambassador
-
-    @property
     def has_training_path(self):
         """Beneficiaries and training ambassadors keep their training, year by year."""
         return self.is_beneficiary or self.is_training_ambassador
