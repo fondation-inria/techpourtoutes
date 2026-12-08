@@ -18,6 +18,7 @@ from ...ratelimit import rate_limit
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
 from ...services.training_ambassador.create_training_ambassador import CreateTrainingAmbassador
 from ...utils.funnel import FunnelSession, FunnelSteps
+from ..beneficiary_views import relay_errors
 
 
 # Every way in from elsewhere on the site starts over, while the URL it redirects to resumes:
@@ -111,6 +112,9 @@ def _create_training_ambassador(request):
     result = CreateTrainingAmbassador(
         identity=validated["email"] | validated["identity"], studies_form=validated["studies"]
     )
+    if result.failure:
+        relay_errors(request, result)
+        return _render_step(request, _FUNNEL.last(answers))
     _funnel(request).clear()
     return _render_code_step(request, result.training_ambassador.email, result.training_ambassador)
 
@@ -153,7 +157,7 @@ def _handle_program(request):
     if not form.is_valid():
         return _render_partner_school_missing(request, form)
 
-    UpsertBeneficiary(
+    result = UpsertBeneficiary(
         beneficiary_data={
             **identity,
             "birth_date": birth_date,
@@ -161,6 +165,9 @@ def _handle_program(request):
         },
         training_experience_form=form,
     )
+    if result.failure:
+        relay_errors(request, result)
+        return _render_partner_school_missing(request, form)
     funnel.clear()
     # The beneficiaries' own code screen: she lands where their sign-up does.
     return render(
@@ -178,11 +185,20 @@ def _render_partner_school_missing(request, form=None):
     }
     if context["may_join_the_program"]:
         context["form"] = form or TrainingAmbassadorProgramForm(initial=answers)
+        context["asks_again"] = _left_blank_by_her_studies(answers)
     return render(
         request,
         "coalition/funnels/partials/training_ambassador_inscription/steps/partner_school_missing.html",
         context,
     )
+
+
+# What her studies screen left blank, or wrong, is asked again: decided on the answers it saved,
+# so that a field she fills here stays shown when the screen comes back with another error.
+def _left_blank_by_her_studies(answers):
+    form = TrainingAmbassadorProgramForm(data=answers)
+    form.is_valid()
+    return [name for name in ("level", "phone") if not answers.get(name) or name in form.errors]
 
 
 # Her birth date, when it lets her join the program with her civility.

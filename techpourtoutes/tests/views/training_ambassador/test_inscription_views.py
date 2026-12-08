@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from unittest.mock import patch
 from urllib.parse import quote
 
 import pytest
@@ -14,6 +15,10 @@ from techpourtoutes.utils.school_year import (
 )
 
 FUNNEL_URL = "/coalition/devenir-ambassadrice-etudiante/inscription/"
+UPSERT_BENEFICIARY = "techpourtoutes.views.training_ambassador.inscription_views.UpsertBeneficiary"
+CREATE_TRAINING_AMBASSADOR = (
+    "techpourtoutes.views.training_ambassador.inscription_views.CreateTrainingAmbassador"
+)
 NEW_FUNNEL_URL = "/coalition/devenir-ambassadrice-etudiante/inscription/new/"
 
 _EMAIL = {"email": "lina@example.com"}
@@ -39,6 +44,10 @@ def _studies(higher_ed_school, higher_ed_formation, **overrides):
         "phone": "0698765432",
         **overrides,
     }
+
+
+def _failed(message):
+    return SimpleNamespace(success=False, failure=True, errors=[message])
 
 
 def _funnel(client):
@@ -206,7 +215,9 @@ def test_a_school_not_found_offers_the_program_to_who_may_join_it(client):
 
 
 @pytest.mark.parametrize(
-    ("civility", "age"), [("Monsieur", 20), ("Madame", 26)], ids=["a man", "too old"]
+    ("civility", "age"),
+    [("Monsieur", 20), ("Madame", 26), ("Madame", 14)],
+    ids=["a man", "too old", "too young"],
 )
 def test_a_school_not_found_is_a_dead_end_for_who_may_not_join_the_program(client, civility, age):
     _seed_funnel(
@@ -332,6 +343,49 @@ def test_joining_the_program_without_her_school_stays_on_the_screen(client):
     assert not User.objects.exists()
 
 
+def test_joining_the_program_keeps_asking_what_her_studies_left_blank_until_she_succeeds(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_studies(client)
+    _declare_her_school_not_found(client, birth_date=birth_date_for_age(20).isoformat())
+
+    response = _post_step(client, "program", {"level": "bac_3", "phone": "0698765432"})
+
+    content = response.content.decode()
+    assert "Quel est votre niveau d" in content
+    assert "Votre numéro de téléphone" in content
+    assert response.context["form"]["level"].value() == "bac_3"
+    assert response.context["form"]["phone"].value() == "0698765432"
+
+
+def test_joining_the_program_asks_again_a_phone_her_studies_gave_wrong(client):
+    _seed_until_studies(client)
+
+    response = _declare_her_school_not_found(
+        client, birth_date=birth_date_for_age(20).isoformat(), level="bac_3", phone="pas un numéro"
+    )
+
+    assert "Votre numéro de téléphone" in response.content.decode()
+
+
+def test_joining_the_program_relays_a_failed_sign_up_and_keeps_her_answers(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_studies(client)
+    _declare_her_school_not_found(
+        client, birth_date=birth_date_for_age(20).isoformat(), level="bac_3"
+    )
+
+    with patch(UPSERT_BENEFICIARY, return_value=_failed("Une erreur est survenue.")):
+        response = _post_step(
+            client, "program", _program_training(higher_ed_school, higher_ed_formation)
+        )
+
+    assert "Une erreur est survenue." in response.content.decode()
+    assert "Mais vous êtes éligible au programme TechPourToutes" in response.content.decode()
+    assert _funnel(client).answers["birth_date"] == birth_date_for_age(20).isoformat()
+
+
 def test_joining_the_program_is_refused_to_who_may_not(client):
     _seed_funnel(
         client,
@@ -373,6 +427,19 @@ def test_studies_step_creates_the_training_ambassador_and_shows_the_code_screen(
     assert ambassador.is_beneficiary
     assert ambassador.training_experiences.get().school == higher_ed_school
     assert "Ton code de connexion à TechPourToutes" in {m.subject for m in mail.outbox}
+
+
+def test_a_failed_sign_up_is_relayed_and_keeps_her_answers(
+    client, higher_ed_school, higher_ed_formation
+):
+    _seed_until_studies(client)
+
+    with patch(CREATE_TRAINING_AMBASSADOR, return_value=_failed("Une erreur est survenue.")):
+        response = _post_step(client, "studies", _studies(higher_ed_school, higher_ed_formation))
+
+    assert response.context["step"] == "studies"
+    assert "Une erreur est survenue." in response.content.decode()
+    assert _funnel(client).answers["email"] == "lina@example.com"
 
 
 def test_a_man_who_signs_up_is_only_a_training_ambassador(

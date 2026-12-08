@@ -10,7 +10,7 @@ from ..beneficiary.upsert_beneficiary import WELCOME_EMAIL_DELAY_SECONDS
 
 
 class CreateTrainingAmbassador(BaseService):
-    """The account of a student who signed up to represent her partner school. A girl under 26
+    """The account of a student who signed up to represent her partner school. A girl of 15 to 25
     joins the club as well."""
 
     def perform(self, *, identity, studies_form):
