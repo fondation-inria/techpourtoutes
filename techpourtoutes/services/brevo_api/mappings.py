@@ -88,7 +88,12 @@ def brevo_list_ids_for(instance) -> set[int]:
 def brevo_list_ids_left_by(instance) -> set[int]:
     """The lists of the roles she does not hold, which her contact may still be in from a role
     she left."""
-    return _list_ids(_ROLES.values()) - brevo_list_ids_for(instance)
+    return brevo_role_list_ids() - brevo_list_ids_for(instance)
+
+
+def brevo_role_list_ids() -> set[int]:
+    """The lists of every role, held or not."""
+    return _list_ids(_ROLES.values())
 
 
 # ------------------- private -------------------

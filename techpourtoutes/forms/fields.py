@@ -1,7 +1,8 @@
 import re
+from datetime import date
 
 from django.core.files.storage import storages
-from django.forms import CharField, HiddenInput, ValidationError
+from django.forms import CharField, DateField, HiddenInput, ValidationError
 from django.forms import EmailField as BaseEmailField
 from django.utils.translation import gettext_lazy as _
 from phonenumber_field.formfields import PhoneNumberField as BasePhoneNumberField
@@ -14,6 +15,19 @@ INVALID_PHONE_NUMBER_MESSAGE = _(
 
 class PhoneNumberField(BasePhoneNumberField):
     default_error_messages = {"invalid": INVALID_PHONE_NUMBER_MESSAGE}
+
+
+class BirthDateField(DateField):
+    """A birth date typed in, which cannot be to come: its negative age would pass for a
+    young one."""
+
+    def __init__(self, **kwargs):
+        super().__init__(input_formats=["%Y-%m-%d", "%d/%m/%Y"], **kwargs)
+
+    def validate(self, value):
+        super().validate(value)
+        if value and value > date.today():
+            raise ValidationError(_("La date de naissance ne peut pas être dans le futur."))
 
 
 class EmailField(BaseEmailField):
