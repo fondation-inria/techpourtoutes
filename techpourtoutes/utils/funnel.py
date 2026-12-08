@@ -140,6 +140,33 @@ class FunnelSession:
         }
 
 
+class StepInterrupt(Exception):
+    """Raised by a step validator to short-circuit with a ready-made response: a re-render with
+    errors, a login redirect for an existing email, a dead end."""
+
+    def __init__(self, response):
+        self.response = response
+
+
+def form_validator(step, form_class, render_step, *, hand_over_form=False, form_kwargs=None):
+    """A validator for a screen that only checks its form: rendered again while invalid, it
+    hands over its cleaned data — or the form itself, when the form saves what it asks."""
+
+    def validate(request, answers):
+        form = form_class(data=answers, **(form_kwargs(answers) if form_kwargs else {}))
+        if not form.is_valid():
+            raise StepInterrupt(render_step(request, step, form=form))
+        return form if hand_over_form else form.cleaned_data
+
+    return validate
+
+
+def validate_steps(request, steps, validators, answers):
+    """Every active screen checked again before the funnel ends: an answer may have gone stale
+    since it was saved."""
+    return {step: validators[step](request, answers) for step in steps.active(answers)}
+
+
 def _merged(values, steps):
     merged = dict(values)
     for answers in steps.values():
