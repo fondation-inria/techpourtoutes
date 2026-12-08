@@ -15,7 +15,7 @@ from ..ratelimit import rate_limit
 from ..services.jobirl_api.refresh_access_token import RefreshAccessToken
 from ..utils.text import mask_email
 from ..utils.urls import safe_url
-from .beneficiary_views import save_pending_event, save_pending_job_posting
+from .program_views import save_pending_event, save_pending_job_posting
 
 
 @rate_limit("RATELIMIT_LOGIN", keys=("email",))

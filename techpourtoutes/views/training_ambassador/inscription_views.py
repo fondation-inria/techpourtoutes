@@ -17,7 +17,7 @@ from ...ratelimit import rate_limit
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
 from ...services.training_ambassador.create_training_ambassador import CreateTrainingAmbassador
 from ...utils.funnel import FunnelSession, FunnelSteps
-from ..beneficiary_views import relay_errors
+from ..program_views import relay_errors
 
 
 # Every way in from elsewhere on the site starts over, while the URL it redirects to resumes:
@@ -152,7 +152,7 @@ def _handle_program(request):
     # The beneficiaries' own code screen: she lands where their sign-up does.
     return render(
         request,
-        "beneficiary/funnels/partials/inscription/steps/code.html",
+        "program/funnels/partials/inscription/steps/code.html",
         {"email": identity["email"]},
     )
 
