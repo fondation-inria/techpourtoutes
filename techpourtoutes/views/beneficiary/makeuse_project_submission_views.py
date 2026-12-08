@@ -32,4 +32,4 @@ def create_makeuse_project_submission(request):
 
 
 def _render_makeuse_project_submission_form(request, form):
-    return render(request, "beneficiary/new_makeuse_project_submission.html", {"form": form})
+    return render(request, "program/new_makeuse_project_submission.html", {"form": form})

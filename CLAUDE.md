@@ -107,7 +107,7 @@ Django 6 + PostgreSQL. Locale is French (fr-FR), timezone Europe/Paris.
 
 ### Two sites in one
 
-The same app serves two audiences. The beneficiaries' site lives at `/` (`urls_beneficiary.py`), the coalition's — the pros — under `/coalition/` (`urls_coalition.py`); `urls_common.py` holds what both share (auth, account, static pages, search). A page belongs to the coalition when its URL name is in `urls_coalition`: the `is_coalition_page` tag (`templatetags/coalition_page.py`) reads that to pick the sidebar and the favicon. The old `coalition.techpourtoutes.io` host is redirected onto `/coalition/…` by `middleware.coalition_host_redirect`.
+The same app serves two audiences. The program — the beneficiaries' site — lives at `/` (`urls_program.py`), the coalition — the pros' — under `/coalition/` (`urls_coalition.py`); `urls_common.py` holds what both share (auth, account, static pages, search). A page belongs to the coalition when its URL name is in `urls_coalition`: the `is_coalition_page` tag (`templatetags/coalition_page.py`) reads that to pick the sidebar and the favicon. The old `coalition.techpourtoutes.io` host is redirected onto `/coalition/…` by `middleware.coalition_host_redirect`. The two parts of the site are named `program` and `coalition` (`program_home` / `coalition_home`, `program_views`, `templates/program/` / `templates/coalition/`, `sidebar_program` / `sidebar_coalition`, the `-program` / `-coalition` icons and favicons), never after a role: a name saying `beneficiary` or `pro` speaks of the role or its resource (`Beneficiary`, `beneficiary_required`, `views/beneficiary/`, `index_beneficiary_events`…). The mails keep `techpourtoutes-logo-new-beneficiary.png` beside its `-program` copy: those already sent still point at it.
 
 ### Backend
 
@@ -187,7 +187,7 @@ The URL name matches the view name, so `reverse()` and the function are one word
 
 Endpoints serving a partial name the partial as their resource: `destroy_user_modal`, `show_skip_beneficiary_inscription_step_modal`.
 
-Exceptions are rare — static pages (`static_views`, `home`…), `search_views`, `robots_views`, the `login_*` views, the funnels (`beneficiary_inscription_funnel`, `pro_inscription_funnel`, `training_ambassador_inscription_funnel`). Think thoroughly before diverging from the convention, and always say so.
+Exceptions are rare — static pages (`static_views`, `program_home`…), `search_views`, `robots_views`, the `login_*` views, the funnels (`beneficiary_inscription_funnel`, `pro_inscription_funnel`, `training_ambassador_inscription_funnel`). Think thoroughly before diverging from the convention, and always say so.
 
 **Templates take the name of the view that renders them** — and when a route was split in two, that is always the GET half: `edit_training_experience` and `update_training_experience` both render `account/partials/edit_training_experience.html`. Modals follow the rule too (`destroy_user_modal.html`). The partials a view merely composes into its page are named for what they show (`account/partials/show_username.html`).
 

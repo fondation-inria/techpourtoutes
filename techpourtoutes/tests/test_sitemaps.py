@@ -71,7 +71,7 @@ def test_every_public_page_is_either_in_sitemap_or_explicitly_excluded():
 @pytest.mark.django_db
 def test_beneficiary_sitemap_includes_coalition_pages_served_under_prefix():
     items = StaticViewSitemap().items()
-    assert "home" in items
+    assert "program_home" in items
     assert "coalition_home" in items
     assert "new_mentor" in items
     assert len(items) == len(set(items))

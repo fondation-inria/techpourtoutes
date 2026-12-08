@@ -28,7 +28,7 @@ from ...services.training_ambassador.sign_up_as_training_ambassador import (
 from ...utils.dates import compute_age
 from ...utils.funnel import FunnelSession, FunnelSteps
 from ...utils.urls import safe_url
-from ..beneficiary_views import (
+from ..program_views import (
     TRAINING_EXPERIENCE_FORMS,
     is_minor,
     relay_errors,
@@ -81,7 +81,7 @@ def show_skip_beneficiary_inscription_step_modal(request, step):
         raise Http404
     return render(
         request,
-        "beneficiary/funnels/partials/inscription/show_skip_beneficiary_inscription_step_modal.html",
+        "program/funnels/partials/inscription/show_skip_beneficiary_inscription_step_modal.html",
         {"step": step},
     )
 
@@ -97,7 +97,7 @@ def _resume(request):
     step = _funnel(request).current_step or _FUNNEL.first
     return render(
         request,
-        "beneficiary/funnels/beneficiary_inscription_funnel.html",
+        "program/funnels/beneficiary_inscription_funnel.html",
         {
             **_step_context(request, step),
             "messages_in_layout": True,
@@ -388,7 +388,7 @@ def _login_redirect_for_existing_email(request, email, answers):
     if user is None:
         return None
     messages.error(request, "Un compte existe déjà avec cet email.")
-    back_url = answers.get("back") or reverse("coalition_home" if user.is_pro else "home")
+    back_url = answers.get("back") or reverse("coalition_home" if user.is_pro else "program_home")
     next_url = reverse(_destination_view_for_existing_user(user, answers))
     params = {
         "back": back_url,
@@ -414,7 +414,7 @@ def _destination_view_for_existing_user(user, data):
         )
     if _submits_makeuse_project(data) and user.is_beneficiary:
         return "new_makeuse_project_submission"
-    return "home"
+    return "program_home"
 
 
 _STEP_VALIDATORS = {
@@ -501,21 +501,19 @@ def _render_step(request, step, *, form=None, **extra):
     if step in _FUNNEL.steps:
         _funnel(request).current_step = step
     context = _step_context(request, step, form, **extra)
-    return render(request, "beneficiary/funnels/partials/inscription/step.html", context)
+    return render(request, "program/funnels/partials/inscription/step.html", context)
 
 
 def _render_age_dead_end(request, template):
     _funnel(request).clear()
-    return render(
-        request, f"beneficiary/funnels/partials/inscription/dead_ends/{template}.html", {}
-    )
+    return render(request, f"program/funnels/partials/inscription/dead_ends/{template}.html", {})
 
 
 def _step_context(request, step, form=None, **extra):
     data = _funnel(request).answers
     context = {
         "step": step,
-        "step_template": f"beneficiary/funnels/partials/inscription/steps/{step}.html",
+        "step_template": f"program/funnels/partials/inscription/steps/{step}.html",
         "progress": _FUNNEL.progress(step, data),
         "first_name": data.get("first_name"),
         "is_minor": is_minor(_birth_date(data)),
