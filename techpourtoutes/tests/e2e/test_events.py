@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 
 from techpourtoutes.models import Event
 
-from ..views.test_beneficiary_views import approved_event, save_onsite_event
+from ..views.test_program_views import approved_event, save_onsite_event
 
 PLACE_DISABLED_REASON = "Décoche « En ligne uniquement » pour filtrer par région ou département."
 

@@ -23,7 +23,7 @@
     <div class="drawer-content flex flex-col min-h-screen @container" :inert="menuOpen">
         <header hidden="until-found" class="xl:hidden flex [content-visibility:visible] h-(--grid-cell) items-center justify-between px-4 bg-neutral-0 border-b z-100 [@media(max-height:600px)]:z-0">
             <label for="sidebar-drawer" class="drawer-button outline-black [body:has(#sidebar-drawer:checked)_&]:invisible cursor-pointer p-1">
-                <c-components.icon name="menu-burger-{% if is_coalition_page %}pro{% else %}beneficiary{% endif %}" class="w-6 h-6" />
+                <c-components.icon name="menu-burger-{% if is_coalition_page %}coalition{% else %}program{% endif %}" class="w-6 h-6" />
             </label>
             <c-components.brand-mark />
             <div />

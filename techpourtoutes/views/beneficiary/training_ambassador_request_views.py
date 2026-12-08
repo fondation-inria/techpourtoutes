@@ -5,7 +5,7 @@ from django.views.decorators.http import require_POST
 from ...decorators import beneficiary_required
 from ...forms import BeneficiaryTrainingAmbassadorRequestForm
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
-from ..beneficiary_views import relay_errors
+from ..program_views import relay_errors
 
 
 @beneficiary_required
@@ -42,4 +42,4 @@ def _redirect_already_requested(request):
 
 
 def _render_training_ambassador_request_form(request, form):
-    return render(request, "beneficiary/new_training_ambassador_request.html", {"form": form})
+    return render(request, "program/new_training_ambassador_request.html", {"form": form})

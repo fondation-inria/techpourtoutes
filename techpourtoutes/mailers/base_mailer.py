@@ -63,6 +63,6 @@ class BaseMailer:
     def _base_context():
         return {
             "logo_url": settings.SITE_URL
-            + staticfiles_storage.url("images/techpourtoutes-logo-new-beneficiary.png"),
+            + staticfiles_storage.url("images/techpourtoutes-logo-new-program.png"),
             "base_url": settings.SITE_URL,
         }

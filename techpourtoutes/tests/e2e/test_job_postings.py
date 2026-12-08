@@ -9,7 +9,7 @@ from playwright.sync_api import expect
 
 from techpourtoutes.models import JobPosting
 
-from ..views.test_beneficiary_views import save_job_posting
+from ..views.test_program_views import save_job_posting
 
 # The filters only come alive once the page runs: a view test sees the checkboxes in the
 # markup, not that ticking one keeps the panel open, counts it and lists it below.

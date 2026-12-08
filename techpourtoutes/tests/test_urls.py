@@ -3,7 +3,7 @@ from django.urls import get_resolver, reverse
 
 URLCONFS = [
     "techpourtoutes.urls_common",
-    "techpourtoutes.urls_beneficiary",
+    "techpourtoutes.urls_program",
     "techpourtoutes.urls_coalition",
 ]
 
@@ -34,10 +34,10 @@ def test_legacy_sign_up_page_redirects_permanently_to_beneficiary_inscription_fu
 @pytest.mark.parametrize(
     ("legacy_path", "url_name"),
     [
-        ("/techpourtoutes-c-est-quoi-596446/", "home"),
-        ("/techpourtoutes-pour-qui-458112/", "home"),
-        ("/les-metiers-du-numerique-300966/", "home"),
-        ("/questions/", "home"),
+        ("/techpourtoutes-c-est-quoi-596446/", "program_home"),
+        ("/techpourtoutes-pour-qui-458112/", "program_home"),
+        ("/les-metiers-du-numerique-300966/", "program_home"),
+        ("/questions/", "program_home"),
         ("/mentions-legales-044601/", "mentions_legales"),
         ("/rejoignez-l-equipe-621403/", "notre_manifeste"),
         ("/qui-sommes-nous-008851/", "qui_sommes_nous"),

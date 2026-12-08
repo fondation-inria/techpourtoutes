@@ -240,7 +240,7 @@ def test_beneficiary_inscription_funnel_closes_onto_home_without_a_safe_way_back
 
     response = client.get(FUNNEL_URL)
 
-    assert _close_link_target(response) == reverse("home")
+    assert _close_link_target(response) == reverse("program_home")
 
 
 @pytest.mark.django_db

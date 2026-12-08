@@ -957,7 +957,7 @@ def test_every_page_asks_a_training_ambassador_without_a_birth_date_to_complete_
 ):
     client.force_login(training_ambassador)
 
-    content = client.get(reverse("home")).content.decode()
+    content = client.get(reverse("program_home")).content.decode()
 
     assert reverse("edit_training_ambassador_missing_information_modal") in content
 

@@ -11,7 +11,7 @@ from ...services.training_ambassador.sign_up_as_training_ambassador import (
     SignUpAsTrainingAmbassador,
 )
 from ...utils.training_ambassador_refusal import refusal_reason
-from ..beneficiary_views import relay_errors
+from ..program_views import relay_errors
 
 
 @login_required
@@ -23,7 +23,7 @@ def new_training_ambassador_role(request):
     phone = request.user.phone
     form = BeneficiaryTrainingAmbassadorForm(initial={"phone": phone.as_national if phone else ""})
     return render(
-        request, "beneficiary/new_training_ambassador_role.html", _context(form, in_page=True)
+        request, "program/new_training_ambassador_role.html", _context(form, in_page=True)
     )
 
 
@@ -33,7 +33,7 @@ def create_training_ambassador_role(request):
     form = BeneficiaryTrainingAmbassadorForm(data=request.POST)
     if not form.is_valid():
         return render(
-            request, "beneficiary/partials/training_ambassador_role_step.html", _context(form)
+            request, "program/partials/training_ambassador_role_step.html", _context(form)
         )
     result = SignUpAsTrainingAmbassador(user=request.user, phone=form.cleaned_data["phone"])
     if result.failure:
