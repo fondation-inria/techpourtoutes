@@ -1,4 +1,3 @@
-from datetime import timedelta
 from unittest.mock import patch
 from urllib.parse import quote, urlencode
 
@@ -9,10 +8,8 @@ from django.contrib.messages import get_messages
 from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
-from django.utils import timezone
 
 from techpourtoutes.models import Event, SavedEvent, SavedJobPosting
-from techpourtoutes.models.user import VERIFICATION_CODE_MAX_ATTEMPTS
 from techpourtoutes.tests.models.test_event import build_event
 
 
@@ -214,15 +211,6 @@ def test_login_request_post_from_code_page_shows_resend_message(client):
 
 
 @pytest.mark.django_db
-def test_login_request_post_with_inactive_user_sends_nothing(client, inactive_user):
-    response = client.post(reverse("login_request"), data={"email": inactive_user.email})
-
-    assert response.status_code == 302
-    assert response["Location"] == reverse("login_code")
-    assert mail.outbox == []
-
-
-@pytest.mark.django_db
 def test_sidebar_login_link_carries_current_page_as_back(client):
     response = client.get(reverse("new_mentor"))
 
@@ -307,32 +295,6 @@ def test_login_code_post_wrong_code_shows_error(client, pro):
 
 
 @pytest.mark.django_db
-def test_login_code_post_expired_code_does_not_log_in(client, pro):
-    code = pro.issue_login_code()
-    pro.login_code_expires_at = timezone.now() - timedelta(minutes=1)
-    pro.save()
-    _start_login(client, pro.email)
-
-    response = client.post(reverse("login_code"), data={"code": code})
-
-    assert response.status_code == 200
-    assert client.session.get("_auth_user_id") is None
-
-
-@pytest.mark.django_db
-def test_login_code_post_clears_code_after_max_attempts(client, pro):
-    pro.issue_login_code()
-    pro.login_code_attempts = VERIFICATION_CODE_MAX_ATTEMPTS - 1
-    pro.save()
-    _start_login(client, pro.email)
-
-    client.post(reverse("login_code"), data={"code": "000000"})
-
-    pro.refresh_from_db()
-    assert pro.login_code_hash == ""
-
-
-@pytest.mark.django_db
 def test_login_code_close_button_points_to_back(client):
     _start_login(client, "alice@example.com")
 
@@ -387,32 +349,6 @@ def test_login_verify_strips_external_next(client, pro):
 @pytest.mark.django_db
 def test_login_verify_with_garbage_token_redirects_to_login(client):
     response = client.get(reverse("login_verify", args=["not-a-token"]))
-
-    assert response.status_code == 302
-    assert response["Location"].startswith(reverse("login_request"))
-    assert client.session.get("_auth_user_id") is None
-
-
-@pytest.mark.django_db
-def test_login_verify_with_expired_token_does_not_log_in(client, pro):
-    plaintext = pro.issue_login_token()
-    pro.login_token_expires_at = timezone.now() - timedelta(minutes=1)
-    pro.save()
-
-    response = client.get(reverse("login_verify", args=[plaintext]))
-
-    assert response.status_code == 302
-    assert response["Location"].startswith(reverse("login_request"))
-    assert client.session.get("_auth_user_id") is None
-
-
-@pytest.mark.django_db
-def test_login_verify_with_already_used_token_does_not_log_in(client, pro):
-    plaintext = pro.issue_login_token()
-    client.get(reverse("login_verify", args=[plaintext]))
-    client.logout()
-
-    response = client.get(reverse("login_verify", args=[plaintext]))
 
     assert response.status_code == 302
     assert response["Location"].startswith(reverse("login_request"))

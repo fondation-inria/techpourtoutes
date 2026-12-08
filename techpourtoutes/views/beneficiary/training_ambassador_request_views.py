@@ -5,7 +5,6 @@ from django.views.decorators.http import require_POST
 from ...decorators import beneficiary_required
 from ...forms import BeneficiaryTrainingAmbassadorRequestForm
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
-from ..program_views import relay_errors
 
 
 @beneficiary_required
@@ -30,7 +29,8 @@ def create_training_ambassador_request(request):
         beneficiary=beneficiary, training_ambassador_request_data=form.cleaned_data
     )
     if result.failure:
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
         return _render_training_ambassador_request_form(request, form)
     messages.success(request, "Ta demande a bien été envoyée, nous revenons vers toi très vite.")
     return redirect("show_account")

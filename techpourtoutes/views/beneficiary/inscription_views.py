@@ -36,7 +36,6 @@ from ...utils.urls import safe_url
 from ..program_views import (
     TRAINING_EXPERIENCE_FORMS,
     is_minor,
-    relay_errors,
     require_legal_representative,
     save_pending_event,
     save_pending_job_posting,
@@ -181,7 +180,8 @@ def _create_beneficiary(request):
         makeuse_project_submission_data=validated.get("makeuse_project_submission"),
     )
     if result.failure:
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
         return _render_step(request, _FUNNEL.last(answers))
     if answers.get("may_become_training_ambassador"):
         return _offer_the_ambassadorship(request, result.beneficiary)
@@ -227,7 +227,8 @@ def _handle_training_ambassador(request):
     if not form.is_valid():
         return _render_step(request, "training_ambassador", form=form)
     result = SignUpAsTrainingAmbassador(user=beneficiary, phone=form.cleaned_data["phone"])
-    relay_errors(request, result)
+    for error in result.errors:
+        messages.error(request, error)
     return _render_code_step_of(request, beneficiary)
 
 

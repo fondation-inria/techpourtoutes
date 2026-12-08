@@ -52,9 +52,11 @@ def test_brevo_attributes_for_bare_user_returns_none(db):
 
 
 @pytest.mark.django_db
-@override_settings(BREVO_PRO_LIST_ID=42)
-def test_brevo_list_ids_for_pro_are_the_pro_list(pro):
-    assert brevo_list_ids_for(pro) == {42}
+@pytest.mark.parametrize(
+    "role, list_id", [("pro", 42), ("beneficiary", 43), ("training_ambassador", 77)]
+)
+def test_brevo_list_ids_for_an_account_with_one_role_are_its_list(request, role, list_id):
+    assert brevo_list_ids_for(request.getfixturevalue(role)) == {list_id}
 
 
 @pytest.mark.django_db
@@ -128,12 +130,6 @@ def test_serialize_passthrough_for_str_int_bool():
     assert _serialize("hello") == "hello"
     assert _serialize(42) == 42
     assert _serialize(True) is True
-
-
-@pytest.mark.django_db
-@override_settings(BREVO_TRAINING_AMBASSADOR_LIST_ID=77)
-def test_brevo_list_ids_for_training_ambassador_are_her_list(training_ambassador):
-    assert brevo_list_ids_for(training_ambassador) == {77}
 
 
 @pytest.mark.django_db

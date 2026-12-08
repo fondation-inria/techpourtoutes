@@ -28,6 +28,13 @@ def test_send_login_code_mails_nothing_to_an_unknown_address():
 
 
 @pytest.mark.django_db
+def test_send_login_code_mails_nothing_to_an_inactive_account(inactive_user):
+    send_login_code(inactive_user.email)
+
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
 def test_log_in_with_code_logs_in_who_gives_her_code(request_with_session, pro):
     code = pro.issue_login_code()
 

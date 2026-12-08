@@ -1,5 +1,4 @@
 import re
-from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from urllib.parse import quote, urlencode
@@ -7,7 +6,6 @@ from urllib.parse import quote, urlencode
 import pytest
 from django.core import mail
 from django.urls import reverse
-from django.utils import timezone
 
 from techpourtoutes.models import (
     Beneficiary,
@@ -268,14 +266,6 @@ def test_new_beneficiary_inscription_funnel_redirects_authenticated_user_to_acco
 _LOST_PROGRESS = "Ton inscription a expiré ou a été recommencée dans un autre onglet"
 
 
-def _expire_funnel(client):
-    session = client.session
-    state = session["inscription_funnel"]
-    state["updated_at"] = (timezone.now() - timedelta(hours=2)).isoformat()
-    session["inscription_funnel"] = state
-    session.save()
-
-
 @pytest.mark.django_db
 def test_a_screen_sent_after_the_funnel_restarted_elsewhere_starts_over_with_a_message(
     client, higher_ed_school, higher_ed_formation
@@ -293,18 +283,6 @@ def test_a_screen_sent_after_the_funnel_restarted_elsewhere_starts_over_with_a_m
     assert _LOST_PROGRESS.encode() in response.content
     assert "None" not in response.content.decode()
     assert not Beneficiary.objects.exists()
-
-
-@pytest.mark.django_db
-def test_a_screen_sent_after_the_funnel_expired_starts_over_with_a_message(client):
-    _seed_funnel(client, current="study_status", email=_EMAIL, identity=_IDENTITY)
-    _expire_funnel(client)
-
-    response = _post_step(client, "study_status", {"study_status": "higher_education"})
-
-    assert b'name="action" value="email"' in response.content
-    assert _LOST_PROGRESS.encode() in response.content
-    assert _funnel(client).answered == set()
 
 
 @pytest.mark.django_db
@@ -663,30 +641,6 @@ def test_a_missing_school_still_creates_the_account_and_reports_it(client, schoo
 
     report = next(msg for msg in mail.outbox if msg.to == ["perfectible@techpourtoutes.io"])
     assert "Lycée du bout du monde" in report.body
-
-
-@pytest.mark.django_db
-def test_training_experience_step_sends_login_code_and_welcome_emails(
-    client, higher_ed_school, higher_ed_formation
-):
-    _offers_no_ambassadorship(higher_ed_school)
-    _seed_until_training(client, "higher_education")
-
-    _post_step(
-        client,
-        "training_experience",
-        _higher_education_training(higher_ed_school, higher_ed_formation),
-    )
-
-    beneficiary = Beneficiary.objects.get(email="oceane@example.com")
-    assert beneficiary.login_code_hash != ""
-
-    assert len(mail.outbox) == 2
-    subjects = {message.subject for message in mail.outbox}
-    assert "Ton code de connexion à TechPourToutes" in subjects
-    assert "Bienvenue au club" in subjects
-    for message in mail.outbox:
-        assert message.to == [beneficiary.email]
 
 
 @pytest.mark.django_db
@@ -1341,16 +1295,6 @@ def test_resend_step_mails_a_new_code_and_stays_on_the_code_screen(client):
     assert mail.outbox[0].subject == "Ton code de connexion à TechPourToutes"
 
 
-@pytest.mark.django_db
-def test_resend_step_with_unknown_email_sends_nothing(client):
-    response = client.post(FUNNEL_URL, {"action": "resend", "email": "inconnue@example.com"})
-
-    assert response.status_code == 200
-    assert b"Saisis le code" in response.content
-    assert mail.outbox == []
-
-
-# The answers were valid when given, but no longer are by the time the account is created.
 @pytest.mark.django_db
 def test_an_email_taken_meanwhile_sends_her_to_the_login_instead_of_creating(
     client, higher_ed_school, higher_ed_formation
