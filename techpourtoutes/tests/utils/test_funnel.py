@@ -1,12 +1,19 @@
 from datetime import timedelta
 
 import pytest
+from django import forms
 from django.contrib.sessions.middleware import SessionMiddleware
-from django.http import QueryDict
+from django.http import HttpResponse, QueryDict
 from django.test import RequestFactory
 from django.utils import timezone
 
-from techpourtoutes.utils.funnel import FunnelSession, FunnelSteps
+from techpourtoutes.utils.funnel import (
+    FunnelSession,
+    FunnelSteps,
+    StepInterrupt,
+    form_validator,
+    validate_steps,
+)
 
 _STEPS = FunnelSteps(
     ("email", "identity", "study", "mentoring", "ambassador"),
@@ -223,3 +230,70 @@ def test_answers_older_than_an_hour_are_forgotten(request_with_session):
     request_with_session.session["test_funnel"] = state
     assert funnel.answers == {}
     assert funnel.current_step is None
+
+
+# ------------------- step validators -------------------
+
+
+class _NameForm(forms.Form):
+    name = forms.CharField()
+
+    def __init__(self, *args, suffix="", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.suffix = suffix
+
+
+def _render_step(request, step, *, form=None):
+    return HttpResponse(f"{step}:{form.errors.as_text() if form else ''}")
+
+
+def test_a_form_validator_hands_over_the_cleaned_data(request_with_session):
+    validate = form_validator("identity", _NameForm, _render_step)
+
+    assert validate(request_with_session, {"name": "Lina"}) == {"name": "Lina"}
+
+
+def test_a_form_validator_may_hand_over_the_form_itself(request_with_session):
+    validate = form_validator("identity", _NameForm, _render_step, hand_over_form=True)
+
+    form = validate(request_with_session, {"name": "Lina"})
+
+    assert isinstance(form, _NameForm)
+    assert form.cleaned_data == {"name": "Lina"}
+
+
+def test_a_form_validator_binds_the_form_with_what_the_answers_call_for(request_with_session):
+    validate = form_validator(
+        "identity",
+        _NameForm,
+        _render_step,
+        hand_over_form=True,
+        form_kwargs=lambda answers: {"suffix": answers["name"].upper()},
+    )
+
+    assert validate(request_with_session, {"name": "Lina"}).suffix == "LINA"
+
+
+def test_a_form_validator_renders_its_screen_again_while_invalid(request_with_session):
+    validate = form_validator("identity", _NameForm, _render_step)
+
+    with pytest.raises(StepInterrupt) as interrupt:
+        validate(request_with_session, {})
+
+    assert interrupt.value.response.content.decode().startswith("identity:")
+    assert "name" in interrupt.value.response.content.decode()
+
+
+def test_validate_steps_validates_every_active_step_again(request_with_session):
+    validators = {
+        step: (lambda request, answers, step=step: f"{step} ok") for step in _STEPS.steps
+    }
+
+    validated = validate_steps(request_with_session, _STEPS, validators, {"wants_mentor": True})
+
+    assert validated == {
+        "email": "email ok",
+        "identity": "identity ok",
+        "study": "study ok",
+        "mentoring": "mentoring ok",
+    }

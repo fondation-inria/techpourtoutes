@@ -9,10 +9,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..forms import LoginRequestForm, VerificationCodeForm
-from ..mailers import AuthMailer
 from ..models import User
 from ..ratelimit import rate_limit
 from ..services.jobirl_api.refresh_access_token import RefreshAccessToken
+from ..utils.login_code import CODE_ERROR, log_in_with_code, send_login_code
 from ..utils.text import mask_email
 from ..utils.urls import safe_url
 from .program_views import save_pending_event, save_pending_job_posting
@@ -30,9 +30,7 @@ def login_request(request):
         back_url = safe_url(request, request.POST.get("back", ""))
         if form.is_valid():
             email = form.cleaned_data["email"]
-            user = User.objects.filter(email=email, is_active=True).first()
-            if user is not None:
-                AuthMailer.login_code(user=user, code=user.issue_login_code())
+            send_login_code(email)
             request.session["login_email"] = email
             request.session["login_next"] = next_url
             request.session["login_saved_event"] = request.POST.get("saved_event", "")
@@ -74,18 +72,15 @@ def login_code(request):
         return redirect("login_request")
     back_url = safe_url(request, request.GET.get("back", ""))
     next_url = safe_url(request, request.session.get("login_next", ""))
-    user = User.objects.filter(email=email, is_active=True).first()
 
     form = VerificationCodeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        if user is not None and user.consume_login_code(form.cleaned_data["code"]):
+        user = log_in_with_code(request, email, form.cleaned_data["code"])
+        if user is not None:
             request.session.pop("login_email", None)
             request.session.pop("login_next", None)
             saved_event = request.session.pop("login_saved_event", "")
             saved_job_posting = request.session.pop("login_saved_job_posting", "")
-            # the following line required because django-axes is configured
-            user.backend = "django.contrib.auth.backends.ModelBackend"
-            login(request, user)
             messages.success(request, f"Bienvenue sur le compte {user.email} !")
             if save_pending_event(request, saved_event):
                 return redirect(reverse("index_beneficiary_events"))
@@ -93,7 +88,7 @@ def login_code(request):
             if job_posting is not None:
                 return redirect(back_url or reverse("show_job_posting", args=[job_posting.pk]))
             return redirect(next_url or reverse("show_account"))
-        form.add_error("code", "Code invalide ou expiré.")
+        form.add_error("code", CODE_ERROR)
 
     return render(
         request,
