@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 
 import environ
+from redis.backoff import ExponentialBackoff
+from redis.retry import Retry
 
 from techpourtoutes.utils import object_storage
 from techpourtoutes.utils.environment import email_subject_prefix, review_app_name
@@ -299,6 +301,8 @@ if env("CACHE_URL", default=""):
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
             "LOCATION": env("CACHE_URL"),
+            # Redis may close a pooled connection (restart, idle timeout): reconnect and retry.
+            "OPTIONS": {"retry": Retry(ExponentialBackoff(), 3)},
         }
     }
     SESSION_ENGINE = "django.contrib.sessions.backends.cache"
