@@ -30,9 +30,13 @@ class OnisepApiBaseService(BaseApiService):
         self._check_parses(file)
 
     def _check_parses(self, file) -> None:
+        """A dataset is a list of records: anything else would read as an empty one."""
         file.seek(0)
         try:
-            for _event in ijson.parse(file):
+            events = ijson.parse(file)
+            if next(events) != ("", "start_array", None):
+                self.fail(PAYLOAD_ERROR_MESSAGE)
+            for _event in events:
                 pass
         except ijson.JSONError:
             self.fail(PAYLOAD_ERROR_MESSAGE)

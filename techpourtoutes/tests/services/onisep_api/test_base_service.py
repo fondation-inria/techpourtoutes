@@ -55,6 +55,16 @@ def test_an_unparsable_body_fails(httpx_mock):
     assert result.error_kind is ErrorKind.PERMANENT
 
 
+def test_a_body_that_is_not_a_list_of_records_fails(httpx_mock):
+    """Read as a dataset, it would hold no record: the import would pass for done."""
+    httpx_mock.add_response(url=DATASET_URL, status_code=200, json={"error": "unavailable"})
+
+    result = FetchOnisepFormations(file=io.BytesIO())
+
+    assert result.failure
+    assert result.error_kind is ErrorKind.PERMANENT
+
+
 def test_a_truncated_body_fails(httpx_mock):
     """The upsert reads the file as it goes: it must not start on a dataset cut short."""
     httpx_mock.add_response(url=DATASET_URL, status_code=200, content=b'[{"code_nsf": "31')
