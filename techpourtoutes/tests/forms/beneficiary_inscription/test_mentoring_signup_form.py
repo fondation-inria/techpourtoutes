@@ -30,7 +30,7 @@ def test_mentoring_signup_form_rejects_an_accented_legal_representative_email():
     form = BeneficiaryMentoringSignUpForm(
         data={
             "phone": "0612345678",
-            "legal_representative_email": "romane@conseil-ia-numérique.fr",
+            "legal_representative_email": "test@numérique.fr",
         }
     )
 
