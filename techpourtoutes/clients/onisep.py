@@ -11,5 +11,12 @@ class OnisepClient(BaseClient):
     def __init__(self):
         super().__init__(base_url=BASE_URL)
 
-    def download_dataset(self, *, dataset_id: str) -> httpx.Response:
-        return self.get(path=f"{dataset_id}/{dataset_id}.json", timeout=DOWNLOAD_TIMEOUT)
+    def download_dataset(self, *, dataset_id: str, file) -> httpx.Response:
+        """Stream the dataset into `file`: the biggest weighs 70 MB, which parsed whole would take
+        four times as much memory as the worker can spare."""
+        url = f"{self.base_url}/{dataset_id}/{dataset_id}.json"
+        with httpx.stream("GET", url, timeout=DOWNLOAD_TIMEOUT) as response:
+            if response.is_success:
+                for chunk in response.iter_bytes():
+                    file.write(chunk)
+        return response

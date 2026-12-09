@@ -10,7 +10,7 @@ PAYLOAD_ERROR_MESSAGE = "La réponse Carif-Oref n'est pas un JSON exploitable."
 
 class CarifOrefApiBaseService(BaseApiService):
     """Unlike Onisep, which serves a whole dataset in one file, the catalogue is paginated:
-    `request` hands the page back to its caller instead of stashing it."""
+    `request` hands the page back to its caller instead of writing it to a file."""
 
     def request(self, *, method: str, **kwargs) -> dict:
         try:
