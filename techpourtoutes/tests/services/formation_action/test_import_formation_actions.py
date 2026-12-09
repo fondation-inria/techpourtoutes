@@ -17,6 +17,10 @@ FETCH = (
 )
 
 
+def dataset_url(dataset_id):
+    return f"https://data.onisep.fr/api/v1/downloads/{dataset_id}/{dataset_id}.json"
+
+
 @pytest.fixture
 def both_ends(db):
     """Actions need their formation and their établissement in place beforehand."""
@@ -47,25 +51,46 @@ def test_a_single_scope_flags_the_linked_formations(both_ends):
     assert not linked_formations.filter(secondary=False).exists()
 
 
-def test_without_a_sample_each_scope_is_downloaded(both_ends, formation_action_record):
-    with patch(FETCH) as fetch:
-        fetch.return_value = MagicMock(failure=False, onisep_records=[])
-        ImportFormationActions()
+def test_without_a_sample_each_scope_is_downloaded(both_ends, httpx_mock, formation_action_record):
+    formation = Formation.objects.first()
+    lycee = School.objects.filter(secondary=True).first()
+    superieur = School.objects.filter(higher_ed=True).first()
+    httpx_mock.add_response(
+        url=dataset_url("605340ddc19a9"),
+        json=[
+            formation_action_record(
+                onisep_id="1", formation_id=formation.onisep_id, school_id=lycee.onisep_id
+            )
+        ],
+    )
+    httpx_mock.add_response(
+        url=dataset_url("605344579a7d7"),
+        json=[
+            formation_action_record(
+                onisep_id="2", formation_id=formation.onisep_id, school_id=superieur.onisep_id
+            )
+        ],
+    )
 
-    assert [call.kwargs["scope"] for call in fetch.call_args_list] == ["lycee", "superieur"]
+    result = ImportFormationActions()
+
+    assert result.success
+    assert set(FormationAction.objects.values_list("onisep_id", "school")) == {
+        ("1", lycee.pk),
+        ("2", superieur.pk),
+    }
 
 
-def test_a_link_the_feed_no_longer_carries_is_left_alone(both_ends):
+def test_a_link_the_feed_no_longer_carries_is_left_alone(both_ends, httpx_mock):
     """Nothing prunes anymore: a link outlives the feed row it came from."""
     FormationAction(
         onisep_id="obsolete",
         formation=Formation.objects.first(),
         school=School.objects.first(),
     ).save()
+    httpx_mock.add_response(url=dataset_url("605340ddc19a9"), json=[])
 
-    with patch(FETCH) as fetch:
-        fetch.return_value = MagicMock(failure=False, onisep_records=[])
-        ImportFormationActions()
+    ImportFormationActions(scope="lycee")
 
     assert FormationAction.objects.filter(onisep_id="obsolete").exists()
 

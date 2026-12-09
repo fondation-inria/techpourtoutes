@@ -1,6 +1,8 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from .fields import EmailField
+
 
 class ManifesteSignatureForm(forms.Form):
     """Lightweight manifeste signature: collects identity + organisation, no account.
@@ -11,7 +13,7 @@ class ManifesteSignatureForm(forms.Form):
 
     first_name = forms.CharField(label=_("Votre prénom*"))
     last_name = forms.CharField(label=_("Votre nom*"))
-    email = forms.EmailField(
+    email = EmailField(
         label=_("Votre adresse mail*"),
         error_messages={"invalid": _("Saisissez une adresse mail valide.")},
     )

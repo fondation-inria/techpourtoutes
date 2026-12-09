@@ -1,4 +1,5 @@
 import httpx
+import ijson
 
 from techpourtoutes.clients.onisep import OnisepClient
 from techpourtoutes.services.base_api import BaseApiService
@@ -9,9 +10,13 @@ PAYLOAD_ERROR_MESSAGE = "La réponse Onisep n'est pas un JSON exploitable."
 
 
 class OnisepApiBaseService(BaseApiService):
-    def request(self, *, method: str, **kwargs) -> None:
+    """Download a dataset into the `file` its caller hands over, and check it whole: the upsert
+    reads it one record at a time and writes as it goes, so it must not start on a broken file.
+    """
+
+    def request(self, *, method: str, file, **kwargs) -> None:
         try:
-            response = getattr(OnisepClient(), method)(**kwargs)
+            response = getattr(OnisepClient(), method)(file=file, **kwargs)
         except httpx.RequestError:
             self.network_error = True
             self.fail(NETWORK_ERROR_MESSAGE)
@@ -22,11 +27,17 @@ class OnisepApiBaseService(BaseApiService):
             self.fail(HTTP_ERROR_MESSAGE.format(code=response.status_code))
             return
 
-        try:
-            self._onisep_records = response.json()
-        except ValueError:
-            self.fail(PAYLOAD_ERROR_MESSAGE)
+        self._check_parses(file)
 
-    @property
-    def onisep_records(self) -> list:
-        return getattr(self, "_onisep_records", [])
+    def _check_parses(self, file) -> None:
+        """A dataset is a list of records: anything else would read as an empty one."""
+        file.seek(0)
+        try:
+            events = ijson.parse(file)
+            if next(events) != ("", "start_array", None):
+                self.fail(PAYLOAD_ERROR_MESSAGE)
+            for _event in events:
+                pass
+        except ijson.JSONError:
+            self.fail(PAYLOAD_ERROR_MESSAGE)
+        file.seek(0)
