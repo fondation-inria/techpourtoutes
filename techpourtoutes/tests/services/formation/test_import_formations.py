@@ -9,6 +9,7 @@ from techpourtoutes.services.formation.import_formations import ImportFormations
 pytestmark = pytest.mark.django_db
 
 FETCH = "techpourtoutes.services.formation.import_formations.FetchOnisepFormations"
+DATASET_URL = "https://data.onisep.fr/api/v1/downloads/5fa591127f501/5fa591127f501.json"
 
 
 def test_the_sample_is_read_without_touching_the_network():
@@ -20,12 +21,12 @@ def test_the_sample_is_read_without_touching_the_network():
     assert Formation.objects.count() == 149
 
 
-def test_without_a_sample_the_dataset_is_downloaded(formation_record):
-    with patch(FETCH) as fetch:
-        fetch.return_value = MagicMock(failure=False, onisep_records=[formation_record()])
-        ImportFormations()
+def test_without_a_sample_the_dataset_is_downloaded(httpx_mock, formation_record):
+    httpx_mock.add_response(url=DATASET_URL, json=[formation_record()])
 
-    fetch.assert_called_once_with()
+    result = ImportFormations()
+
+    assert result.success
     assert Formation.objects.get(onisep_id="9701")
 
 

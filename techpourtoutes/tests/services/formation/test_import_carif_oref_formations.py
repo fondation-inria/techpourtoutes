@@ -20,12 +20,13 @@ def cfa(db):
     return school
 
 
-def test_the_catalogue_is_downloaded_and_upserted(cfa, carif_oref_record):
-    with patch(FETCH) as fetch:
-        fetch.return_value = MagicMock(failure=False, carif_oref_records=[carif_oref_record()])
-        result = ImportCarifOrefFormations()
+def test_the_catalogue_is_downloaded_and_upserted(cfa, httpx_mock, carif_oref_record):
+    httpx_mock.add_response(
+        json={"formations": [carif_oref_record()], "pagination": {"nombre_de_page": 1}}
+    )
 
-    fetch.assert_called_once_with()
+    result = ImportCarifOrefFormations()
+
     assert result.success
     assert Formation.objects.get(onisep_id="5978")
 
