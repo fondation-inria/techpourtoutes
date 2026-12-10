@@ -1,3 +1,5 @@
+import io
+
 import pytest
 
 from techpourtoutes.models.level import Level
@@ -7,6 +9,7 @@ from techpourtoutes.utils.onisep import (
     level_from_exit_level,
     onisep_id_from_url,
     read_onisep_csv,
+    read_onisep_json,
     split_parent_label,
     sub_domains_from_raw,
 )
@@ -17,6 +20,23 @@ def test_read_onisep_csv_yields_rows_keyed_by_the_onisep_json_keys():
 
     assert len(rows) > 1
     assert {"url_et_id_onisep", "code_uai", "nom", "longitude_x"} <= rows[0].keys()
+
+
+def test_read_onisep_json_yields_the_records_of_a_downloaded_dataset():
+    dataset = io.BytesIO('[{"nom": "Lycée Voltaire"}, {"cp": 75011}]'.encode())
+
+    records = read_onisep_json(dataset)
+
+    assert list(records) == [{"nom": "Lycée Voltaire"}, {"cp": 75011}]
+
+
+def test_read_onisep_json_reads_decimals_as_floats():
+    """`ijson` would otherwise hand them back as `Decimal`s, which `json` never did."""
+    dataset = io.BytesIO(b'[{"longitude_x": 2.38}]')
+
+    (record,) = read_onisep_json(dataset)
+
+    assert type(record["longitude_x"]) is float
 
 
 @pytest.mark.parametrize(

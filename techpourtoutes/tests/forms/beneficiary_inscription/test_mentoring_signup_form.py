@@ -24,3 +24,17 @@ def test_mentoring_signup_form_requires_the_postal_code_it_asks():
 
     assert not form.is_valid()
     assert form.errors["postal_code"] == ["Indique ton code postal."]
+
+
+def test_mentoring_signup_form_rejects_an_accented_legal_representative_email():
+    form = BeneficiaryMentoringSignUpForm(
+        data={
+            "phone": "0612345678",
+            "legal_representative_email": "test@numérique.fr",
+        }
+    )
+
+    assert not form.is_valid()
+    assert form.errors["legal_representative_email"] == [
+        "Une adresse mail ne peut pas contenir d'accent."
+    ]

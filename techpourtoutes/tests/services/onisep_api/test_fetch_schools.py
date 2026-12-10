@@ -1,3 +1,6 @@
+import io
+import json
+
 import pytest
 
 from techpourtoutes.services.onisep_api.fetch_schools import FetchOnisepSchools
@@ -14,7 +17,9 @@ def test_each_scope_downloads_its_own_dataset(httpx_mock, scope, dataset_id):
         url=f"{DOWNLOADS}/{dataset_id}/{dataset_id}.json", json=[{"nom": "Lycée Voltaire"}]
     )
 
-    result = FetchOnisepSchools(scope=scope)
+    file = io.BytesIO()
+
+    result = FetchOnisepSchools(scope=scope, file=file)
 
     assert result.success
-    assert result.onisep_records == [{"nom": "Lycée Voltaire"}]
+    assert json.load(file) == [{"nom": "Lycée Voltaire"}]

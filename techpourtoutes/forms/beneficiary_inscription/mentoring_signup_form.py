@@ -2,14 +2,14 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from ...validators import POSTAL_CODE_VALIDATOR
-from ..fields import PhoneNumberField
+from ..fields import EmailField, PhoneNumberField
 
 
 class BeneficiaryMentoringSignUpForm(forms.Form):
     legal_representative_name = forms.CharField(
         required=False, label=_("Nom d'une personne responsable légale*")
     )
-    legal_representative_email = forms.EmailField(
+    legal_representative_email = EmailField(
         required=False,
         label=_("Adresse mail de la personne responsable légale*"),
         error_messages={"invalid": _("Saisis une adresse mail valide.")},

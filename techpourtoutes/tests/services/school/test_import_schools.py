@@ -11,6 +11,10 @@ pytestmark = pytest.mark.django_db
 FETCH = "techpourtoutes.services.school.import_schools.FetchOnisepSchools"
 
 
+def dataset_url(dataset_id):
+    return f"https://data.onisep.fr/api/v1/downloads/{dataset_id}/{dataset_id}.json"
+
+
 def test_the_samples_are_read_without_touching_the_network():
     with patch(FETCH) as fetch:
         result = ImportSchools(sample=True)
@@ -34,13 +38,16 @@ def test_a_single_scope_leaves_the_other_alone():
     assert not School.objects.higher_ed().exists()
 
 
-def test_without_a_sample_each_scope_is_downloaded(school_record):
-    with patch(FETCH) as fetch:
-        fetch.return_value = MagicMock(failure=False, onisep_records=[school_record()])
-        ImportSchools()
+def test_without_a_sample_each_scope_is_downloaded(httpx_mock, school_record):
+    httpx_mock.add_response(url=dataset_url("5fa5816ac6a6e"), json=[school_record()])
+    httpx_mock.add_response(url=dataset_url("5fa586da5c4b6"), json=[school_record()])
 
-    assert [call.kwargs["scope"] for call in fetch.call_args_list] == ["secondary", "higher_ed"]
-    assert School.objects.get(onisep_id="14008").higher_ed
+    result = ImportSchools()
+
+    assert result.success
+    school = School.objects.get(onisep_id="14008")
+    assert school.secondary
+    assert school.higher_ed
 
 
 def test_a_failed_download_carries_its_message_up():
