@@ -81,6 +81,52 @@ def test_parse_open_houses_keeps_consecutive_days_apart_when_their_hours_differ(
     assert len(parse_open_houses(label)) == 2
 
 
+def test_parse_open_houses_merges_slots_of_the_same_day_into_one():
+    label = (
+        "le 10/02/2027 de 14h00 à 17h00 (après-midi) voir https://lycee.fr/jpo"
+        f" | le 10/02/2027 de 09h00 à 12h00 (matin) voir {URL}"
+    )
+
+    assert parse_open_houses(label) == [
+        OpenHouse(
+            date(2027, 2, 10),
+            date(2027, 2, 10),
+            time(9),
+            time(17),
+            url=URL,
+            remark="matin ; après-midi",
+        )
+    ]
+
+
+def test_parse_open_houses_drops_the_hours_of_a_day_when_one_slot_has_none():
+    label = "le 10/02/2027 | le 10/02/2027 de 09h00 à 12h00"
+
+    assert parse_open_houses(label) == [OpenHouse(date(2027, 2, 10), date(2027, 2, 10))]
+
+
+@pytest.mark.parametrize(
+    "remark,needs_registration",
+    [
+        ("sur inscription", True),
+        ("Inscription obligatoire sur le site", True),
+        ("inscription préalable conseillée sur le site web de l'école", False),
+        ("il est recommandé de s'inscrire", False),
+        ("sans inscription", False),
+        ("pas d'inscription préalable", False),
+        ("inscription non obligatoire", False),
+        ("inscription en ligne possible", False),
+        ("visite du campus", False),
+    ],
+)
+def test_parse_open_houses_needs_registration_only_when_the_remark_requires_it(
+    remark, needs_registration
+):
+    [open_house] = parse_open_houses(f"le 10/02/2027 ({remark})")
+
+    assert open_house.needs_registration is needs_registration
+
+
 def test_parse_open_houses_skips_an_unreadable_slot_only():
     label = "tous les mercredis | le 03/04/2027"
 

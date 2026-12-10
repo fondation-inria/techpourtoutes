@@ -16,6 +16,8 @@ SLOT = re.compile(
     r"(?: voir (?P<url>\S+))?"
 )
 SLOT_SEPARATOR = " | "
+REGISTRATION_WAIVED = re.compile(r"\bsans\b|\bpas d|\bnon\b|conseill|recommand|possib")
+REMARK_SEPARATOR = " ; "
 
 
 @dataclass(frozen=True)
@@ -31,12 +33,12 @@ class OpenHouse:
 
 
 def parse_open_houses(label: str) -> list[OpenHouse]:
-    """Read Onisep's `journees_portes_ouvertes`, days in a row making one open house. A slot
-    that cannot be read, or ends before it starts, is left out on its own: one typo must not
-    hold back the open houses of every school."""
+    """Read Onisep's `journees_portes_ouvertes`, the slots of one day, and days in a row, making
+    one open house. A slot that cannot be read, or ends before it starts, is left out on its own:
+    one typo must not hold back the open houses of every school."""
     matches = (SLOT.fullmatch(slot.strip()) for slot in label.split(SLOT_SEPARATOR))
     open_houses = (_open_house(match) for match in matches if match)
-    return _merge_consecutive_days(
+    return _merge(
         [open_house for open_house in open_houses if open_house and _is_possible(open_house)]
     )
 
@@ -51,7 +53,7 @@ def _open_house(match):
             end_time=_time(match["closes"]),
             url=valid_url(match["url"]),
             online=bool(match["online"]),
-            needs_registration="inscri" in (match["remark"] or "").lower(),
+            needs_registration=_needs_registration(match["remark"] or ""),
             remark=(match["remark"] or "").strip(),
         )
     except ValueError:
@@ -66,14 +68,42 @@ def _is_possible(open_house):
     )
 
 
-def _merge_consecutive_days(open_houses):
+def _needs_registration(remark):
+    """Registration is only required when the remark neither waives nor merely advises it."""
+    remark = remark.lower()
+    return "inscri" in remark and not REGISTRATION_WAIVED.search(remark)
+
+
+def _merge(open_houses):
+    """One open house per day, since the import finds it back by its first day."""
     merged = []
-    for open_house in sorted(open_houses, key=lambda open_house: open_house.start_date):
-        if merged and _continues(merged[-1], open_house):
+    for open_house in sorted(open_houses, key=_chronological):
+        if merged and merged[-1].start_date == open_house.start_date:
+            merged[-1] = _same_day(merged[-1], open_house)
+        elif merged and _continues(merged[-1], open_house):
             merged[-1] = replace(merged[-1], end_date=open_house.end_date)
         else:
             merged.append(open_house)
     return merged
+
+
+def _chronological(open_house):
+    return open_house.start_date, open_house.start_time or time.min
+
+
+def _same_day(first, second):
+    """From the first opening to the last closing, without hours unless both slots give them."""
+    both_have_hours = None not in (first.start_time, second.start_time)
+    return replace(
+        first,
+        end_date=max(first.end_date, second.end_date),
+        start_time=first.start_time if both_have_hours else None,
+        end_time=max(first.end_time, second.end_time) if both_have_hours else None,
+        url=first.url or second.url,
+        online=first.online and second.online,
+        needs_registration=first.needs_registration or second.needs_registration,
+        remark=REMARK_SEPARATOR.join(filter(None, (first.remark, second.remark))),
+    )
 
 
 def _continues(previous, following):
