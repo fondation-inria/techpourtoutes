@@ -1,10 +1,10 @@
 <c-vars label="" class="" />
 
 <div class="mb-3">
-    <h3 class="pl-3 text-xs font-medium case p-2 ml-2 mr-2 rounded-sm {{ class }}">
+    <p id="nav-{{ label|slugify }}" class="pl-3 text-xs font-medium case p-2 ml-2 mr-2 rounded-sm {{ class }}">
         {{ label }}
-    </h3>
-    <ul class="flex flex-col gap-1">
+    </p>
+    <ul aria-labelledby="nav-{{ label|slugify }}" class="flex flex-col gap-1">
         {{ slot }}
     </ul>
 </div>
