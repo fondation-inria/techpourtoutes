@@ -116,6 +116,10 @@ class EventAdminForm(forms.ModelForm):
             self.fields[name].widget.attrs["readonly"] = True
         if self.instance.is_school_open_house and "status" in self.fields:
             self.fields["status"].choices = [(status, status.label) for status in _DECISION_LABELS]
+        if not self.instance.is_school_open_house:
+            for name in ("created_by", "start_time", "end_time"):
+                if name in self.fields:
+                    self.fields[name].required = True
 
     @property
     def decision(self):

@@ -548,6 +548,22 @@ def test_a_school_open_house_is_never_put_back_to_pending(verified_admin_client,
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("cleared", [("created_by",), ("start_time", "end_time")])
+def test_only_a_school_open_house_goes_without_an_author_or_hours(
+    verified_admin_client, event, cleared
+):
+    data = _change_form_data(event, _publish="", **dict.fromkeys(cleared, ""))
+
+    response = verified_admin_client.post(_change_url(event), data)
+
+    assert response.status_code == 200
+    assert set(cleared) <= set(response.context["adminform"].form.errors)
+    event.refresh_from_db()
+    assert event.status == Event.Status.PENDING
+    assert not mail.outbox
+
+
+@pytest.mark.django_db
 def test_the_request_modification_button_shows_only_while_pending(verified_admin_client, event):
     content = verified_admin_client.get(_change_url(event)).content.decode()
     assert 'name="_request_modification"' in content
