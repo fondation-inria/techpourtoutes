@@ -1,10 +1,12 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from techpourtoutes.forms.fields import EmailField
+
 
 class BeneficiaryLegalRepEditForm(forms.Form):
     legal_representative_name = forms.CharField(label=_("Prénom Nom*"))
-    legal_representative_email = forms.EmailField(label=_("Adresse mail*"))
+    legal_representative_email = EmailField(label=_("Adresse mail*"))
 
     def __init__(self, *args, authorization=None, **kwargs):
         if authorization is not None:

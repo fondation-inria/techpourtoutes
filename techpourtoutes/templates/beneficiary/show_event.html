@@ -105,7 +105,7 @@
     {% if event.description %}
         <c-components.card class="w-full">
             <h3 class="font-bold text-lg">Description</h3>
-            <c-components.text>{{ event.description|linkify }}</c-components.text>
+            <c-components.text :spaced="False">{{ event.description|linkify }}</c-components.text>
             {% if event.is_school_open_house %}
                 <p>
                     Cet événement et sa description ont été générés automatiquement à partir des données de l'Onisep. Les informations les plus à jour, et en particulier les modalités de participation, sont disponibles sur {% if event.registration_url %}{% external_link event.registration_url "le site de l'établissement" %}{% else %}le site de l'établissement{% endif %}.
