@@ -25,7 +25,7 @@
                 Pas encore de compte ?
             </p>
             {% url "coalition_home" as coalition_home %}
-            <c-components.button href="{% url 'home' %}" label="Je veux bénéficier du programme" variant="tertiary" class="text-center md:w-auto" />
+            <c-components.button href="{% url 'program_home' %}" label="Je veux bénéficier du programme" variant="tertiary" class="text-center md:w-auto" />
             <c-components.button href="{{ coalition_home }}" label="Je veux soutenir le programme" variant="tertiary" class="text-center md:w-auto" />
         </div>
     </div>

@@ -41,7 +41,7 @@ urlpatterns = [
         name="django.contrib.sitemaps.views.sitemap",
     ),
     path("", include("techpourtoutes.urls_common")),
-    path("", include("techpourtoutes.urls_beneficiary")),
+    path("", include("techpourtoutes.urls_program")),
     path("coalition/", include("techpourtoutes.urls_coalition")),
     # Files stored on the disk when no object storage is configured; only served under DEBUG
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),

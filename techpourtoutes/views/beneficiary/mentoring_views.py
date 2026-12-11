@@ -6,7 +6,7 @@ from django.urls import reverse
 from ...decorators import beneficiary_required
 from ...forms import BeneficiaryMentoringSignUpForm, BeneficiaryStudyStatusForm
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
-from ..beneficiary_views import (
+from ..program_views import (
     TRAINING_EXPERIENCE_FORMS,
     is_minor,
     relay_errors,
@@ -112,10 +112,10 @@ def _asks_postal_code(beneficiary):
 
 def _render_mentoring_step(request, step, **context):
     # The shell carries the first screen; every later step is swapped in on its own.
-    step_template = f"beneficiary/funnels/partials/mentoring/steps/{step}.html"
+    step_template = f"program/funnels/partials/mentoring/steps/{step}.html"
     return render(
         request,
-        "beneficiary/funnels/mentoring_funnel.html" if request.method == "GET" else step_template,
+        "program/funnels/mentoring_funnel.html" if request.method == "GET" else step_template,
         {
             "step": step,
             "step_template": step_template,

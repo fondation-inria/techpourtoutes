@@ -1,4 +1,4 @@
-from techpourtoutes import urls_beneficiary, urls_coalition, urls_common
+from techpourtoutes import urls_coalition, urls_common, urls_program
 
 # Argument-free routes that no sitemap lists — neither the XML sitemap (for search engines)
 # nor the HTML sitemap (the plan du site): none of them is a destination. What each sitemap
@@ -71,7 +71,7 @@ NEVER_LISTED_URL_NAMES = {
 def argument_free_url_names():
     return {
         pattern.name
-        for module in (urls_beneficiary, urls_coalition, urls_common)
+        for module in (urls_program, urls_coalition, urls_common)
         for pattern in module.urlpatterns
         if pattern.name and not pattern.pattern.converters
     }

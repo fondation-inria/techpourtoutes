@@ -16,7 +16,7 @@
     <title>{{ title }}</title>
     {% if FAVICON_DYNAMIC_ENABLED %}
         {% is_coalition_page as is_coalition_page %}
-        <link rel="icon" type="image/svg+xml" href="{% if is_coalition_page %}{% static 'images/favicon-tpt-coalition.svg' %}{% else %}{% static 'images/favicon-tpt-beneficiary.svg' %}{% endif %}">
+        <link rel="icon" type="image/svg+xml" href="{% if is_coalition_page %}{% static 'images/favicon-tpt-coalition.svg' %}{% else %}{% static 'images/favicon-tpt-program.svg' %}{% endif %}">
     {% else %}
         <link rel="icon" type="image/png" href="{% static FAVICON_NAMEFILE|add:".png" %}">
     {% endif %}

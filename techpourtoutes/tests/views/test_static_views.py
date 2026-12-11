@@ -75,7 +75,7 @@ def test_informations_legales_page_links_every_tab(client, url_name):
 
 @pytest.mark.django_db
 def test_footer_links_to_informations_legales_instead_of_each_legal_page(client):
-    footer = client.get(reverse("home")).content.decode().split("<footer", 1)[1]
+    footer = client.get(reverse("program_home")).content.decode().split("<footer", 1)[1]
     assert f'href="{reverse("informations_legales")}"' in footer
     for url_name in INFORMATIONS_LEGALES_URL_NAMES:
         assert f'href="{reverse(url_name)}"' not in footer
@@ -98,4 +98,6 @@ def test_html_sitemap_links_every_page_not_explicitly_excluded(client):
 
 @pytest.mark.django_db
 def test_html_sitemap_is_linked_from_the_footer(client):
-    assert f'href="{reverse("html_sitemap")}"' in client.get(reverse("home")).content.decode()
+    assert (
+        f'href="{reverse("html_sitemap")}"' in client.get(reverse("program_home")).content.decode()
+    )

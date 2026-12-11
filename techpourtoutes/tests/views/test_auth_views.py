@@ -618,7 +618,7 @@ def test_login_code_prefers_her_saved_events_over_the_page_she_was_headed_to(
         data={
             "email": beneficiary.email,
             "saved_event": str(approved_salon.pk),
-            "next": reverse("home"),
+            "next": reverse("program_home"),
         },
     )
     code = beneficiary.issue_login_code()

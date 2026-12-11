@@ -9,7 +9,7 @@ def test_favicon_uses_favicon_namefile_when_dynamic_favicon_disabled(client, set
     content = client.get(reverse("mentions_legales")).content.decode()
     assert "favicon-tpt-staging.png" in content
     assert "favicon-tpt-coalition.svg" not in content
-    assert "favicon-tpt-beneficiary.svg" not in content
+    assert "favicon-tpt-program.svg" not in content
 
 
 @pytest.mark.django_db
@@ -22,12 +22,10 @@ def test_favicon_is_coalition_variant_on_coalition_page_when_dynamic_favicon_ena
 
 
 @pytest.mark.django_db
-def test_favicon_is_beneficiary_variant_on_beneficiary_page_when_dynamic_favicon_enabled(
-    client, settings
-):
+def test_favicon_is_program_variant_on_program_page_when_dynamic_favicon_enabled(client, settings):
     settings.FAVICON_DYNAMIC_ENABLED = True
     content = client.get(reverse("mentions_legales")).content.decode()
-    assert "favicon-tpt-beneficiary.svg" in content
+    assert "favicon-tpt-program.svg" in content
 
 
 @pytest.mark.django_db

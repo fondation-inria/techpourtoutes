@@ -43,7 +43,7 @@ def index_beneficiary_events(request):
     events = request.user.saved_events
     return render(
         request,
-        "beneficiary/index_beneficiary_events.html",
+        "program/index_beneficiary_events.html",
         {
             "upcoming_events": events.approved().upcoming(),
             "past_events": events.approved().past().order_by("-start_date", "-start_time"),
