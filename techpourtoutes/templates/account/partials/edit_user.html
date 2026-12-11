@@ -9,7 +9,7 @@
             <c-components.form_fields.input field=form.first_name autocomplete="given-name" />
             <c-components.form_fields.input field=form.last_name autocomplete="family-name" />
             <c-components.form_fields.input field=form.phone autocomplete="tel" />
-            {% if is_beneficiary %}
+            {% if is_beneficiary or is_training_ambassador %}
                 <c-components.form_fields.input field=form.birth_date autocomplete="bday" type="date" variant="disabled"
                     message="Pour modifier ce champ, il est possible de nous contacter par mail à bonjour@techpourtoutes.io."
                     message_class="text-blue-500"/>

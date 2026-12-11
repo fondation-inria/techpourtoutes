@@ -448,6 +448,14 @@ def test_an_account_created_with_a_role_is_passwordless_and_flagged(model, flag)
 
 
 @pytest.mark.django_db
+def test_a_training_ambassador_is_created_with_her_request_awaiting_the_team():
+    assert (
+        User.objects.get(pk=_account(TrainingAmbassador).pk).training_ambassador_status
+        == User.TrainingAmbassadorStatus.PENDING
+    )
+
+
+@pytest.mark.django_db
 def test_a_beneficiary_is_created_madame():
     assert _account(Beneficiary).civility == User.Civility.MADAME
 

@@ -5,7 +5,6 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from ...decorators import beneficiary_required
 from ...forms import BeneficiaryTrainingAmbassadorForm
 from ...services.training_ambassador.sign_up_as_training_ambassador import (
     SignUpAsTrainingAmbassador,
@@ -27,8 +26,13 @@ def new_training_ambassador_role(request):
 
 
 @require_POST
-@beneficiary_required
+@login_required
 def create_training_ambassador_role(request):
+    """A beneficiary of a partner school, or an ambassador applying again once rejected."""
+    reason = refusal_reason(request.user)
+    if reason:
+        messages.error(request, reason)
+        return HttpResponse(headers={"HX-Redirect": reverse("show_account")})
     form = BeneficiaryTrainingAmbassadorForm(data=request.POST)
     if not form.is_valid():
         return render(

@@ -1,0 +1,10 @@
+{% load politeness %}{% autoescape off %}Bonjour {{ training_ambassador.first_name }},
+
+Bonne nouvelle : {% politeness "votre" "ta" %} candidature a été validée, {% politeness "vous êtes" "tu es" %} désormais ambassadrice étudiante TechPourToutes !
+
+{% politeness "Retrouvez" "Retrouve" %} toutes les ambassadrices étudiantes depuis {% politeness "votre" "ton" %} compte :
+
+{{ account_url }}
+
+Très belle journée,
+L'équipe TechPourToutes{% endautoescape %}

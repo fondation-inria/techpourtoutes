@@ -33,8 +33,29 @@ def test_makes_a_beneficiary_of_a_partner_school_a_training_ambassador(beneficia
     assert result.success
     beneficiary = User.objects.get(pk=beneficiary.pk)
     assert beneficiary.is_training_ambassador
+    assert beneficiary.training_ambassador_status == User.TrainingAmbassadorStatus.PENDING
     assert beneficiary.is_beneficiary
     assert beneficiary.phone == "+33698765432"
+
+
+@pytest.mark.usefixtures("partner_school_training")
+@override_settings(COALITION_TRAINING_AMBASSADOR_RECIPIENTS=["training@example.com"])
+def test_sends_a_rejected_request_to_the_team_again(beneficiary):
+    beneficiary.is_training_ambassador = True
+    beneficiary.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+    beneficiary.save()
+
+    result = SignUpAsTrainingAmbassador(user=beneficiary, phone="")
+
+    assert result.success
+    assert (
+        User.objects.get(pk=beneficiary.pk).training_ambassador_status
+        == User.TrainingAmbassadorStatus.PENDING
+    )
+    assert [message.to for message in mail.outbox] == [
+        ["training@example.com"],
+        [beneficiary.email],
+    ]
 
 
 @pytest.mark.usefixtures("partner_school_training")

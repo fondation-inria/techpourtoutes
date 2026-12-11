@@ -1,0 +1,13 @@
+{% load politeness %}
+<c-layout.email>
+  <p style="font-size:15px;color:#374151;">Bonjour {{ training_ambassador.first_name }},</p>
+  <p style="font-size:15px;color:#374151;">
+    Merci pour {% politeness "votre" "ta" %} candidature pour devenir ambassadrice étudiante TechPourToutes. Elle n'a pas été retenue.
+  </p>
+  <p style="font-size:15px;color:#374151;">
+    Pour toute question, {% politeness "n'hésitez" "n'hésite" %} pas à répondre à ce mail.
+  </p>
+  <p style="font-size:15px;color:#374151;">
+    Très belle journée
+  </p>
+</c-layout.email>

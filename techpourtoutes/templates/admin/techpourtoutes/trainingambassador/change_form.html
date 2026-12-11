@@ -1,0 +1,22 @@
+{% extends "admin/change_form.html" %}
+
+{# The decision buttons right under her « Ambassadorat étudiant » section: submit buttons of #}
+{# the change form, so that a decision also saves whatever else was edited. #}
+{% block field_sets %}
+{% for fieldset in adminform %}
+  {% include "admin/includes/fieldset.html" with heading_level=2 prefix="fieldset" id_prefix=0 id_suffix=forloop.counter0 %}
+  {% if fieldset.name == "Ambassadorat étudiant" and decision_buttons %}
+    <div style="display: flex; gap: 8px; margin: -16px 0 24px; padding: 0 10px;">
+      {% for button in decision_buttons %}
+        <button type="submit" name="{{ button.name }}" value="1"
+                {% if button.enabled %}onclick="return confirm('{{ button.label|escapejs }} : confirmer ?');"{% else %}disabled{% endif %}
+                style="padding: 10px 16px; font-weight: bold; color: #fff; border: none; border-radius: 4px;
+                       background: {% if not button.enabled %}#767676{% elif button.name == "_approve" %}#1e7e34{% elif button.name == "_reject" %}#ba2121{% else %}#305a6e{% endif %};
+                       cursor: {% if button.enabled %}pointer{% else %}not-allowed{% endif %};">
+          {{ button.label }}
+        </button>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endfor %}
+{% endblock %}
