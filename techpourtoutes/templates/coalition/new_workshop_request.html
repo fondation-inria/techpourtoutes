@@ -41,14 +41,17 @@
     </c-components.accordion>
 
     <c-components.card title="2. Le programme «&nbsp;1 scientifique, 1 classe&nbsp;: Chiche&nbsp;!&nbsp;»">
-        <c-components.text>
-            Le programme «&nbsp;1 scientifique, 1 classe&nbsp;: Chiche&nbsp;!&nbsp;» piloté par le ministère de l'Éducation nationale, France Universités et Inria s'adresse aux élèves de seconde de lycée général et technologique, partout en France.
+        <div class="flex flex-col sm:flex-row gap-6 items-center">
+            <c-components.text>
+                Le programme «&nbsp;1 scientifique, 1 classe&nbsp;: Chiche&nbsp;!&nbsp;» piloté par le ministère de l'Éducation nationale, France Universités et Inria s'adresse aux élèves de seconde de lycée général et technologique, partout en France.
 
-            Pendant une heure, une scientifique du numérique se déplace dans une classe pour présenter son métier, son parcours, son quotidien et répondre aux questions des élèves. Les objectifs ? Leur faire découvrir le monde de la recherche et de l'ingénierie, bousculer les stéréotypes et susciter des vocations !
-        </c-components.text>
+                Pendant une heure, une scientifique du numérique se déplace dans une classe pour présenter son métier, son parcours, son quotidien et répondre aux questions des élèves. Les objectifs ? Leur faire découvrir le monde de la recherche et de l'ingénierie, bousculer les stéréotypes et susciter des vocations !
+            </c-components.text>
+            <c-components.icon name="chiche-workshop" variant="image" class="w-72 h-auto shrink-0" />
+        </div>
         {% if not request.user.pro.is_training_ambassador %}
             <div class="flex w-full items-center justify-center">
-                <c-components.button label="Organiser un atelier Chiche !" icon="external-link" href="https://connexion-chiche.inria.fr/" class="my-5" target="_blank" />
+                <c-components.button label="Organiser une intervention en classe" icon="external-link" href="https://connexion-chiche.inria.fr/" class="my-5" target="_blank" />
             </div>
         {% endif %}
     </c-components.card>
