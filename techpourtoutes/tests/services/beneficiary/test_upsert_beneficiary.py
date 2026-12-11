@@ -9,9 +9,6 @@ from techpourtoutes.services.beneficiary.upsert_beneficiary import UpsertBenefic
 from techpourtoutes.tasks import send_beneficiary_welcome_email_task
 
 SIGN_UP = "techpourtoutes.services.beneficiary.upsert_beneficiary.SignUpForMentoring"
-SIGN_UP_AS_TRAINING_AMBASSADOR = (
-    "techpourtoutes.services.beneficiary.upsert_beneficiary.SignUpAsTrainingAmbassador"
-)
 
 
 def _training_experience_form():
@@ -55,18 +52,13 @@ def _create_beneficiary(**overrides):
         "training_experience_form", _training_experience_form()
     )
     beneficiary_data = _beneficiary_data(
-        **{
-            k: v
-            for k, v in overrides.items()
-            if k not in ("mentoring_signup_data", "training_ambassador_data")
-        }
+        **{k: v for k, v in overrides.items() if k != "mentoring_signup_data"}
     )
     with patch.object(send_beneficiary_welcome_email_task, "apply_async"):
         return UpsertBeneficiary(
             beneficiary_data=beneficiary_data,
             training_experience_form=training_experience_form,
             mentoring_signup_data=overrides.get("mentoring_signup_data"),
-            training_ambassador_data=overrides.get("training_ambassador_data"),
         )
 
 
@@ -161,35 +153,6 @@ def test_create_beneficiary_wants_mentor_and_adult_signs_up_for_mentoring():
         mentoring_signup_data=_minor_mentoring_data(),
     )
     assert result.beneficiary.phone == "+33612345678"
-
-
-@pytest.mark.django_db
-def test_create_beneficiary_who_wants_it_signs_her_up_as_training_ambassador():
-    with patch(SIGN_UP_AS_TRAINING_AMBASSADOR, return_value=_signed_up()) as MockSignUp:
-        result = _create_beneficiary(training_ambassador_data={"phone": "0698765432"})
-
-    MockSignUp.assert_called_once_with(user=result.beneficiary, phone="0698765432")
-
-
-@pytest.mark.django_db
-def test_create_beneficiary_without_wanting_it_is_no_training_ambassador():
-    with patch(SIGN_UP_AS_TRAINING_AMBASSADOR) as MockSignUp:
-        _create_beneficiary()
-
-    MockSignUp.assert_not_called()
-
-
-@pytest.mark.django_db
-def test_a_refused_training_ambassador_sign_up_rolls_the_whole_account_back():
-    refused = _sign_up_refused(
-        "L'ambassadorat étudiant est réservé aux étudiantes du supérieur d'un établissement "
-        "partenaire."
-    )
-    with patch(SIGN_UP_AS_TRAINING_AMBASSADOR, return_value=refused):
-        result = _create_beneficiary(training_ambassador_data={"phone": ""})
-
-    assert result.failure
-    assert not Beneficiary.objects.exists()
 
 
 @pytest.mark.django_db

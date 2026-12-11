@@ -1,7 +1,6 @@
 import pytest
 from django.core import mail
 from django.test import override_settings
-from django.utils import timezone
 
 from techpourtoutes.models import Level, TrainingExperience, User
 from techpourtoutes.services.training_ambassador.sign_up_as_training_ambassador import (
@@ -39,12 +38,10 @@ def test_makes_a_beneficiary_of_a_partner_school_a_training_ambassador(beneficia
 
 
 @pytest.mark.usefixtures("partner_school_training")
-def test_signs_the_manifesto_on_her_behalf(beneficiary):
+def test_leaves_the_manifesto_unsigned_since_she_was_never_asked(beneficiary):
     SignUpAsTrainingAmbassador(user=beneficiary, phone="")
 
-    signed_at = User.objects.get(pk=beneficiary.pk).manifesto_signed_at
-    assert signed_at is not None
-    assert timezone.localdate(signed_at) == timezone.localdate()
+    assert User.objects.get(pk=beneficiary.pk).manifesto_signed_at is None
 
 
 @pytest.mark.usefixtures("partner_school_training")

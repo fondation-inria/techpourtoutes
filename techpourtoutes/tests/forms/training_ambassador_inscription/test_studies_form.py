@@ -69,25 +69,68 @@ def test_studies_form_only_offers_the_higher_ed_levels(school, formation):
     assert "level" in form.errors
 
 
-def test_studies_form_only_searches_the_higher_ed_partner_schools(school, higher_ed_formation):
-    school.training_ambassador_eligible = True
-    school.save()
+def test_studies_form_searches_the_whole_higher_ed_catalogue(
+    higher_ed_school, higher_ed_formation
+):
+    higher_ed_school.training_ambassador_eligible = False
+    higher_ed_school.save()
 
+    form = TrainingAmbassadorStudiesForm(data=_studies(higher_ed_school, higher_ed_formation))
+
+    assert form.is_valid(), form.errors
+    assert form.school == higher_ed_school
+
+
+def test_studies_form_refuses_a_school_of_secondary_education(school, higher_ed_formation):
     form = TrainingAmbassadorStudiesForm(data=_studies(school, higher_ed_formation))
 
     assert not form.is_valid()
     assert form.errors["school_id"] == ["Sélectionner un établissement valide."]
 
 
-def test_studies_form_rejects_a_school_that_is_no_partner(school, formation):
-    form = TrainingAmbassadorStudiesForm(
-        data=_studies(
-            school, formation, school_label=school.location_label, formation_id=str(formation.pk)
-        )
+def _school_not_found(higher_ed_school, higher_ed_formation, **overrides):
+    return _studies(
+        higher_ed_school,
+        higher_ed_formation,
+        school_id="",
+        school_label="École absente",
+        school_not_found="on",
+        **overrides,
     )
 
-    assert not form.is_valid()
-    assert form.errors["school_id"] == ["Sélectionner un établissement valide."]
+
+def test_studies_form_takes_a_school_missing_from_the_catalogue_with_its_postal_code(
+    higher_ed_school, higher_ed_formation
+):
+    data = _school_not_found(higher_ed_school, higher_ed_formation)
+
+    without_postal_code = TrainingAmbassadorStudiesForm(data=data)
+    with_postal_code = TrainingAmbassadorStudiesForm(data={**data, "postal_code": "75011"})
+
+    assert without_postal_code.errors["postal_code"] == ["Indiquez votre code postal."]
+    assert with_postal_code.is_valid(), with_postal_code.errors
+    assert with_postal_code.out_of_scope_school_name == "École absente"
+    assert with_postal_code.out_of_scope_postal_code == "75011"
+
+
+def _validated(data):
+    form = TrainingAmbassadorStudiesForm(data=data)
+    assert form.is_valid(), form.errors
+    return form
+
+
+def test_studies_form_tells_whether_her_school_is_a_partner(higher_ed_school, higher_ed_formation):
+    partner = _validated(_studies(higher_ed_school, higher_ed_formation))
+    not_found = _validated(
+        _school_not_found(higher_ed_school, higher_ed_formation, postal_code="75011")
+    )
+    higher_ed_school.training_ambassador_eligible = False
+    higher_ed_school.save()
+    no_partner = _validated(_studies(higher_ed_school, higher_ed_formation))
+
+    assert partner.at_a_partner_school
+    assert not not_found.at_a_partner_school
+    assert not no_partner.at_a_partner_school
 
 
 def test_studies_form_accepts_a_formation_missing_from_the_catalogue_once_named(
@@ -117,50 +160,31 @@ def test_studies_form_accepts_a_formation_missing_from_the_catalogue_once_named(
     assert named.out_of_scope_formation_name == "Licence cybersécurité"
 
 
-def test_studies_form_has_no_way_out_of_the_partner_schools(higher_ed_school, higher_ed_formation):
-    form = TrainingAmbassadorStudiesForm(
-        data=_studies(
-            higher_ed_school,
-            higher_ed_formation,
-            school_id="",
-            school_label="École absente",
-            school_not_found="on",
-        )
-    )
-
-    assert not form.is_valid()
-    assert form.errors["school_id"] == ["Sélectionner un établissement valide."]
-
-
 def test_studies_form_speaks_to_her_as_to_the_coalition():
     form = TrainingAmbassadorStudiesForm()
 
-    assert [str(field.label) for field in form.visible_fields()] == [
-        "Quelle est votre date de naissance ?*",
-        "Quel est votre niveau d'études actuel ?*",
-        "Votre numéro de téléphone",
-    ]
-    assert str(form.fields["school_label"].label) == "Dans quel établissement étudiez-vous ?*"
-    assert str(form.fields["formation_label"].label) == "Quelle est votre formation ?*"
+    assert {name: str(field.label) for name, field in form.fields.items() if field.label} == {
+        "birth_date": "Quelle est votre date de naissance ?*",
+        "level": "Quel est votre niveau d'études actuel ?*",
+        "school_label": "Dans quel établissement étudiez-vous ?*",
+        "formation_label": "Quelle est votre formation ?*",
+        "postal_code": "Quel est votre code postal ?",
+        "phone": "Votre numéro de téléphone",
+    }
 
 
-def test_studies_form_may_validate_her_birth_date_alone():
-    form = TrainingAmbassadorStudiesForm(data={"birth_date": "2004-05-02"})
-
-    assert form.validate_birth_date_alone() == date(2004, 5, 2)
-    assert form.errors == {}
-
-
-def test_studies_form_validating_her_birth_date_alone_only_reports_it():
-    form = TrainingAmbassadorStudiesForm(data={"birth_date": ""})
-
-    assert form.validate_birth_date_alone() is None
-    assert list(form.errors) == ["birth_date"]
-
-
-def test_studies_form_refuses_a_birth_date_to_come():
+def test_studies_form_refuses_a_birth_date_to_come(higher_ed_school, higher_ed_formation):
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
-    form = TrainingAmbassadorStudiesForm(data={"birth_date": tomorrow})
+    form = TrainingAmbassadorStudiesForm(
+        data=_studies(higher_ed_school, higher_ed_formation, birth_date=tomorrow)
+    )
 
-    assert form.validate_birth_date_alone() is None
     assert form.errors["birth_date"] == ["La date de naissance ne peut pas être dans le futur."]
+
+
+def test_studies_form_checks_her_phone(higher_ed_school, higher_ed_formation):
+    form = TrainingAmbassadorStudiesForm(
+        data=_studies(higher_ed_school, higher_ed_formation, phone="pas un numéro")
+    )
+
+    assert "phone" in form.errors

@@ -1,62 +1,25 @@
-from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from ...models import School, TrainingExperience
-from ...utils.school_year import current_school_year_end_date, current_school_year_start_date
-from ..beneficiary_inscription.base_training_experience_form import level_choices
+from ..beneficiary_inscription import BeneficiaryHigherEducationTrainingExperienceForm
 from ..fields import BirthDateField, PhoneNumberField
-from ..mixins import TrainingExperienceFormMixin
-from ..validators import FORMATION_LABEL_MAX_LENGTH, SCHOOL_LABEL_MAX_LENGTH
 
 
-class TrainingAmbassadorStudiesForm(TrainingExperienceFormMixin, forms.Form):
-    """Her higher-ed studies at a partner school: unlike the formation, the school has no
-    free-text fallback, hence no `school_not_found` flag."""
+class TrainingAmbassadorStudiesForm(BeneficiaryHigherEducationTrainingExperienceForm):
+    """Her higher-ed studies, searched in the whole catalogue, spoken to as to the coalition:
+    whether her school is a partner is only judged once she sent them."""
+
+    postal_code_required = _("Indiquez votre code postal.")
 
     birth_date = BirthDateField(label=_("Quelle est votre date de naissance ?*"))
-    level = forms.ChoiceField(
-        label=_("Quel est votre niveau d'études actuel ?*"),
-        choices=level_choices(TrainingExperience.HIGHER_ED_LEVELS),
-    )
-    school_label = forms.CharField(
-        widget=forms.HiddenInput,
-        required=False,
-        max_length=SCHOOL_LABEL_MAX_LENGTH,
-        label=_("Dans quel établissement étudiez-vous ?*"),
-    )
-    school_id = forms.CharField(widget=forms.HiddenInput, required=False)
-    formation_label = forms.CharField(
-        widget=forms.HiddenInput,
-        required=False,
-        max_length=FORMATION_LABEL_MAX_LENGTH,
-        label=_("Quelle est votre formation ?*"),
-    )
-    formation_id = forms.CharField(widget=forms.HiddenInput, required=False)
-    formation_not_found = forms.BooleanField(widget=forms.HiddenInput, required=False)
     phone = PhoneNumberField(required=False, region="FR", label=_("Votre numéro de téléphone"))
 
-    def clean(self):
-        cleaned_data = super().clean()
-        self.resolve_school_for_level(
-            cleaned_data.get("level"), School.objects.training_ambassador()
-        )
-        self.resolve_formation()
-        self.validate_free_text()
-        return cleaned_data
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["level"].label = _("Quel est votre niveau d'études actuel ?*")
+        self.fields["school_label"].label = _("Dans quel établissement étudiez-vous ?*")
+        self.fields["formation_label"].label = _("Quelle est votre formation ?*")
+        self.fields["postal_code"].label = _("Quel est votre code postal ?")
 
-    def validate_birth_date_alone(self):
-        """When her school is not a partner, her birth date is all this screen still has to say
-        about whether she may join the program: the rest of it is left unjudged."""
-        self.is_valid()
-        for name in [name for name in self.errors if name != "birth_date"]:
-            del self.errors[name]
-        return self.cleaned_data.get("birth_date")
-
-    def save(self, user):
-        return self.save_training(
-            TrainingExperience(
-                user=user,
-                start_date=current_school_year_start_date(),
-                end_date=current_school_year_end_date(),
-            )
-        )
+    @property
+    def at_a_partner_school(self):
+        return self.school is not None and self.school.training_ambassador_eligible
