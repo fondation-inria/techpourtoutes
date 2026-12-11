@@ -241,9 +241,8 @@ def _validate_email(request, answers):
     form = CoalitionEmailForm(data=answers)
     if not form.is_valid():
         raise _StepInterrupt(_render_step(request, "email", form=form))
-    existing_user = User.objects.filter(email=form.cleaned_data["email"]).first()
-    if existing_user is not None:
-        raise _StepInterrupt(_login_redirect_for_existing_email(request, existing_user))
+    if User.objects.filter(email=form.cleaned_data["email"]).exists():
+        raise _StepInterrupt(_login_redirect_for_existing_email(request))
     return form.cleaned_data
 
 
@@ -262,13 +261,14 @@ def _validate_studies(request, answers):
     return form
 
 
-# A beneficiary who may represent her school finds the screen to do so once signed in.
-def _login_redirect_for_existing_email(request, user):
+# Once signed in, she reaches the screen to become one, which tells whether she may: the way
+# there is the same for every account, since anyone may post any address.
+def _login_redirect_for_existing_email(request):
     messages.error(request, "Un compte existe déjà avec cette adresse mail.")
-    next_url = reverse(
-        "new_training_ambassador_role" if user.may_become_training_ambassador else "show_account"
-    )
-    params = {"back": reverse("new_training_ambassador"), "next": next_url}
+    params = {
+        "back": reverse("new_training_ambassador"),
+        "next": reverse("new_training_ambassador_role"),
+    }
     _funnel(request).clear()
     return HttpResponse(headers={"HX-Redirect": f"{reverse('login_request')}?{urlencode(params)}"})
 
