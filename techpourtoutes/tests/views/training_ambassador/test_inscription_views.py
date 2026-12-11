@@ -176,41 +176,75 @@ def test_identity_step_advances_to_her_studies(client):
 # ------------------- studies -------------------
 
 
-def test_studies_step_only_searches_the_partner_schools(client):
+def test_studies_step_searches_the_whole_higher_ed_catalogue(client):
     _seed_until_studies(client)
 
     content = client.get(FUNNEL_URL).content.decode()
 
-    assert "scope=training_ambassador&" in content
     assert "scope=higher_ed&" in content
+    assert "scope=training_ambassador" not in content
     assert "scope=secondary" not in content
-    assert "allowSchoolNotFound: 'False' === 'True'" in content
-    assert 'hx-vals=\'{"partner_school_missing": "1"}\'' in content
+    assert 'name="school_not_found"' in content
+    assert "partner_school_missing" not in content
     assert "Rejoindre la coalition" in content
 
 
-def _declare_her_school_not_found(client, **studies):
-    return _post_step(client, "studies", {"partner_school_missing": "1", **studies})
+def _not_a_partner(school):
+    school.training_ambassador_eligible = False
+    school.save()
 
 
-def test_a_school_not_found_without_a_birth_date_asks_for_it_alone(client):
+def _school_not_found(higher_ed_school, higher_ed_formation, **overrides):
+    return _studies(
+        higher_ed_school,
+        higher_ed_formation,
+        school_id="",
+        school_label="École du bout du monde",
+        school_not_found="on",
+        **{"postal_code": "29200", **overrides},
+    )
+
+
+def test_studies_step_asks_the_postal_code_of_a_school_not_found(
+    client, higher_ed_school, higher_ed_formation
+):
     _seed_until_studies(client)
 
-    response = _declare_her_school_not_found(client, birth_date="")
+    response = _post_step(
+        client, "studies", _school_not_found(higher_ed_school, higher_ed_formation, postal_code="")
+    )
 
     assert response.context["step"] == "studies"
-    assert list(response.context["form"].errors) == ["birth_date"]
+    assert "Indiquez votre code postal." in response.content.decode()
+    assert not User.objects.exists()
 
 
-def test_a_school_not_found_offers_the_program_to_who_may_join_it(client):
+def _studies_out_of_the_partners(higher_ed_school, higher_ed_formation, way, **overrides):
+    if way == "no partner":
+        _not_a_partner(higher_ed_school)
+        return _studies(higher_ed_school, higher_ed_formation, **overrides)
+    return _school_not_found(higher_ed_school, higher_ed_formation, **overrides)
+
+
+@pytest.mark.parametrize("way", ["no partner", "not found"])
+def test_studies_out_of_the_partners_offer_the_program_to_who_may_join_it(
+    client, higher_ed_school, higher_ed_formation, way
+):
     _seed_until_studies(client)
 
-    response = _declare_her_school_not_found(client, birth_date=birth_date_for_age(20).isoformat())
+    response = _post_step(
+        client,
+        "studies",
+        _studies_out_of_the_partners(higher_ed_school, higher_ed_formation, way),
+    )
 
     content = response.content.decode()
     assert "Votre école ne fait pas encore partie de TechPourToutes" in content
     assert "Mais vous êtes éligible au programme TechPourToutes" in content
     assert 'name="action" value="program"' in content
+    # Her studies said all the program needs: the screen asks nothing more.
+    assert 'name="school_label"' not in content
+    assert 'name="phone"' not in content
     assert not User.objects.exists()
 
 
@@ -219,13 +253,22 @@ def test_a_school_not_found_offers_the_program_to_who_may_join_it(client):
     [("Monsieur", 20), ("Madame", 26), ("Madame", 14)],
     ids=["a man", "too old", "too young"],
 )
-def test_a_school_not_found_is_a_dead_end_for_who_may_not_join_the_program(client, civility, age):
+def test_studies_out_of_the_partners_are_a_dead_end_for_who_may_not_join_the_program(
+    client, higher_ed_school, higher_ed_formation, civility, age
+):
     _seed_funnel(
         client, current="studies", email=_EMAIL, identity={**_IDENTITY, "civility": civility}
     )
 
-    response = _declare_her_school_not_found(
-        client, birth_date=birth_date_for_age(age).isoformat()
+    response = _post_step(
+        client,
+        "studies",
+        _studies_out_of_the_partners(
+            higher_ed_school,
+            higher_ed_formation,
+            "no partner",
+            birth_date=birth_date_for_age(age).isoformat(),
+        ),
     )
 
     content = response.content.decode()
@@ -235,80 +278,40 @@ def test_a_school_not_found_is_a_dead_end_for_who_may_not_join_the_program(clien
     assert not User.objects.exists()
 
 
-def test_a_school_not_found_asks_a_man_no_birth_date_since_the_program_is_not_for_him(client):
-    _seed_funnel(
-        client, current="studies", email=_EMAIL, identity={**_IDENTITY, "civility": "Monsieur"}
-    )
-
-    response = _declare_her_school_not_found(client, birth_date="")
-
-    content = response.content.decode()
-    assert "Votre école ne fait pas encore partie de TechPourToutes" in content
-    assert "éligible au programme" not in content
-
-
-def test_back_from_a_school_not_found_returns_to_her_studies_as_she_left_them(client):
+def test_back_from_studies_out_of_the_partners_returns_to_them_as_she_left_them(
+    client, higher_ed_school, higher_ed_formation
+):
     _seed_until_studies(client)
     birth_date = birth_date_for_age(20).isoformat()
-    content = _declare_her_school_not_found(client, birth_date=birth_date).content.decode()
+    content = _post_step(
+        client,
+        "studies",
+        _school_not_found(higher_ed_school, higher_ed_formation, birth_date=birth_date),
+    ).content.decode()
     assert 'name="dead_end" value="1"' in content
 
     response = client.post(FUNNEL_URL, {"action": "back", "dead_end": "1"})
 
     assert response.context["step"] == "studies"
     assert f'value="{birth_date}"' in response.content.decode()
+    assert 'value="29200"' in response.content.decode()
 
 
-def _program_training(higher_ed_school, higher_ed_formation, **overrides):
-    return {
-        "school_id": str(higher_ed_school.pk),
-        "school_label": higher_ed_school.display_label,
-        "formation_id": str(higher_ed_formation.pk),
-        "formation_label": higher_ed_formation.name,
-        **overrides,
-    }
-
-
-def test_the_program_asks_her_school_and_formation_again_and_what_she_left_blank(client):
+def _reach_the_program(client, higher_ed_school, higher_ed_formation, way="no partner"):
     _seed_until_studies(client)
-
-    response = _declare_her_school_not_found(
-        client, birth_date=birth_date_for_age(20).isoformat(), level="bac_3"
+    _post_step(
+        client,
+        "studies",
+        _studies_out_of_the_partners(higher_ed_school, higher_ed_formation, way),
     )
-
-    content = response.content.decode()
-    assert "scope=higher_ed&" in content
-    assert "allowSchoolNotFound: 'True' === 'True'" in content
-    assert "Quelle est votre formation ?" in content
-    assert "Votre numéro de téléphone" in content
-    assert "Quel est votre niveau d" not in content
-
-
-def test_the_program_asks_no_phone_nor_level_given_with_her_studies_but_a_missing_level(client):
-    _seed_until_studies(client)
-
-    response = _declare_her_school_not_found(
-        client, birth_date=birth_date_for_age(20).isoformat(), phone="0698765432"
-    )
-
-    content = response.content.decode()
-    assert "Votre numéro de téléphone" not in content
-    assert "Quel est votre niveau d" in content
 
 
 def test_joining_the_program_signs_her_up_as_a_beneficiary_and_shows_her_code_screen(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_studies(client)
-    _declare_her_school_not_found(
-        client, birth_date=birth_date_for_age(20).isoformat(), level="bac_3"
-    )
+    _reach_the_program(client, higher_ed_school, higher_ed_formation)
 
-    response = _post_step(
-        client,
-        "program",
-        _program_training(higher_ed_school, higher_ed_formation, phone="0698765432"),
-    )
+    response = _post_step(client, "program")
 
     beneficiary = User.objects.get(email="lina@example.com")
     assert beneficiary.is_beneficiary
@@ -329,70 +332,43 @@ def test_joining_the_program_signs_her_up_as_a_beneficiary_and_shows_her_code_sc
     assert _funnel(client).answers == {}
 
 
-def test_joining_the_program_without_her_school_stays_on_the_screen(client):
-    _seed_until_studies(client)
-    _declare_her_school_not_found(
-        client, birth_date=birth_date_for_age(20).isoformat(), level="bac_3"
-    )
-
-    response = _post_step(client, "program")
-
-    content = response.content.decode()
-    assert "Mais vous êtes éligible au programme TechPourToutes" in content
-    assert response.context["form"].errors
-    assert not User.objects.exists()
-
-
-def test_joining_the_program_keeps_asking_what_her_studies_left_blank_until_she_succeeds(
+def test_joining_the_program_keeps_her_school_not_found_and_its_postal_code(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_studies(client)
-    _declare_her_school_not_found(client, birth_date=birth_date_for_age(20).isoformat())
+    _reach_the_program(client, higher_ed_school, higher_ed_formation, way="not found")
 
-    response = _post_step(client, "program", {"level": "bac_3", "phone": "0698765432"})
+    _post_step(client, "program")
 
-    content = response.content.decode()
-    assert "Quel est votre niveau d" in content
-    assert "Votre numéro de téléphone" in content
-    assert response.context["form"]["level"].value() == "bac_3"
-    assert response.context["form"]["phone"].value() == "0698765432"
-
-
-def test_joining_the_program_asks_again_a_phone_her_studies_gave_wrong(client):
-    _seed_until_studies(client)
-
-    response = _declare_her_school_not_found(
-        client, birth_date=birth_date_for_age(20).isoformat(), level="bac_3", phone="pas un numéro"
-    )
-
-    assert "Votre numéro de téléphone" in response.content.decode()
+    beneficiary = User.objects.get(email="lina@example.com")
+    assert beneficiary.postal_code == "29200"
+    training = beneficiary.training_experiences.get()
+    assert training.school is None
+    assert training.out_of_scope_school_name == "École du bout du monde"
 
 
 def test_joining_the_program_relays_a_failed_sign_up_and_keeps_her_answers(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_studies(client)
-    _declare_her_school_not_found(
-        client, birth_date=birth_date_for_age(20).isoformat(), level="bac_3"
-    )
+    _reach_the_program(client, higher_ed_school, higher_ed_formation)
 
     with patch(UPSERT_BENEFICIARY, return_value=_failed("Une erreur est survenue.")):
-        response = _post_step(
-            client, "program", _program_training(higher_ed_school, higher_ed_formation)
-        )
+        response = _post_step(client, "program")
 
     assert "Une erreur est survenue." in response.content.decode()
     assert "Mais vous êtes éligible au programme TechPourToutes" in response.content.decode()
     assert _funnel(client).answers["birth_date"] == birth_date_for_age(20).isoformat()
 
 
-def test_joining_the_program_is_refused_to_who_may_not(client):
+def test_joining_the_program_is_refused_to_who_may_not(
+    client, higher_ed_school, higher_ed_formation
+):
+    _not_a_partner(higher_ed_school)
     _seed_funnel(
         client,
         current="studies",
         email=_EMAIL,
         identity={**_IDENTITY, "civility": "Monsieur"},
-        studies={"birth_date": birth_date_for_age(20).isoformat()},
+        studies=_studies(higher_ed_school, higher_ed_formation),
     )
 
     response = _post_step(client, "program")
@@ -455,20 +431,6 @@ def test_a_man_who_signs_up_is_only_a_training_ambassador(
     assert not User.objects.get(email="lina@example.com").is_beneficiary
     assert "Saisissez le code reçu par mail" in response.content.decode()
     assert "Un code à 6 chiffres vous a été envoyé" in response.content.decode()
-
-
-def test_studies_step_refuses_a_school_that_is_no_partner(client, school, formation):
-    _seed_until_studies(client)
-
-    response = _post_step(
-        client,
-        "studies",
-        _studies(school, formation, school_label=school.location_label),
-    )
-
-    assert response.context["step"] == "studies"
-    assert "Sélectionner un établissement valide." in response.content.decode()
-    assert not User.objects.exists()
 
 
 def test_a_screen_sent_without_an_earlier_one_goes_back_to_the_first_missing_with_a_message(

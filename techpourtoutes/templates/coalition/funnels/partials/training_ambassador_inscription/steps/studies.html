@@ -7,31 +7,24 @@
     </p>
     <c-components.form_fields.input field=form.birth_date type="date" autocomplete="bday" />
     <c-components.form_fields.select field=form.level />
-    {# Only partner schools take part: instead of a free-text fallback, her missing school leads #}
-    {# out of the ambassadorship, her birth date alone deciding whether to the program. #}
-    <div>
-        <c-components.form_fields.school_search
-            name_field=form.school_label
-            id_field=form.school_id
-            allow_school_not_found=False
-            scope="training_ambassador"
-            description="Recherche par nom" />
-        <div class="mt-1">
-            {# Not a submit button: pressing Enter in a field must still send the screen itself. #}
-            <c-components.button type="button" variant="link" label="Je ne trouve pas mon établissement"
-                hx-post="{{ funnel_url }}"
-                hx-include="closest form"
-                hx-vals='{"partner_school_missing": "1"}'
-                hx-target="#funnel-step"
-                hx-swap="outerHTML" />
-        </div>
-    </div>
+    {# The whole catalogue: whether her school is a partner is judged once she sent the screen. #}
+    <c-components.form_fields.school_search
+        name_field=form.school_label
+        id_field=form.school_id
+        not_found_field=form.school_not_found
+        scope="higher_ed"
+        description="Recherche par nom"
+        group="{{ form.dom_id }}"
+        unique_id="{{ form.dom_id }}" />
+    {% include "beneficiary/funnels/partials/fields/out_of_scope_postal_code.html" %}
     <c-components.form_fields.formation_search
         name_field=form.formation_label
         id_field=form.formation_id
         not_found_field=form.formation_not_found
         school_id_field=form.school_id
         scope="higher_ed"
-        description="Recherche par nom" />
+        description="Recherche par nom"
+        group="{{ form.dom_id }}"
+        unique_id="{{ form.dom_id }}" />
     <c-components.form_fields.input field=form.phone type="tel" autocomplete="tel" />
 </c-patterns.funnel_step>

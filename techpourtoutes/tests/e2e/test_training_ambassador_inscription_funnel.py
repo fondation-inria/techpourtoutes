@@ -6,10 +6,10 @@ from playwright.sync_api import expect
 
 from techpourtoutes.models import Formation, FormationAction, School, TrainingAmbassador, User
 
-from .helpers import pick, select_option
+from .helpers import pick, search_field, select_option
 
-# These tests drive a real browser to cover what the view tests cannot: the partner-school search
-# and its notice, and a complete sign-up through HTMX, down to the welcome modal.
+# These tests drive a real browser to cover what the view tests cannot: the school search and its
+# free-text fallback, and a complete sign-up through HTMX, down to the welcome modal.
 
 
 @pytest.fixture
@@ -78,25 +78,12 @@ def test_a_student_of_a_partner_school_joins_the_coalition(page, new_funnel_url,
 def test_a_student_whose_school_is_no_partner_may_join_the_program(
     page, new_funnel_url, partner_school
 ):
-    # No partner any more: the program searches the whole higher-ed catalogue.
+    # No partner any more: her studies are still searched in the whole higher-ed catalogue.
     partner_school.training_ambassador_eligible = False
     partner_school.save()
     _reach_her_studies(page, new_funnel_url)
 
     page.fill('input[name="birth_date"]', "2004-05-02")
-    page.get_by_role("button", name="Je ne trouve pas mon établissement").click()
-    dead_end = page.get_by_role(
-        "heading", name="Votre école ne fait pas encore partie de TechPourToutes"
-    )
-    expect(dead_end).to_be_focused()
-
-    # Back returns to her studies as she left them.
-    page.get_by_role("button", name="Retour").click()
-    expect(page.get_by_role("heading", name="Ambassadorat étudiant")).to_be_focused()
-    expect(page.locator('input[name="birth_date"]')).to_have_value("2004-05-02")
-    page.get_by_role("button", name="Je ne trouve pas mon établissement").click()
-    expect(dead_end).to_be_focused()
-    # What her studies left blank is asked again, with her school and her formation.
     select_option(page, "Quel est votre niveau d'études actuel ?*", "Bac +3")
     pick(
         page,
@@ -106,6 +93,19 @@ def test_a_student_whose_school_is_no_partner_may_join_the_program(
     )
     pick(page, "Quelle est votre formation ?*", "master", "Master Informatique")
     page.fill('input[name="phone"]', "0698765432")
+    page.get_by_role("button", name="Rejoindre la coalition").click()
+    dead_end = page.get_by_role(
+        "heading", name="Votre école ne fait pas encore partie de TechPourToutes"
+    )
+    expect(dead_end).to_be_focused()
+
+    # Back returns to her studies as she left them.
+    page.get_by_role("button", name="Retour").click()
+    expect(page.get_by_role("heading", name="Ambassadorat étudiant")).to_be_focused()
+    expect(page.locator('input[name="birth_date"]')).to_have_value("2004-05-02")
+    page.get_by_role("button", name="Rejoindre la coalition").click()
+    expect(dead_end).to_be_focused()
+    # Her studies said all the program needs.
     page.get_by_role("button", name="S'inscrire au programme").click()
 
     expect(page.get_by_text("Saisis le code reçu par mail")).to_be_visible()
@@ -121,3 +121,23 @@ def test_a_student_whose_school_is_no_partner_may_join_the_program(
     assert not beneficiary.is_training_ambassador
     assert beneficiary.phone == "+33698765432"
     assert beneficiary.training_experiences.get().school == partner_school
+
+
+def test_a_student_whose_school_is_missing_reaches_the_dead_end_once_her_studies_are_sent(
+    page, new_funnel_url, partner_school
+):
+    _reach_her_studies(page, new_funnel_url)
+
+    page.fill('input[name="birth_date"]', "2004-05-02")
+    select_option(page, "Quel est votre niveau d'études actuel ?*", "Bac +3")
+    page.get_by_role("button", name="Je ne trouve pas mon établissement").click()
+    search_field(page, "Dans quel établissement étudiez-vous ?*").fill("École du bout du monde")
+    page.get_by_label("Quel est votre code postal ?").fill("29200")
+    page.get_by_role("button", name="Je ne trouve pas ma formation").click()
+    search_field(page, "Quelle est votre formation ?*").fill("Licence cybersécurité")
+    page.get_by_role("button", name="Rejoindre la coalition").click()
+
+    expect(
+        page.get_by_role("heading", name="Votre école ne fait pas encore partie de TechPourToutes")
+    ).to_be_focused()
+    assert not User.objects.exists()

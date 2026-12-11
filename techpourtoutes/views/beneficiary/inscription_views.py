@@ -22,6 +22,9 @@ from ...mailers import AuthMailer
 from ...models import User
 from ...ratelimit import rate_limit
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
+from ...services.training_ambassador.sign_up_as_training_ambassador import (
+    SignUpAsTrainingAmbassador,
+)
 from ...utils.dates import compute_age
 from ...utils.funnel import FunnelSession, FunnelSteps
 from ...utils.urls import safe_url
@@ -67,13 +70,14 @@ def beneficiary_inscription_funnel(request):
         "skip": _handle_skip,
         "code": _handle_code,
         "resend": _handle_resend,
+        "training_ambassador": _handle_training_ambassador,
     }
     handler = handlers.get(request.POST.get("action"), _advance)
     return handler(request)
 
 
 def show_skip_beneficiary_inscription_step_modal(request, step):
-    if step not in _FUNNEL.optional:
+    if step not in _SKIPPABLE_STEPS:
         raise Http404
     return render(
         request,
@@ -137,6 +141,8 @@ def _handle_back(request):
 
 def _handle_skip(request):
     step = request.POST.get("step")
+    if step == "training_ambassador":
+        return _leave_the_ambassadorship(request)
     if step not in _FUNNEL.optional:
         return _render_step(request, _FUNNEL.first)
     try:
@@ -170,20 +176,71 @@ def _create_beneficiary(request):
         mentoring_signup_data=validated.get("mentoring_signup"),
         training_ambassador_request_data=validated.get("training_ambassador_request"),
         makeuse_project_submission_data=validated.get("makeuse_project_submission"),
-        training_ambassador_data=validated.get("training_ambassador"),
     )
     if result.failure:
         relay_errors(request, result)
         return _render_step(request, _FUNNEL.last(answers))
+    if answers.get("may_become_training_ambassador"):
+        return _offer_the_ambassadorship(request, result.beneficiary)
+    return _render_code_step_of(request, result.beneficiary)
+
+
+def _render_code_step_of(request, beneficiary):
+    answers = _funnel(request).answers
     _funnel(request).clear()
     return _render_step(
         request,
         "code",
-        email=result.beneficiary.email,
-        saved_event=answers.get("saved_event", ""),
-        saved_job_posting=answers.get("saved_job_posting", ""),
-        back=answers.get("back", ""),
+        email=beneficiary.email,
+        **{
+            field: answers.get(field, "") for field in ("saved_event", "saved_job_posting", "back")
+        },
     )
+
+
+# ------------------- training ambassador -------------------
+
+
+# Offered once her account exists, so that leaving this screen loses nothing: the funnel then
+# only remembers whose account it is and what the code screen carries.
+def _offer_the_ambassadorship(request, beneficiary):
+    funnel = _funnel(request)
+    carried = {
+        field: funnel.answers.get(field, "")
+        for field in ("saved_event", "saved_job_posting", "back")
+    }
+    funnel.clear()
+    funnel.update(beneficiary=str(beneficiary.pk), **carried)
+    funnel.current_step = "training_ambassador"
+    return _render_step(request, "training_ambassador")
+
+
+def _handle_training_ambassador(request):
+    try:
+        beneficiary = _beneficiary_offered_the_ambassadorship(request)
+    except _StepInterrupt as interrupt:
+        return interrupt.response
+    form = BeneficiaryTrainingAmbassadorForm(request.POST)
+    if not form.is_valid():
+        return _render_step(request, "training_ambassador", form=form)
+    result = SignUpAsTrainingAmbassador(user=beneficiary, phone=form.cleaned_data["phone"])
+    relay_errors(request, result)
+    return _render_code_step_of(request, beneficiary)
+
+
+def _leave_the_ambassadorship(request):
+    try:
+        beneficiary = _beneficiary_offered_the_ambassadorship(request)
+    except _StepInterrupt as interrupt:
+        return interrupt.response
+    return _render_code_step_of(request, beneficiary)
+
+
+def _beneficiary_offered_the_ambassadorship(request):
+    pk = _funnel(request).answers.get("beneficiary")
+    if pk is None:
+        raise _StepInterrupt(_render_lost_progress(request, _FUNNEL.first))
+    return User.objects.get(pk=pk)
 
 
 # ------------------- lost progress -------------------
@@ -325,13 +382,6 @@ def _validate_makeuse_project_submission(request, answers):
     return form.cleaned_data
 
 
-def _validate_training_ambassador(request, answers):
-    form = BeneficiaryTrainingAmbassadorForm(data=answers)
-    if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "training_ambassador", form=form))
-    return form.cleaned_data
-
-
 def _login_redirect_for_existing_email(request, email, answers):
     user = User.objects.filter(email=email).first()
     if user is None:
@@ -374,7 +424,6 @@ _STEP_VALIDATORS = {
     "mentoring_signup": _validate_mentoring_signup,
     "training_ambassador_request": _validate_training_ambassador_request,
     "makeuse_project_submission": _validate_makeuse_project_submission,
-    "training_ambassador": _validate_training_ambassador,
 }
 
 
@@ -421,15 +470,16 @@ _FUNNEL = FunnelSteps(
         "mentoring_signup",
         "training_ambassador_request",
         "makeuse_project_submission",
-        "training_ambassador",
     ),
     optional={
         "mentoring_signup": "wants_mentor",
         "training_ambassador_request": "wants_training_ambassador",
         "makeuse_project_submission": "submits_makeuse_project",
-        "training_ambassador": "may_become_training_ambassador",
     },
 )
+
+# Offered once the account is created, the ambassadorship may be declined as well.
+_SKIPPABLE_STEPS = (*_FUNNEL.optional, "training_ambassador")
 
 
 # ------------------- rendering -------------------

@@ -8,7 +8,6 @@ from django.utils.http import urlencode
 from ...forms import (
     CoalitionEmailForm,
     CoalitionIdentityForm,
-    TrainingAmbassadorProgramForm,
     TrainingAmbassadorStudiesForm,
     VerificationCodeForm,
 )
@@ -37,10 +36,6 @@ def training_ambassador_inscription_funnel(request):
     # The answers given so far live in the session, so every POST only carries its own screen.
     if request.method != "POST":
         return _resume(request)
-
-    # The studies screen's way out when her school is missing from the partners.
-    if request.POST.get("partner_school_missing"):
-        return _handle_partner_school_missing(request)
 
     handlers = {
         "back": _handle_back,
@@ -108,6 +103,10 @@ def _create_training_ambassador(request):
         }
     except _StepInterrupt as interrupt:
         return interrupt.response
+    if not validated["studies"].at_a_partner_school:
+        return _render_partner_school_missing(
+            request, _may_join_the_program(validated["identity"], validated["studies"])
+        )
 
     result = CreateTrainingAmbassador(
         identity=validated["email"] | validated["identity"], studies_form=validated["studies"]
@@ -122,52 +121,33 @@ def _create_training_ambassador(request):
 # ------------------- school missing from the partners -------------------
 
 
-# Her civility and her birth date say whether the program is open to her, so the rest of the
-# screen may stay unanswered; a man is not even asked his birth date.
-def _handle_partner_school_missing(request):
-    try:
-        _require_earlier_steps(request, "studies")
-    except _StepInterrupt as interrupt:
-        return interrupt.response
-    answers = _funnel(request).answers_with("studies", request.POST)
-    if answers.get("civility") == User.Civility.MADAME:
-        form = TrainingAmbassadorStudiesForm(data=answers)
-        if form.validate_birth_date_alone() is None:
-            return _render_step(request, "studies", form=form)
-    _funnel(request).save_step("studies", request.POST)
-    return _render_partner_school_missing(request)
-
-
-# She may still join the program as a beneficiary, with her training searched anew in the whole
-# catalogue, which ends her sign-up there.
+# She may still join the program as a beneficiary, with the studies she gave, which ends her
+# sign-up there.
 def _handle_program(request):
     funnel = _funnel(request)
     missing = next((step for step in _FUNNEL.steps if step not in funnel.answered), None)
     if missing is not None:
         return _render_lost_progress(request, missing)
-    answers = funnel.answers_with("program", request.POST)
-    birth_date = _program_birth_date(answers)
-    if birth_date is None:
-        return _render_partner_school_missing(request)
+    answers = funnel.answers
     try:
         identity = _validate_email(request, answers) | _validate_identity(request, answers)
+        studies = _validate_studies(request, answers)
     except _StepInterrupt as interrupt:
         return interrupt.response
-    form = TrainingAmbassadorProgramForm(data=answers)
-    if not form.is_valid():
-        return _render_partner_school_missing(request, form)
+    if not _may_join_the_program(identity, studies):
+        return _render_partner_school_missing(request, may_join_the_program=False)
 
     result = UpsertBeneficiary(
         beneficiary_data={
             **identity,
-            "birth_date": birth_date,
-            "phone": form.cleaned_data["phone"],
+            "birth_date": studies.cleaned_data["birth_date"],
+            "phone": studies.cleaned_data["phone"],
         },
-        training_experience_form=form,
+        training_experience_form=studies,
     )
     if result.failure:
         relay_errors(request, result)
-        return _render_partner_school_missing(request, form)
+        return _render_partner_school_missing(request, may_join_the_program=True)
     funnel.clear()
     # The beneficiaries' own code screen: she lands where their sign-up does.
     return render(
@@ -177,37 +157,20 @@ def _handle_program(request):
     )
 
 
-def _render_partner_school_missing(request, form=None):
-    answers = _funnel(request).answers
-    context = {
-        "funnel_url": reverse("training_ambassador_inscription_funnel"),
-        "may_join_the_program": _program_birth_date(answers) is not None,
-    }
-    if context["may_join_the_program"]:
-        context["form"] = form or TrainingAmbassadorProgramForm(initial=answers)
-        context["asks_again"] = _left_blank_by_her_studies(answers)
+def _render_partner_school_missing(request, may_join_the_program):
     return render(
         request,
         "coalition/funnels/partials/training_ambassador_inscription/steps/partner_school_missing.html",
-        context,
+        {
+            "funnel_url": reverse("training_ambassador_inscription_funnel"),
+            "may_join_the_program": may_join_the_program,
+        },
     )
 
 
-# What her studies screen left blank, or wrong, is asked again: decided on the answers it saved,
-# so that a field she fills here stays shown when the screen comes back with another error.
-def _left_blank_by_her_studies(answers):
-    form = TrainingAmbassadorProgramForm(data=answers)
-    form.is_valid()
-    return [name for name in ("level", "phone") if not answers.get(name) or name in form.errors]
-
-
-# Her birth date, when it lets her join the program with her civility.
-def _program_birth_date(answers):
-    birth_date = TrainingAmbassadorStudiesForm(data=answers).validate_birth_date_alone()
-    if birth_date is None:
-        return None
-    candidate = User(civility=answers.get("civility", ""), birth_date=birth_date)
-    return birth_date if candidate.qualifies_as_beneficiary else None
+def _may_join_the_program(identity, studies):
+    candidate = User(civility=identity["civility"], birth_date=studies.cleaned_data["birth_date"])
+    return candidate.qualifies_as_beneficiary
 
 
 # ------------------- lost progress -------------------

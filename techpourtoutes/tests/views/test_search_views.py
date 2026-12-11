@@ -31,17 +31,13 @@ def higher_ed_schools(db):
     ).save()
     School(onisep_id="11", name="École polytechnique", acronym="X", higher_ed=True).save()
     School(
-        onisep_id="12",
-        name="VetAgro Sup établissement",
-        acronym="VetAgro Sup",
-        higher_ed=True,
-        training_ambassador_eligible=True,
+        onisep_id="12", name="VetAgro Sup établissement", acronym="VetAgro Sup", higher_ed=True
     ).save()
 
 
 @pytest.fixture
 def homonym_schools(db):
-    """Two campuses share a name; only the first one is on the ambassador list."""
+    """Two campuses share a name."""
     School(
         onisep_id="20",
         name="ESSCA School of Management",
@@ -49,7 +45,6 @@ def homonym_schools(db):
         postal_code="49000",
         city="Angers",
         higher_ed=True,
-        training_ambassador_eligible=True,
     ).save()
     School(
         onisep_id="21",
@@ -196,15 +191,6 @@ def test_search_higher_ed_schools_ignores_a_homonym_of_another_perimeter(client,
 
 
 @pytest.mark.django_db
-def test_training_ambassador_scope_locates_the_homonyms_of_its_own_list(client, homonym_schools):
-    """Only the Angers campus is eligible: within that perimeter its name is unique."""
-    content = search_schools(client, "training_ambassador", q="essca").content.decode()
-
-    assert "ESSCA (ESSCA School of Management)" in content
-    assert "49000 Angers" not in content
-
-
-@pytest.mark.django_db
 def test_search_schools_never_locates_the_secondary_homonyms(client):
     for onisep_id, postal_code, city in [("1", "69003", "Lyon"), ("2", "75011", "Paris")]:
         School(
@@ -229,19 +215,6 @@ def test_search_higher_ed_schools_does_not_match_a_postal_code(client, higher_ed
     content = search_schools(client, "higher_ed", q="911").content.decode()
 
     assert "École polytechnique" not in content
-
-
-@pytest.mark.django_db
-def test_training_ambassador_scope_only_offers_the_eligible_higher_ed_schools(
-    client, schools, higher_ed_schools
-):
-    School.objects.filter(name="Lycée Voltaire").update(training_ambassador_eligible=True)
-
-    content = search_schools(client, "training_ambassador", q="").content.decode()
-
-    assert "VetAgro Sup" in content
-    assert "École polytechnique" not in content
-    assert "Lycée Voltaire" not in content
 
 
 @pytest.mark.django_db

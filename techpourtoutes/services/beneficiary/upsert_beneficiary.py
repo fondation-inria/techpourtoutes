@@ -6,7 +6,6 @@ from ...tasks import send_beneficiary_welcome_email_task
 from ...utils.dates import compute_age
 from ...utils.missing_record import report_missing_record
 from ..base import BaseService
-from ..training_ambassador.sign_up_as_training_ambassador import SignUpAsTrainingAmbassador
 from .notify_makeuse_project_submission import NotifyMakeuseProjectSubmission
 from .sign_up_for_mentoring import SignUpForMentoring
 
@@ -24,7 +23,6 @@ class UpsertBeneficiary(BaseService):
         mentoring_signup_data=None,
         training_ambassador_request_data=None,
         makeuse_project_submission_data=None,
-        training_ambassador_data=None,
     ):
         is_new = beneficiary is None
         self.beneficiary = beneficiary or Beneficiary(
@@ -44,8 +42,6 @@ class UpsertBeneficiary(BaseService):
                 self._create_training_experience(training_experience_form)
             if mentoring_signup_data:
                 self._sign_up_for_mentoring(is_minor, mentoring_signup_data)
-            if training_ambassador_data:
-                self._sign_up_as_training_ambassador(training_ambassador_data)
         if training_ambassador_request_data:
             ConsortiumMailer.training_ambassador_requested(
                 beneficiary=self.beneficiary, topic=training_ambassador_request_data["topic"]
@@ -93,13 +89,6 @@ class UpsertBeneficiary(BaseService):
             beneficiary=self.beneficiary,
             is_minor=is_minor,
             mentoring_signup_data=mentoring_signup_data,
-        )
-        if result.failure:
-            self.fail_with_errors(result)
-
-    def _sign_up_as_training_ambassador(self, training_ambassador_data):
-        result = SignUpAsTrainingAmbassador(
-            user=self.beneficiary, phone=training_ambassador_data["phone"]
         )
         if result.failure:
             self.fail_with_errors(result)

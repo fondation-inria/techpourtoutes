@@ -109,7 +109,7 @@ def _last_diploma_training(school, formation):
     }
 
 
-# The account is created right after her training, unless her school offers the ambassadorship.
+# The code screen follows her training, unless her school offers the ambassadorship.
 def _offers_no_ambassadorship(school):
     school.training_ambassador_eligible = False
     school.save()
@@ -1456,18 +1456,18 @@ def test_back_step_returns_previous_step_prefilled(client):
 # ------------------- training ambassador -------------------
 
 
-def _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation):
-    _seed_after_training(
+# Her account is created as she joins the club, before she is offered the ambassadorship.
+def _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation, **values):
+    _seed_until_training(client, "higher_education", values=values)
+    _post_step(
         client,
-        higher_ed_school,
-        higher_ed_formation,
-        current="training_ambassador",
-        values={"may_become_training_ambassador": True},
+        "training_experience",
+        _higher_education_training(higher_ed_school, higher_ed_formation),
     )
 
 
 @pytest.mark.django_db
-def test_a_student_of_a_partner_school_is_offered_to_become_a_training_ambassador(
+def test_a_student_of_a_partner_school_joins_the_club_then_is_offered_to_become_an_ambassador(
     client, higher_ed_school, higher_ed_formation
 ):
     _seed_until_training(client, "higher_education")
@@ -1480,7 +1480,20 @@ def test_a_student_of_a_partner_school_is_offered_to_become_a_training_ambassado
 
     assert b'name="action" value="training_ambassador"' in response.content
     assert b"Veux-tu devenir ambassadrice" in response.content
-    assert not Beneficiary.objects.exists()
+    assert not Beneficiary.objects.get(email="oceane@example.com").is_training_ambassador
+    assert any("code de connexion" in message.subject for message in mail.outbox)
+
+
+@pytest.mark.django_db
+def test_the_training_ambassador_step_offers_no_way_back_to_the_answers_of_her_account(
+    client, higher_ed_school, higher_ed_formation
+):
+    _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation)
+
+    response = client.get(FUNNEL_URL)
+
+    assert b'name="action" value="training_ambassador"' in response.content
+    assert b'name="action" value="back"' not in response.content
 
 
 @pytest.mark.django_db
@@ -1568,15 +1581,15 @@ def test_training_ambassador_step_describes_the_ambassadorship_beside_the_form(
 
 
 @pytest.mark.django_db
-def test_leaving_the_training_ambassador_step_brings_the_illustration_back(
+def test_skipping_the_training_ambassador_step_brings_the_illustration_back(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+    _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation)
 
-    response = client.post(FUNNEL_URL, {"action": "back"})
+    response = _post_step(client, "skip", {"step": "training_ambassador"})
 
     content = response.content.decode()
-    assert 'name="action" value="training_experience"' in content
+    assert "Saisis le code" in content
     assert 'id="funnel-aside"' in content
     assert "Deviens le contact étudiant de référence" not in content
     assert "badge-purple" in content
@@ -1586,7 +1599,7 @@ def test_leaving_the_training_ambassador_step_brings_the_illustration_back(
 def test_resuming_on_the_training_ambassador_step_describes_the_ambassadorship(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+    _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation)
 
     content = client.get(FUNNEL_URL).content.decode()
 
@@ -1595,44 +1608,77 @@ def test_resuming_on_the_training_ambassador_step_describes_the_ambassadorship(
 
 
 @pytest.mark.django_db
-def test_training_ambassador_step_creates_a_beneficiary_who_is_a_training_ambassador(
+def test_training_ambassador_step_makes_her_new_account_a_training_ambassador(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+    _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation)
 
     response = _post_step(client, "training_ambassador", {"phone": "0698765432"})
 
     assert b"Saisis le code" in response.content
+    assert b'name="email" value="oceane@example.com"' in response.content
+    assert _funnel(client).answers == {}
     beneficiary = User.objects.get(email="oceane@example.com")
     assert beneficiary.is_beneficiary
     assert beneficiary.is_training_ambassador
     assert beneficiary.phone == "+33698765432"
-    assert beneficiary.manifesto_signed_at is not None
+    assert beneficiary.manifesto_signed_at is None
     subjects = {message.subject for message in mail.outbox}
     assert "Une dernière étape pour devenir ambassadrice étudiante" in subjects
 
 
 @pytest.mark.django_db
-def test_training_ambassador_step_with_an_invalid_phone_creates_nothing(
+def test_training_ambassador_step_with_an_invalid_phone_leaves_her_a_beneficiary_only(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+    _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation)
 
     response = _post_step(client, "training_ambassador", {"phone": "pas un numéro"})
 
     assert b'name="action" value="training_ambassador"' in response.content
-    assert not Beneficiary.objects.exists()
+    assert not Beneficiary.objects.get(email="oceane@example.com").is_training_ambassador
 
 
 @pytest.mark.django_db
-def test_skipping_the_training_ambassador_step_creates_a_beneficiary_only(
+def test_training_ambassador_step_once_the_funnel_expired_makes_nobody_an_ambassador(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+    _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation)
+    session = client.session
+    session.pop("inscription_funnel")
+    session.save()
+
+    response = _post_step(client, "training_ambassador", {"phone": "0698765432"})
+
+    assert b'name="action" value="email"' in response.content
+    assert "Ton inscription a expiré".encode() in response.content
+    assert not User.objects.filter(is_training_ambassador=True).exists()
+
+
+@pytest.mark.django_db
+def test_training_ambassador_step_carries_the_bookmarked_event_onto_the_code_screen(
+    client, higher_ed_school, higher_ed_formation, approved_salon
+):
+    _reach_the_training_ambassador_step(
+        client, higher_ed_school, higher_ed_formation, saved_event=str(approved_salon.pk)
+    )
+
+    response = _post_step(client, "training_ambassador", {"phone": ""})
+
+    assert f'name="saved_event" value="{approved_salon.pk}"'.encode() in response.content
+
+
+@pytest.mark.django_db
+def test_skipping_the_training_ambassador_step_leaves_her_a_beneficiary_only(
+    client, higher_ed_school, higher_ed_formation
+):
+    _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation)
 
     response = _post_step(client, "skip", {"step": "training_ambassador"})
 
     assert b"Saisis le code" in response.content
+    assert b'name="email" value="oceane@example.com"' in response.content
+    assert _funnel(client).answers == {}
     beneficiary = User.objects.get(email="oceane@example.com")
     assert beneficiary.is_beneficiary
     assert not beneficiary.is_training_ambassador
@@ -1642,7 +1688,7 @@ def test_skipping_the_training_ambassador_step_creates_a_beneficiary_only(
 def test_the_training_ambassador_step_may_be_skipped(
     client, higher_ed_school, higher_ed_formation
 ):
-    _seed_until_training_ambassador(client, higher_ed_school, higher_ed_formation)
+    _reach_the_training_ambassador_step(client, higher_ed_school, higher_ed_formation)
 
     response = client.get(FUNNEL_URL)
 

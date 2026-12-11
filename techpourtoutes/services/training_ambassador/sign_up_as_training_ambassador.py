@@ -1,5 +1,3 @@
-from django.utils import timezone
-
 from ...mailers import ConsortiumMailer, TrainingAmbassadorMailer
 from ..base import BaseService
 
@@ -10,14 +8,12 @@ NOT_A_PARTNER_SCHOOL = (
 
 
 class SignUpAsTrainingAmbassador(BaseService):
-    """A beneficiary studying at a partner school becomes its training ambassador. Asked no
-    manifesto on the way, she adheres to it as she joins the coalition."""
+    """A beneficiary studying at a partner school becomes its training ambassador."""
 
     def perform(self, *, user, phone):
         if not user.may_become_training_ambassador:
             self.fail(NOT_A_PARTNER_SCHOOL)
         user.is_training_ambassador = True
-        user.manifesto_signed_at = timezone.now()
         if phone:
             user.phone = phone
         user.save()
