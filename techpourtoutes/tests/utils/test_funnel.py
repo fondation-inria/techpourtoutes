@@ -133,6 +133,14 @@ def test_answers_merge_the_values_and_every_step(request_with_session):
     }
 
 
+def test_values_keep_what_the_server_set_whatever_a_step_posted(request_with_session):
+    funnel = _funnel(request_with_session)
+    funnel.update(beneficiary="1")
+    funnel.save_step("email", {"email": "oceane@example.com", "beneficiary": "2"})
+    assert funnel.answers["beneficiary"] == "2"
+    assert funnel.values == {"beneficiary": "1"}
+
+
 def test_save_step_replaces_the_previous_answers_of_that_step(request_with_session):
     funnel = _funnel(request_with_session)
     funnel.save_step("identity", {"first_name": "Océane", "newsletter_consent": "on"})
