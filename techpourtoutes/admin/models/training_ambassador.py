@@ -1,4 +1,4 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.admin.utils import flatten_fieldsets, unquote
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from techpourtoutes.models import TrainingAmbassador
 from techpourtoutes.services.training_ambassador.moderate_training_ambassador import (
+    DONE,
     ModerateTrainingAmbassador,
 )
 from techpourtoutes.utils.structure_type_teams import moderates_training_ambassadors
@@ -31,12 +32,6 @@ _BUTTONS = {
 }
 # The decisions offered on the list, as they appear in the URL.
 _LIST_DECISIONS = {"approve": Status.APPROVED, "reject": Status.REJECTED}
-
-_DONE = {
-    Status.PENDING: "remise en attente",
-    Status.APPROVED: "validée",
-    Status.REJECTED: "refusée",
-}
 
 
 def _status_from(data):
@@ -130,12 +125,15 @@ class TrainingAmbassadorAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         """A decision saves her account with whatever else was edited, then tells her. One she
-        may not take — a status already set, a request already decided — only saves."""
+        may not take — a status already set, a request already decided, even meanwhile — only
+        saves, keeping the status on file."""
         status = _status_from(request.POST)
         if status and _may_set(request.user, obj, status):
-            obj._decided = True
-            ModerateTrainingAmbassador(training_ambassador=obj, status=status)
-            return
+            result = ModerateTrainingAmbassador(training_ambassador=obj, status=status)
+            if result.success:
+                obj._decided = True
+                return
+            self.message_user(request, result.errors[0], messages.ERROR)
         super().save_model(request, obj, form, change)
 
     def response_change(self, request, obj):
@@ -180,8 +178,11 @@ class TrainingAmbassadorAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
         if not self.has_change_permission(request, obj):
             raise PermissionDenied
         if obj.training_ambassador_status == Status.PENDING:
-            ModerateTrainingAmbassador(training_ambassador=obj, status=status)
-            self._tell_the_decision(request, obj)
+            result = ModerateTrainingAmbassador(training_ambassador=obj, status=status)
+            if result.success:
+                self._tell_the_decision(request, obj)
+            else:
+                self.message_user(request, result.errors[0], messages.ERROR)
         return redirect(self._back_to_the_list(request))
 
     # ------------------- private -------------------
@@ -189,7 +190,7 @@ class TrainingAmbassadorAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
     def _tell_the_decision(self, request, obj):
         self.message_user(
             request,
-            f"La demande de {obj.full_name} a été {_DONE[obj.training_ambassador_status]}.",
+            f"La demande de {obj.full_name} a été {DONE[obj.training_ambassador_status]}.",
         )
 
     def _decide_url(self, obj, decision):

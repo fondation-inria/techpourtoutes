@@ -1,10 +1,12 @@
 import re
 from datetime import date
+from unittest.mock import patch
 
 import pytest
 from django.core import mail
 from django.urls import reverse
 
+from techpourtoutes.admin.models.training_ambassador import TrainingAmbassadorAdmin
 from techpourtoutes.models import TrainingAmbassador, TrainingExperience, User
 
 pytestmark = pytest.mark.django_db
@@ -353,3 +355,40 @@ def test_a_chargee_de_mission_of_another_team_has_no_access_to_the_ambassadors(
 
     assert verified_moderator_client.get(reverse(CHANGELIST)).status_code == 403
     assert verified_moderator_client.get(_change_url(candidate)).status_code == 403
+
+
+# ------------------- decided meanwhile -------------------
+
+
+@pytest.fixture
+def decided_meanwhile(candidate):
+    """She is loaded pending, as on a page opened before another member of the team approved
+    her request."""
+    stale = User.objects.get(pk=candidate.pk)
+    User.objects.filter(pk=candidate.pk).update(training_ambassador_status=Status.APPROVED)
+    with patch.object(TrainingAmbassadorAdmin, "get_object", return_value=stale):
+        yield candidate
+
+
+def test_a_decision_from_her_page_loses_to_one_taken_meanwhile(
+    verified_training_ambassador_team_client, decided_meanwhile
+):
+    response = verified_training_ambassador_team_client.post(
+        _change_url(decided_meanwhile), {"_reject": "1", **_NO_TRAINING}, follow=True
+    )
+
+    assert _status(decided_meanwhile) == Status.APPROVED
+    assert mail.outbox == []
+    assert "Cette demande a été validée entre-temps." in response.content.decode()
+
+
+def test_a_decision_from_the_list_loses_to_one_taken_meanwhile(
+    verified_training_ambassador_team_client, decided_meanwhile
+):
+    response = verified_training_ambassador_team_client.post(
+        _decide_url(decided_meanwhile, "reject"), follow=True
+    )
+
+    assert _status(decided_meanwhile) == Status.APPROVED
+    assert mail.outbox == []
+    assert "Cette demande a été validée entre-temps." in response.content.decode()
