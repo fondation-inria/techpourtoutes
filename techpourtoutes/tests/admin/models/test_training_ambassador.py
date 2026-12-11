@@ -1,13 +1,52 @@
+import re
 from datetime import date
 
 import pytest
+from django.core import mail
 from django.urls import reverse
 
-from techpourtoutes.models import TrainingAmbassador, TrainingExperience
+from techpourtoutes.models import TrainingAmbassador, TrainingExperience, User
 
 pytestmark = pytest.mark.django_db
 
 CHANGELIST = "admin:techpourtoutes_trainingambassador_changelist"
+
+Status = User.TrainingAmbassadorStatus
+
+
+@pytest.fixture
+def candidate(training_ambassador):
+    training_ambassador.training_ambassador_status = Status.PENDING
+    training_ambassador.save()
+    return training_ambassador
+
+
+def _change_url(ambassador):
+    return reverse("admin:techpourtoutes_trainingambassador_change", args=[ambassador.pk])
+
+
+def _status(ambassador):
+    return User.objects.get(pk=ambassador.pk).training_ambassador_status
+
+
+_NO_TRAINING = {
+    "training_experiences-TOTAL_FORMS": "0",
+    "training_experiences-INITIAL_FORMS": "0",
+}
+
+
+def _superuser_change(ambassador, **data):
+    return {
+        "civility": "Madame",
+        "first_name": ambassador.first_name,
+        "last_name": ambassador.last_name,
+        "phone": "",
+        "postal_code": "",
+        "birth_date": "",
+        "is_active": "on",
+        **_NO_TRAINING,
+        **data,
+    }
 
 
 def test_admin_training_ambassador_lists_the_ambassadors_only(
@@ -55,3 +94,262 @@ def test_admin_training_ambassador_creates_a_passwordless_ambassador_with_her_bi
     assert not ambassador.is_pro
     assert not ambassador.has_usable_password()
     assert ambassador.birth_date == date(2004, 5, 2)
+
+
+def _button(content, name):
+    return re.search(rf'<button type="submit" name="{name}"[^>]*>', content)
+
+
+def test_the_team_decides_on_a_pending_request_by_its_buttons(
+    verified_training_ambassador_team_client, candidate
+):
+    content = verified_training_ambassador_team_client.get(_change_url(candidate)).content.decode()
+
+    assert "Ambassadorat étudiant" in content
+    assert "Demande d&#x27;ambassadorat" in content
+    assert "En attente" in content
+    assert 'name="training_ambassador_status"' not in content
+    assert re.search(r'<button type="submit" name="_approve"[^>]*>\s*Valider', content)
+    assert re.search(r'<button type="submit" name="_reject"[^>]*>\s*Refuser', content)
+    assert not _button(content, "_set_pending")
+
+
+@pytest.mark.parametrize(
+    "status, label", [(Status.APPROVED, "Validée"), (Status.REJECTED, "Refusée")]
+)
+def test_the_team_only_reads_the_status_once_decided(
+    verified_training_ambassador_team_client, candidate, status, label
+):
+    candidate.training_ambassador_status = status
+    candidate.save()
+
+    content = verified_training_ambassador_team_client.get(_change_url(candidate)).content.decode()
+
+    assert label in content
+    assert not _button(content, "_approve")
+    assert not _button(content, "_reject")
+    assert 'name="training_ambassador_status"' not in content
+
+
+def test_the_team_decides_a_request_once(verified_training_ambassador_team_client, candidate):
+    candidate.training_ambassador_status = Status.REJECTED
+    candidate.save()
+
+    verified_training_ambassador_team_client.post(
+        _change_url(candidate), {"_approve": "1", **_NO_TRAINING}
+    )
+
+    assert _status(candidate) == Status.REJECTED
+    assert mail.outbox == []
+
+
+def test_a_superuser_may_set_any_status_whatever_the_current_one(
+    verified_admin_client, training_ambassador
+):
+    content = verified_admin_client.get(_change_url(training_ambassador)).content.decode()
+
+    assert re.search(r'name="_set_pending"[^>]*>\s*Remettre en attente', content)
+    assert re.search(r'name="_reject"[^>]*>\s*Refuser', content)
+    assert "disabled" in _button(content, "_approve").group(0)
+    assert "disabled" not in _button(content, "_reject").group(0)
+
+
+@pytest.mark.parametrize(
+    "button, status, subject, said",
+    [
+        ("_approve", Status.APPROVED, "Vous êtes désormais ambassadrice étudiante", "validée"),
+        ("_reject", Status.REJECTED, "Votre candidature d'ambassadrice étudiante", "refusée"),
+    ],
+)
+def test_admin_training_ambassador_decision_saves_the_form_and_is_mailed_to_her(
+    verified_admin_client, candidate, button, status, subject, said
+):
+    response = verified_admin_client.post(
+        _change_url(candidate),
+        _superuser_change(candidate, first_name="Linda", **{button: "1"}),
+        follow=True,
+    )
+
+    candidate = User.objects.get(pk=candidate.pk)
+    assert candidate.training_ambassador_status == status
+    assert candidate.first_name == "Linda"
+    assert [message.subject for message in mail.outbox] == [subject]
+    assert f"La demande de Linda BERNARD a été {said}." in response.content.decode()
+
+
+def test_a_superuser_putting_a_request_back_to_pending_tells_her_nothing(
+    verified_admin_client, training_ambassador
+):
+    response = verified_admin_client.post(
+        _change_url(training_ambassador),
+        _superuser_change(training_ambassador, _set_pending="1"),
+        follow=True,
+    )
+
+    assert _status(training_ambassador) == Status.PENDING
+    assert mail.outbox == []
+    assert "La demande de Lina BERNARD a été remise en attente." in response.content.decode()
+
+
+def test_a_superuser_may_reject_an_approved_ambassador(verified_admin_client, training_ambassador):
+    verified_admin_client.post(
+        _change_url(training_ambassador), _superuser_change(training_ambassador, _reject="1")
+    )
+
+    assert _status(training_ambassador) == Status.REJECTED
+    assert [message.subject for message in mail.outbox] == [
+        "Votre candidature d'ambassadrice étudiante"
+    ]
+
+
+def test_a_superuser_setting_the_current_status_again_tells_her_nothing(
+    verified_admin_client, training_ambassador
+):
+    verified_admin_client.post(
+        _change_url(training_ambassador), _superuser_change(training_ambassador, _approve="1")
+    )
+
+    assert _status(training_ambassador) == Status.APPROVED
+    assert mail.outbox == []
+
+
+def test_admin_training_ambassador_plain_save_decides_nothing(verified_admin_client, candidate):
+    verified_admin_client.post(_change_url(candidate), _superuser_change(candidate))
+
+    assert _status(candidate) == Status.PENDING
+    assert mail.outbox == []
+
+
+# ------------------- from the list -------------------
+
+
+def _decide_url(ambassador, decision):
+    return reverse(
+        "admin:techpourtoutes_trainingambassador_decide", args=[ambassador.pk, decision]
+    )
+
+
+def test_the_list_offers_to_decide_on_a_pending_request_only(
+    verified_training_ambassador_team_client, candidate, beneficiary
+):
+    beneficiary.is_training_ambassador = True
+    beneficiary.training_ambassador_status = Status.APPROVED
+    beneficiary.save()
+
+    content = verified_training_ambassador_team_client.get(reverse(CHANGELIST)).content.decode()
+
+    assert f'formaction="{_decide_url(candidate, "approve")}"' in content
+    assert f'formaction="{_decide_url(candidate, "reject")}"' in content
+    assert _decide_url(beneficiary, "approve") not in content
+
+
+@pytest.mark.parametrize(
+    "decision, status, subject",
+    [
+        ("approve", Status.APPROVED, "Vous êtes désormais ambassadrice étudiante"),
+        ("reject", Status.REJECTED, "Votre candidature d'ambassadrice étudiante"),
+    ],
+)
+def test_a_decision_from_the_list_is_mailed_to_her_and_comes_back_to_the_list(
+    verified_training_ambassador_team_client, candidate, decision, status, subject
+):
+    response = verified_training_ambassador_team_client.post(_decide_url(candidate, decision))
+
+    assert response.status_code == 302
+    assert response["Location"] == reverse(CHANGELIST)
+    assert _status(candidate) == status
+    assert [message.subject for message in mail.outbox] == [subject]
+
+
+def test_a_decision_from_the_list_comes_back_to_the_filtered_list(
+    verified_training_ambassador_team_client, candidate
+):
+    filtered = f"{reverse(CHANGELIST)}?training_ambassador_status__exact=pending"
+
+    response = verified_training_ambassador_team_client.post(
+        _decide_url(candidate, "approve"), HTTP_REFERER=f"http://testserver{filtered}"
+    )
+
+    assert response["Location"] == f"http://testserver{filtered}"
+
+
+def test_a_decided_request_is_not_decided_again_from_the_list(
+    verified_training_ambassador_team_client, training_ambassador
+):
+    verified_training_ambassador_team_client.post(_decide_url(training_ambassador, "reject"))
+
+    assert _status(training_ambassador) == Status.APPROVED
+    assert mail.outbox == []
+
+
+def test_deciding_from_the_list_takes_a_post(verified_training_ambassador_team_client, candidate):
+    response = verified_training_ambassador_team_client.get(_decide_url(candidate, "approve"))
+
+    assert response.status_code == 405
+    assert _status(candidate) == Status.PENDING
+
+
+def test_another_team_may_not_decide_from_the_list(verified_moderator_client, candidate, settings):
+    settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS = ["training@example.com"]
+
+    response = verified_moderator_client.post(_decide_url(candidate, "approve"))
+
+    assert response.status_code == 403
+    assert _status(candidate) == Status.PENDING
+
+
+def test_admin_training_ambassador_lists_the_requests_by_status(verified_admin_client, candidate):
+    content = verified_admin_client.get(
+        reverse(CHANGELIST), {"training_ambassador_status__exact": Status.PENDING}
+    ).content.decode()
+
+    assert "lina@example.com" in content
+    assert "En attente" in content
+
+
+def test_the_training_ambassador_team_decides_on_a_request_and_nothing_else(
+    verified_training_ambassador_team_client, candidate
+):
+    client = verified_training_ambassador_team_client
+
+    response = client.post(
+        _change_url(candidate), {"_approve": "1", "first_name": "Zoé", **_NO_TRAINING}
+    )
+
+    assert response.status_code == 302
+    candidate = User.objects.get(pk=candidate.pk)
+    assert candidate.training_ambassador_status == Status.APPROVED
+    assert candidate.first_name == "Lina"
+    assert len(mail.outbox) == 1
+
+
+def test_the_training_ambassador_team_sees_her_school_and_her_training(
+    verified_training_ambassador_team_client, candidate, higher_ed_school, higher_ed_formation
+):
+    TrainingExperience.objects.create(
+        user=candidate, school=higher_ed_school, formation=higher_ed_formation
+    )
+
+    content = verified_training_ambassador_team_client.get(_change_url(candidate)).content.decode()
+
+    assert "Université Paris-Saclay" in content
+    assert "Master Informatique" in content
+
+
+def test_the_training_ambassador_team_may_neither_add_nor_delete_an_ambassador(
+    verified_training_ambassador_team_client, candidate
+):
+    client = verified_training_ambassador_team_client
+    delete_url = reverse("admin:techpourtoutes_trainingambassador_delete", args=[candidate.pk])
+
+    assert client.get(reverse("admin:techpourtoutes_trainingambassador_add")).status_code == 403
+    assert client.get(delete_url).status_code == 403
+
+
+def test_a_chargee_de_mission_of_another_team_has_no_access_to_the_ambassadors(
+    verified_moderator_client, candidate, settings
+):
+    settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS = ["training@example.com"]
+
+    assert verified_moderator_client.get(reverse(CHANGELIST)).status_code == 403
+    assert verified_moderator_client.get(_change_url(candidate)).status_code == 403

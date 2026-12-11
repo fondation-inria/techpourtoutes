@@ -15,6 +15,7 @@ from techpourtoutes.models import (
     Level,
     SavedEvent,
     TrainingExperience,
+    User,
 )
 from techpourtoutes.utils.school_year import (
     current_school_year_end_date,
@@ -144,6 +145,114 @@ def test_show_account_only_shows_the_ambassadorship_to_a_student_of_another_scho
     content = client.get(reverse("show_account")).content.decode()
 
     assert reverse("new_training_ambassador_role") not in content
+
+
+@pytest.fixture
+def partner_school_student(beneficiary, higher_ed_school):
+    TrainingExperience.objects.create(
+        user=beneficiary,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Licence informatique",
+        level=Level.BAC_3,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    return beneficiary
+
+
+def _apply(user, status):
+    user.is_training_ambassador = True
+    user.training_ambassador_status = status
+    user.save()
+
+
+@pytest.mark.django_db
+def test_show_account_sends_a_candidate_to_the_webinar_in_a_new_tab(
+    client, settings, partner_school_student
+):
+    settings.TRAINING_AMBASSADOR_WEBINAR_URL = "https://webinar.example.test/"
+    _apply(partner_school_student, User.TrainingAmbassadorStatus.PENDING)
+    client.force_login(partner_school_student)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Nous avons bien reçu ta candidature" in content
+    link = re.search(r'<a href="https://webinar\.example\.test/"(.*?)</a>', content, re.DOTALL)
+    assert 'target="_blank"' in link.group(1)
+    assert re.search(
+        r"inscrire au webinaire\s*<span class=\"sr-only\"> \(nouvelle fenêtre\)", link.group(1)
+    )
+    assert "Accéder au serveur Discord" not in content
+    assert "Devenir ambassadrice" not in content
+    assert "Échanger avec une ambassadrice" not in content
+
+
+@pytest.mark.django_db
+def test_show_account_speaks_to_a_candidate_who_is_no_beneficiary_as_to_the_coalition(
+    client, training_ambassador
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.PENDING
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Nous avons bien reçu votre candidature" in content
+    assert "Accéder au serveur Discord" not in content
+
+
+@pytest.mark.django_db
+def test_show_account_offers_a_rejected_student_of_a_partner_school_to_apply_again(
+    client, partner_school_student
+):
+    _apply(partner_school_student, User.TrainingAmbassadorStatus.REJECTED)
+    client.force_login(partner_school_student)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Ta candidature n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle candidature" in content
+    assert reverse("new_training_ambassador_role") in content
+    assert "Accéder au serveur Discord" not in content
+    assert "Échanger avec une ambassadrice" in content
+
+
+@pytest.mark.django_db
+def test_show_account_tells_a_rejected_ambassador_who_may_not_apply_again_only_the_outcome(
+    client, training_ambassador
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Votre candidature n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle candidature" not in content
+    assert reverse("new_training_ambassador_role") not in content
+
+
+@pytest.mark.django_db
+def test_show_account_offers_a_rejected_ambassador_who_is_no_beneficiary_to_apply_again(
+    client, training_ambassador, higher_ed_school
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+    training_ambassador.save()
+    TrainingExperience.objects.create(
+        user=training_ambassador,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Master informatique",
+        level=Level.BAC_5,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Votre candidature n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle candidature" in content
+    assert reverse("new_training_ambassador_role") in content
 
 
 @pytest.mark.django_db
@@ -438,6 +547,38 @@ def test_show_user_info_displays_beneficiary_birth_date(client, beneficiary):
 
     assert response.status_code == 200
     assert "15/03/2008" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_show_user_info_displays_the_birth_date_of_a_training_ambassador(
+    client, training_ambassador
+):
+    training_ambassador.birth_date = date(2004, 5, 2)
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    assert "02/05/2004" in client.get(reverse("show_user_info")).content.decode()
+
+
+@pytest.mark.django_db
+def test_edit_user_shows_a_training_ambassador_her_birth_date_she_may_not_change(
+    client, training_ambassador
+):
+    training_ambassador.birth_date = date(2004, 5, 2)
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("edit_user")).content.decode()
+    field = re.search(r'<input[^>]*name="birth_date"[^>]*>', content).group(0)
+    assert 'value="2004-05-02"' in field
+    assert "disabled" in field
+
+    client.post(
+        reverse("update_user"),
+        data={"first_name": "Lina", "last_name": "Bernard", "birth_date": "1990-01-01"},
+    )
+    training_ambassador.refresh_from_db()
+    assert training_ambassador.birth_date == date(2004, 5, 2)
 
 
 @pytest.mark.django_db

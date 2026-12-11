@@ -26,14 +26,15 @@ class ConsortiumMailer(BaseMailer):
 
     @classmethod
     def training_ambassador_signed_up(cls, *, training_ambassador, training_experience):
-        engagement_label = "devenir ambassadrice étudiante"
         cls.send_mail(
-            subject=f"Une nouvelle demande pour {engagement_label}",
+            subject="Une nouvelle demande d'ambassadorat étudiant à valider",
             recipient_list=settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS,
             context={
                 "training_ambassador": training_ambassador,
                 "training_experience": training_experience,
-                "engagement": engagement_label,
+                "admin_url": cls._admin_url(
+                    "admin:techpourtoutes_trainingambassador_change", training_ambassador
+                ),
             },
             tags=["interne", "coalition", "nouvelle demande d'engagement"],
         )
@@ -52,7 +53,7 @@ class ConsortiumMailer(BaseMailer):
 
     @classmethod
     def event_submitted(cls, *, event):
-        admin_url = cls._event_admin_url(event)
+        admin_url = cls._admin_url("admin:techpourtoutes_event_change", event)
         cls.send_mail(
             subject=f"Un nouvel événement à valider : {event.title}",
             recipient_list=recipients_for(event.created_by.structure_type),
@@ -62,7 +63,7 @@ class ConsortiumMailer(BaseMailer):
 
     @classmethod
     def event_updated(cls, *, event):
-        admin_url = cls._event_admin_url(event)
+        admin_url = cls._admin_url("admin:techpourtoutes_event_change", event)
         cls.send_mail(
             subject=f"L'événement {event.title} a été modifié",
             recipient_list=recipients_for(event.created_by.structure_type),
@@ -99,8 +100,8 @@ class ConsortiumMailer(BaseMailer):
         }.get(engagement, [])
 
     @staticmethod
-    def _event_admin_url(event):
+    def _admin_url(url_name, record):
         """Moderators sign in through the user login, never the admin's: the link goes through
-        it, and on to the event once signed in."""
-        next_url = reverse("admin:techpourtoutes_event_change", args=[event.pk])
+        it, and on to the record once signed in."""
+        next_url = reverse(url_name, args=[record.pk])
         return f"{settings.SITE_URL}{reverse('login_request')}?{urlencode({'next': next_url})}"

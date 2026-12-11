@@ -468,6 +468,8 @@ def _render_age_dead_end(request, template):
 def _step_context(request, step, form=None, **extra):
     data = _funnel(request).answers
     context = {
+        # She has no account yet: the screens shared with a signed-in account say « tu » to her.
+        "is_beneficiary": True,
         "step": step,
         "step_template": f"program/funnels/partials/inscription/steps/{step}.html",
         "progress": _FUNNEL.progress(step, data),

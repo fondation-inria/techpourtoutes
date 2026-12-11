@@ -1,6 +1,6 @@
 import pytest
 
-from techpourtoutes.models import Level, TrainingExperience
+from techpourtoutes.models import Level, TrainingExperience, User
 from techpourtoutes.utils.school_year import (
     current_school_year_end_date,
     current_school_year_start_date,
@@ -41,5 +41,56 @@ def test_a_training_ambassador_is_told_she_already_is_one(training_ambassador):
 
 def test_a_beneficiary_already_an_ambassador_is_told_so_with_tu(partner_school_student):
     partner_school_student.is_training_ambassador = True
+    partner_school_student.training_ambassador_status = User.TrainingAmbassadorStatus.APPROVED
 
     assert refusal_reason(partner_school_student) == "Tu es déjà ambassadrice étudiante."
+
+
+def test_a_training_ambassador_awaiting_the_team_is_told_her_request_is_being_reviewed(
+    training_ambassador,
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.PENDING
+
+    assert refusal_reason(training_ambassador) == (
+        "Votre candidature pour devenir ambassadrice étudiante est en cours d'examen."
+    )
+
+
+def test_a_beneficiary_awaiting_the_team_is_told_so_with_tu(partner_school_student):
+    partner_school_student.is_training_ambassador = True
+    partner_school_student.training_ambassador_status = User.TrainingAmbassadorStatus.PENDING
+
+    assert refusal_reason(partner_school_student) == (
+        "Ta candidature pour devenir ambassadrice étudiante est en cours d'examen."
+    )
+
+
+def test_a_rejected_student_of_a_partner_school_may_apply_again(partner_school_student):
+    partner_school_student.is_training_ambassador = True
+    partner_school_student.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+
+    assert refusal_reason(partner_school_student) == ""
+
+
+def test_a_rejected_ambassador_who_is_no_beneficiary_may_apply_again_from_a_partner_school(
+    training_ambassador, higher_ed_school, higher_ed_formation
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+    TrainingExperience.objects.create(
+        user=training_ambassador,
+        school=higher_ed_school,
+        formation=higher_ed_formation,
+        level=Level.BAC_5,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+
+    assert refusal_reason(training_ambassador) == ""
+
+
+def test_a_rejected_ambassador_no_longer_at_a_partner_school_is_told_it_is_for_them(
+    training_ambassador,
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+
+    assert "d'un établissement partenaire" in refusal_reason(training_ambassador)

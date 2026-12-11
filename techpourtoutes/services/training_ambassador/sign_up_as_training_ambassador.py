@@ -14,6 +14,7 @@ class SignUpAsTrainingAmbassador(BaseService):
         if not user.may_become_training_ambassador:
             self.fail(NOT_A_PARTNER_SCHOOL)
         user.is_training_ambassador = True
+        user.training_ambassador_status = user.TrainingAmbassadorStatus.PENDING
         if phone:
             user.phone = phone
         user.save()
