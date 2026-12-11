@@ -9,12 +9,20 @@ from django.core import mail
 from django.urls import reverse
 from django.utils import timezone
 
-from techpourtoutes.models import Beneficiary, Event, LegalRepresentativeAuthorization, Level, User
+from techpourtoutes.models import (
+    Beneficiary,
+    Event,
+    LegalRepresentativeAuthorization,
+    Level,
+    TrainingExperience,
+    User,
+)
 from techpourtoutes.services.base import ErrorKind
 from techpourtoutes.tests.birth_dates import birth_date_for_age
 from techpourtoutes.tests.models.test_event import build_event
 from techpourtoutes.utils.funnel import FunnelSession
 from techpourtoutes.utils.school_year import (
+    current_school_year_end_date,
     current_school_year_label,
     current_school_year_start_date,
     next_school_year_start_date,
@@ -1653,6 +1661,53 @@ def test_training_ambassador_step_once_the_funnel_expired_makes_nobody_an_ambass
     assert b'name="action" value="email"' in response.content
     assert "Ton inscription a expiré".encode() in response.content
     assert not User.objects.filter(is_training_ambassador=True).exists()
+
+
+# Another account the ambassadorship could be offered to: a student of a partner school.
+@pytest.fixture
+def ambassadorship_candidate(beneficiary, higher_ed_school, higher_ed_formation):
+    TrainingExperience.objects.create(
+        user=beneficiary,
+        school=higher_ed_school,
+        formation=higher_ed_formation,
+        level=Level.BAC_3,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    assert beneficiary.may_become_training_ambassador
+    return beneficiary
+
+
+# Whatever a visitor posts lands among her answers: naming an account there must not make it
+# the one the funnel offered the ambassadorship to.
+def _name_an_account_in_the_answers(client, account):
+    _post_step(client, "email", {"email": "intruse@example.com", "beneficiary": str(account.pk)})
+
+
+@pytest.mark.django_db
+def test_training_ambassador_step_ignores_an_account_named_in_the_posted_answers(
+    client, ambassadorship_candidate
+):
+    _name_an_account_in_the_answers(client, ambassadorship_candidate)
+
+    response = _post_step(client, "training_ambassador", {"phone": "0698765432"})
+
+    assert "Ton inscription a expiré".encode() in response.content
+    ambassadorship_candidate.refresh_from_db()
+    assert not ambassadorship_candidate.is_training_ambassador
+    assert ambassadorship_candidate.phone != "+33698765432"
+
+
+@pytest.mark.django_db
+def test_skipping_the_training_ambassador_step_ignores_an_account_named_in_the_posted_answers(
+    client, ambassadorship_candidate
+):
+    _name_an_account_in_the_answers(client, ambassadorship_candidate)
+
+    response = _post_step(client, "skip", {"step": "training_ambassador"})
+
+    assert "Ton inscription a expiré".encode() in response.content
+    assert ambassadorship_candidate.email.encode() not in response.content
 
 
 @pytest.mark.django_db

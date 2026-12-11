@@ -236,8 +236,9 @@ def _leave_the_ambassadorship(request):
     return _render_code_step_of(request, beneficiary)
 
 
+# Read among what the server set: any answer she posts lands in `answers`, an account id too.
 def _beneficiary_offered_the_ambassadorship(request):
-    pk = _funnel(request).answers.get("beneficiary")
+    pk = _funnel(request).values.get("beneficiary")
     if pk is None:
         raise _StepInterrupt(_render_lost_progress(request, _FUNNEL.first))
     return User.objects.get(pk=pk)
