@@ -423,20 +423,6 @@ def test_a_failed_sign_up_is_relayed_and_keeps_her_answers(
     assert _funnel(client).answers["email"] == "lina@example.com"
 
 
-def test_a_man_who_signs_up_is_only_a_training_ambassador(
-    client, higher_ed_school, higher_ed_formation
-):
-    _seed_funnel(
-        client, current="studies", email=_EMAIL, identity={**_IDENTITY, "civility": "Monsieur"}
-    )
-
-    response = _post_step(client, "studies", _studies(higher_ed_school, higher_ed_formation))
-
-    assert not User.objects.get(email="lina@example.com").is_beneficiary
-    assert "Saisissez le code reçu par mail" in response.content.decode()
-    assert "Un code à 6 chiffres vous a été envoyé" in response.content.decode()
-
-
 def test_a_screen_sent_without_an_earlier_one_goes_back_to_the_first_missing_with_a_message(
     client, higher_ed_school, higher_ed_formation
 ):

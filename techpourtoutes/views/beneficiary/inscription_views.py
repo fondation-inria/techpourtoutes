@@ -1,7 +1,6 @@
 from datetime import date
 
 from django.contrib import messages
-from django.contrib.auth import login
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -18,7 +17,6 @@ from ...forms import (
     StudyStatus,
     VerificationCodeForm,
 )
-from ...mailers import AuthMailer
 from ...models import User
 from ...ratelimit import rate_limit
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
@@ -26,12 +24,18 @@ from ...services.training_ambassador.sign_up_as_training_ambassador import (
     SignUpAsTrainingAmbassador,
 )
 from ...utils.dates import compute_age
-from ...utils.funnel import FunnelSession, FunnelSteps
+from ...utils.funnel import (
+    FunnelSession,
+    FunnelSteps,
+    StepInterrupt,
+    form_validator,
+    validate_steps,
+)
+from ...utils.login_code import CODE_ERROR, log_in_with_code, send_login_code
 from ...utils.urls import safe_url
 from ..program_views import (
     TRAINING_EXPERIENCE_FORMS,
     is_minor,
-    relay_errors,
     require_legal_representative,
     save_pending_event,
     save_pending_job_posting,
@@ -115,7 +119,7 @@ def _advance(request):
     try:
         _require_earlier_steps(request, step)
         validated = _STEP_VALIDATORS[step](request, answers)
-    except _StepInterrupt as interrupt:
+    except StepInterrupt as interrupt:
         return interrupt.response
     # A training given for another study status would prefill fields that no longer fit it.
     if step == "study_status" and _changes_study_status(request, answers):
@@ -147,7 +151,7 @@ def _handle_skip(request):
         return _render_step(request, _FUNNEL.first)
     try:
         _require_earlier_steps(request, step)
-    except _StepInterrupt as interrupt:
+    except StepInterrupt as interrupt:
         return interrupt.response
     _funnel(request).update(**{_FUNNEL.optional[step]: False})
     return _continue_after(request, step)
@@ -164,10 +168,8 @@ def _continue_after(request, step):
 def _create_beneficiary(request):
     answers = _funnel(request).answers
     try:
-        validated = {
-            step: _STEP_VALIDATORS[step](request, answers) for step in _FUNNEL.active(answers)
-        }
-    except _StepInterrupt as interrupt:
+        validated = validate_steps(request, _FUNNEL, _STEP_VALIDATORS, answers)
+    except StepInterrupt as interrupt:
         return interrupt.response
 
     result = UpsertBeneficiary(
@@ -178,7 +180,8 @@ def _create_beneficiary(request):
         makeuse_project_submission_data=validated.get("makeuse_project_submission"),
     )
     if result.failure:
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
         return _render_step(request, _FUNNEL.last(answers))
     if answers.get("may_become_training_ambassador"):
         return _offer_the_ambassadorship(request, result.beneficiary)
@@ -218,20 +221,21 @@ def _offer_the_ambassadorship(request, beneficiary):
 def _handle_training_ambassador(request):
     try:
         beneficiary = _beneficiary_offered_the_ambassadorship(request)
-    except _StepInterrupt as interrupt:
+    except StepInterrupt as interrupt:
         return interrupt.response
     form = BeneficiaryTrainingAmbassadorForm(request.POST)
     if not form.is_valid():
         return _render_step(request, "training_ambassador", form=form)
     result = SignUpAsTrainingAmbassador(user=beneficiary, phone=form.cleaned_data["phone"])
-    relay_errors(request, result)
+    for error in result.errors:
+        messages.error(request, error)
     return _render_code_step_of(request, beneficiary)
 
 
 def _leave_the_ambassadorship(request):
     try:
         beneficiary = _beneficiary_offered_the_ambassadorship(request)
-    except _StepInterrupt as interrupt:
+    except StepInterrupt as interrupt:
         return interrupt.response
     return _render_code_step_of(request, beneficiary)
 
@@ -240,7 +244,7 @@ def _leave_the_ambassadorship(request):
 def _beneficiary_offered_the_ambassadorship(request):
     pk = _funnel(request).values.get("beneficiary")
     if pk is None:
-        raise _StepInterrupt(_render_lost_progress(request, _FUNNEL.first))
+        raise StepInterrupt(_render_lost_progress(request, _FUNNEL.first))
     return User.objects.get(pk=pk)
 
 
@@ -251,13 +255,11 @@ _LOST_PROGRESS = (
 )
 
 
-# A screen only counts once every screen before it has been answered: the session may have
-# expired, or been started over from another tab, since that screen was displayed.
 def _require_earlier_steps(request, step):
     funnel = _funnel(request)
     missing = _FUNNEL.missing_before(step, funnel.answered, funnel.answers)
     if missing is not None:
-        raise _StepInterrupt(_render_lost_progress(request, missing))
+        raise StepInterrupt(_render_lost_progress(request, missing))
 
 
 def _render_lost_progress(request, step):
@@ -267,21 +269,16 @@ def _render_lost_progress(request, step):
 
 # ------------------- login code -------------------
 
-_CODE_ERROR = "Code invalide ou expiré."
 _RESEND_NOTICE = "Un nouveau code t'a été envoyé par mail."
 
 
 def _handle_code(request):
     email = request.POST.get("email", "")
-    user = User.objects.filter(email=email, is_active=True).first()
     form = VerificationCodeForm(request.POST)
-    if form.is_valid() and user is not None and user.consume_login_code(form.cleaned_data["code"]):
-        # required because django-axes is configured
-        user.backend = "django.contrib.auth.backends.ModelBackend"
-        login(request, user)
+    if form.is_valid() and log_in_with_code(request, email, form.cleaned_data["code"]):
         request.session["show_welcome_modal"] = True
         return HttpResponse(headers={"HX-Redirect": _landing_after_code(request)})
-    messages.error(request, _CODE_ERROR)
+    messages.error(request, CODE_ERROR)
     return _render_code_step(request, email)
 
 
@@ -310,9 +307,7 @@ def _render_code_step(request, email):
 @rate_limit("RATELIMIT_LOGIN", keys=("email",))
 def _handle_resend(request):
     email = request.POST.get("email", "")
-    user = User.objects.filter(email=email, is_active=True).first()
-    if user is not None:
-        AuthMailer.login_code(user=user, code=user.issue_login_code())
+    send_login_code(email)
     messages.success(request, _RESEND_NOTICE)
     return _render_code_step(request, email)
 
@@ -320,44 +315,30 @@ def _handle_resend(request):
 # ------------------- validation -------------------
 
 
-class _StepInterrupt(Exception):
-    # Raised by a step validator to short-circuit with a ready-made response: a re-render with
-    # errors, a login redirect for an existing email, or an age-gated terminal screen.
-    def __init__(self, response):
-        self.response = response
-
-
 def _validate_email(request, answers):
     form = BeneficiaryEmailForm(data=answers)
     if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "email", form=form))
+        raise StepInterrupt(_render_step(request, "email", form=form))
     existing = _login_redirect_for_existing_email(request, form.cleaned_data["email"], answers)
     if existing is not None:
-        raise _StepInterrupt(existing)
+        raise StepInterrupt(existing)
     return form.cleaned_data
 
 
 def _validate_identity(request, answers):
     form = BeneficiaryIdentityForm(data=answers)
     if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "identity", form=form))
+        raise StepInterrupt(_render_step(request, "identity", form=form))
     age = compute_age(birth_date=form.cleaned_data["birth_date"])
     if age < 15 or age > 25:
-        raise _StepInterrupt(_render_age_dead_end(request, "too_young" if age < 15 else "too_old"))
-    return form.cleaned_data
-
-
-def _validate_study(request, answers):
-    form = BeneficiaryStudyStatusForm(data=answers)
-    if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "study_status", form=form))
+        raise StepInterrupt(_render_age_dead_end(request, "too_young" if age < 15 else "too_old"))
     return form.cleaned_data
 
 
 def _validate_training_experience(request, answers):
     form = TRAINING_EXPERIENCE_FORMS[answers["study_status"]](data=answers)
     if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "training_experience", form=form))
+        raise StepInterrupt(_render_step(request, "training_experience", form=form))
     return form
 
 
@@ -365,21 +346,7 @@ def _validate_mentoring_signup(request, answers):
     form = BeneficiaryMentoringSignUpForm(data=answers)
     require_legal_representative(form, is_minor(_birth_date(answers)))
     if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "mentoring_signup", form=form))
-    return form.cleaned_data
-
-
-def _validate_training_ambassador_request(request, answers):
-    form = BeneficiaryTrainingAmbassadorRequestForm(data=answers)
-    if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "training_ambassador_request", form=form))
-    return form.cleaned_data
-
-
-def _validate_makeuse_project_submission(request, answers):
-    form = BeneficiaryMakeuseProjectSubmissionForm(data=answers)
-    if not form.is_valid():
-        raise _StepInterrupt(_render_step(request, "makeuse_project_submission", form=form))
+        raise StepInterrupt(_render_step(request, "mentoring_signup", form=form))
     return form.cleaned_data
 
 
@@ -415,17 +382,6 @@ def _destination_view_for_existing_user(user, data):
     if _submits_makeuse_project(data) and user.is_beneficiary:
         return "new_makeuse_project_submission"
     return "program_home"
-
-
-_STEP_VALIDATORS = {
-    "email": _validate_email,
-    "identity": _validate_identity,
-    "study_status": _validate_study,
-    "training_experience": _validate_training_experience,
-    "mentoring_signup": _validate_mentoring_signup,
-    "training_ambassador_request": _validate_training_ambassador_request,
-    "makeuse_project_submission": _validate_makeuse_project_submission,
-}
 
 
 # ------------------- answers -------------------
@@ -534,3 +490,18 @@ def _submit_label(step, data):
     if step in _FUNNEL.steps and step == _FUNNEL.last(data):
         return "Rejoindre le club"
     return "Continuer"
+
+
+_STEP_VALIDATORS = {
+    "email": _validate_email,
+    "identity": _validate_identity,
+    "study_status": form_validator("study_status", BeneficiaryStudyStatusForm, _render_step),
+    "training_experience": _validate_training_experience,
+    "mentoring_signup": _validate_mentoring_signup,
+    "training_ambassador_request": form_validator(
+        "training_ambassador_request", BeneficiaryTrainingAmbassadorRequestForm, _render_step
+    ),
+    "makeuse_project_submission": form_validator(
+        "makeuse_project_submission", BeneficiaryMakeuseProjectSubmissionForm, _render_step
+    ),
+}

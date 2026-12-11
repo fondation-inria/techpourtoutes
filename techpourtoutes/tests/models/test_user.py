@@ -1,7 +1,7 @@
 import hashlib
 import uuid
 import warnings
-from datetime import timedelta
+from datetime import date, timedelta
 from urllib.parse import urlencode
 
 import pytest
@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.deprecation import RemovedInDjango2028Warning
 
-from techpourtoutes.models import User
+from techpourtoutes.models import Beneficiary, Pro, TrainingAmbassador, User
 from techpourtoutes.models.user import VERIFICATION_CODE_MAX_ATTEMPTS
 
 
@@ -352,3 +352,134 @@ def test_update_email_verification_url_carries_token(pro):
 
     assert url.startswith(reverse("show_user_email_verification"))
     assert urlencode({"token": token}) in url
+
+
+# ------------------- validation -------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("invalid", [{"email": "not-an-email"}, {"postal_code": "123"}])
+def test_save_rejects_an_invalid_field(invalid):
+    valid = {"email": "zoe@example.com", "first_name": "Zoé", "last_name": "Roux"}
+    user = User(username="zoe@example.com", **(valid | invalid))
+    user.set_unusable_password()
+
+    with pytest.raises(ValidationError) as error:
+        user.save()
+
+    assert set(error.value.message_dict) == set(invalid)
+
+
+@pytest.mark.django_db
+def test_her_phone_is_optional(pro):
+    pro.phone = ""
+    pro.save()
+
+    assert User.objects.get(pk=pro.pk).phone == ""
+
+
+# ------------------- soft delete -------------------
+
+
+@pytest.mark.django_db
+def test_soft_delete_anonymizes_her_account_but_keeps_what_describes_no_one(pro):
+    original_pk = pro.pk
+    pro.faveod_id = 4242
+    pro.birth_date = date(1990, 5, 2)
+    pro.save()
+    original_structure_type = pro.structure_type
+    original_engagements = pro.engagements
+    original_postal_code = pro.postal_code
+    original_structure_name = pro.structure_name
+    original_civility = pro.civility
+    original_job_title = pro.job_title
+
+    pro.soft_delete()
+    pro.refresh_from_db()
+
+    assert not pro.is_active
+    assert not pro.has_usable_password()
+    assert pro.first_name == "Prénom"
+    assert pro.last_name == "Nom"
+    assert pro.username == f"deleted_{original_pk}"
+    assert pro.email == f"deleted_{original_pk}@deleted.local"
+    assert pro.login_token_hash == ""
+    assert pro.login_token_expires_at is None
+    assert not pro.brevo_sync_enabled
+
+    assert pro.phone == ""
+    assert pro.birth_date is None
+    assert pro.faveod_id is None
+    assert pro.jobirl_user_id is None
+    assert pro.jobirl_user_token == ""
+
+    assert pro.structure_type == original_structure_type
+    assert pro.engagements == original_engagements
+    assert pro.postal_code == original_postal_code
+    assert pro.structure_name == original_structure_name
+    assert pro.civility == original_civility
+    assert pro.job_title == original_job_title
+
+
+# ------------------- roles -------------------
+
+_ROLES = [
+    (Pro, "is_pro"),
+    (TrainingAmbassador, "is_training_ambassador"),
+    (Beneficiary, "is_beneficiary"),
+]
+
+
+def _account(model):
+    account = model(
+        username="zoe@example.com", email="zoe@example.com", first_name="Zoé", last_name="Roux"
+    )
+    account.save()
+    return account
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("model, flag", _ROLES)
+def test_an_account_created_with_a_role_is_passwordless_and_flagged(model, flag):
+    account = _account(model)
+
+    assert getattr(User.objects.get(pk=account.pk), flag)
+    assert not account.has_usable_password()
+
+
+@pytest.mark.django_db
+def test_a_beneficiary_is_created_madame():
+    assert _account(Beneficiary).civility == User.Civility.MADAME
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("model, flag", _ROLES)
+def test_saving_an_account_with_a_role_again_keeps_her_password(model, flag):
+    account = _account(model)
+    account.set_password("s3cret-pass")
+    account.save()
+
+    account.save()
+
+    assert account.check_password("s3cret-pass")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("model, flag", _ROLES)
+def test_a_role_holds_her_accounts_only_the_active_ones_unless_told_otherwise(
+    model, flag, pro, training_ambassador, beneficiary
+):
+    holder = model.all_objects.get()
+    deactivated = _account(model)
+    deactivated.soft_delete()
+
+    assert list(model.objects.all()) == [holder]
+    assert set(model.all_objects.all()) == {holder, deactivated}
+
+
+@pytest.mark.django_db
+def test_an_account_may_hold_several_roles(pro):
+    pro.is_beneficiary = True
+    pro.save()
+
+    assert Beneficiary.objects.get(pk=pro.pk) == Pro.objects.get(pk=pro.pk)

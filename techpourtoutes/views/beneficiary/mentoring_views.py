@@ -9,7 +9,6 @@ from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
 from ..program_views import (
     TRAINING_EXPERIENCE_FORMS,
     is_minor,
-    relay_errors,
     require_legal_representative,
     training_experience_context,
 )
@@ -80,7 +79,8 @@ def _sign_up_for_mentoring(request, beneficiary, form):
     result = UpsertBeneficiary(beneficiary=beneficiary, mentoring_signup_data=form.cleaned_data)
     if result.failure:
         beneficiary.refresh_from_db()
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
         return False
     messages.success(
         request, "Ton inscription au programme de mentorat a bien été prise en compte."

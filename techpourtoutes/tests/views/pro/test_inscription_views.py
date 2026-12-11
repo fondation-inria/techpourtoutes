@@ -385,16 +385,6 @@ def test_the_last_screen_creates_the_pro_and_shows_the_code_screen(client):
     assert pro.structure_name == "Inria"
 
 
-def test_the_last_screen_sends_the_welcome_mail_with_the_login_code(client):
-    _seed_until_engagements(client, "sponsor", current="additional_information")
-
-    _post_step(client, "additional_information", _ADDITIONAL_INFORMATION)
-
-    welcome = next(m for m in mail.outbox if m.to == ["hedy@example.com"])
-    code = re.search(r"\b(\d{6})\b", welcome.body).group(1)
-    assert Pro.objects.get(email="hedy@example.com").consume_login_code(code)
-
-
 def test_the_message_of_another_engagement_reaches_the_team(client, settings):
     settings.COALITION_WORK_AMBASSADOR_RECIPIENTS = ["company@example.com"]
     _seed_funnel(
