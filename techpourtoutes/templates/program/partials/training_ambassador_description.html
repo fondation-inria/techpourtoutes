@@ -1,3 +1,4 @@
+{% load politeness %}
 {# What a training ambassador does, as a small embed of its page: beside the form on large screens; #}
 {# below it on the others, where its title folds it. #}
 <c-components.card title="Ambassadrice étudiante" title_bg="yellow" :collapsible="collapsible"
@@ -9,13 +10,13 @@
             <li><c-components.badge label="Accompagnement dédié" /></li>
             <li><c-components.badge label="Missions flexibles" /></li>
         </ul>
-        <h3 class="bg-black text-neutral-0 text-base sm:text-lg leading-[1.4] px-2 py-1">1. Deviens le contact étudiant de référence de ton établissement concernant TechPourToutes</h3>
-        <p>Tu fais connaître à ta communauté étudiante et aux autres associations étudiantes le programme TechPourToutes.</p>
-        <p>Tu travailles avec l'équipe des référentes et référents égalité de ton établissement ainsi qu'un responsable de formation pour intégrer TechPourToutes dans la programmation d'actions prévues lorsque cela est possible, sur les questions d'égalité, féminisation, VSS…</p>
-        <h3 class="bg-black text-neutral-0 text-base sm:text-lg leading-[1.4] px-2 py-1">2. Échange avec des lycéennes ou des étudiantes en réorientation</h3>
-        <p>Tu échanges avec des lycéennes ou des étudiantes inscrites au programme pour répondre à leurs questions sur la plateforme en ligne TechPourToutes et partager ton expérience dans les études supérieures.</p>
-        <h3 class="bg-black text-neutral-0 text-base sm:text-lg leading-[1.4] px-2 py-1">3. Participe à un réseau étudiant engagé</h3>
-        <p>Tu es invitée à participer à des événements ambassadrices TechPourToutes, l'occasion de rencontrer d'autres étudiantes engagées et les partenaires du programme.</p>
-        <p class="text-xs">Cet engagement est complémentaire avec tes autres engagements étudiants existants&nbsp;: égalité, Cordées de la réussite, vie étudiante, etc.</p>
+        <h3 class="bg-black text-neutral-0 text-base sm:text-lg leading-[1.4] px-2 py-1">1. {% politeness "Devenez" "Deviens" %} le contact étudiant de référence de {% politeness "votre" "ton" %} établissement concernant TechPourToutes</h3>
+        <p>{% politeness "Vous faites" "Tu fais" %} connaître à {% politeness "votre" "ta" %} communauté étudiante et aux autres associations étudiantes le programme TechPourToutes.</p>
+        <p>{% politeness "Vous travaillez" "Tu travailles" %} avec l'équipe des référentes et référents égalité de {% politeness "votre" "ton" %} établissement ainsi qu'un responsable de formation pour intégrer TechPourToutes dans la programmation d'actions prévues lorsque cela est possible, sur les questions d'égalité, féminisation, VSS…</p>
+        <h3 class="bg-black text-neutral-0 text-base sm:text-lg leading-[1.4] px-2 py-1">2. {% politeness "Échangez" "Échange" %} avec des lycéennes ou des étudiantes en réorientation</h3>
+        <p>{% politeness "Vous échangez" "Tu échanges" %} avec des lycéennes ou des étudiantes inscrites au programme pour répondre à leurs questions sur la plateforme en ligne TechPourToutes et partager {% politeness "votre" "ton" %} expérience dans les études supérieures.</p>
+        <h3 class="bg-black text-neutral-0 text-base sm:text-lg leading-[1.4] px-2 py-1">3. {% politeness "Participez" "Participe" %} à un réseau étudiant engagé</h3>
+        <p>{% politeness "Vous êtes invitée" "Tu es invitée" %} à participer à des événements ambassadrices TechPourToutes, l'occasion de rencontrer d'autres étudiantes engagées et les partenaires du programme.</p>
+        <p class="text-xs">Cet engagement est complémentaire avec {% politeness "vos" "tes" %} autres engagements étudiants existants&nbsp;: égalité, Cordées de la réussite, vie étudiante, etc.</p>
     </div>
 </c-components.card>

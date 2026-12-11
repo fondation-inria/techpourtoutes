@@ -333,6 +333,9 @@ class TrainingAmbassador(User):
     def save(self, *args, **kwargs):
         if self._state.adding:
             self.is_training_ambassador = True
+            self.training_ambassador_status = (
+                self.training_ambassador_status or self.TrainingAmbassadorStatus.PENDING
+            )
             self.set_unusable_password()
         super().save(*args, **kwargs)
 

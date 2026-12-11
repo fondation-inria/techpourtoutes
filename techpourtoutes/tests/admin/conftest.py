@@ -39,6 +39,13 @@ def verified_moderator_client(client, moderator_pro, settings):
     return _verified_client(client, moderator_pro)
 
 
+@pytest.fixture
+def verified_training_ambassador_team_client(client, moderator_pro, settings):
+    """A Chargée de mission of the team following the training ambassadors."""
+    settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS = [moderator_pro.email]
+    return _verified_client(client, moderator_pro)
+
+
 CHANGELIST = "admin:techpourtoutes_pro_changelist"
 
 

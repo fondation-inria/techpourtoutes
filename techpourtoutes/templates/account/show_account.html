@@ -21,12 +21,31 @@
             </c-components.card-link>
         {% endif %}
 
-        {% if is_beneficiary and not is_training_ambassador %}
-            {% if user.may_become_training_ambassador %}
-                <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Devenir ambassadrice" href="{% url "new_training_ambassador_role" %}">
-                    Étudiante dans une formation numérique, viens représenter ton école et transmettre ta passion à des lycéennes ou d'autres étudiantes.
+        {% if is_training_ambassador %}
+            {% if user.training_ambassador_status == user.TrainingAmbassadorStatus.APPROVED %}
+                <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" href="{% url "new_upcoming_feature_notification" %}">
+                    {% politeness "Retrouvez" "Retrouve" %} toutes les ambassadrices étudiantes sur un serveur Discord dédié. {% politeness "Venez" "Viens" %} discuter avec d'autres étudiantes ou camarades, tout se joue sur Discord&nbsp;!
+                </c-components.card-link>
+            {% elif user.training_ambassador_status == user.TrainingAmbassadorStatus.PENDING %}
+                <c-components.card-link color="orange" title="Ambassadorat étudiant" button="S'inscrire au webinaire" href="{{ webinar_url }}" target="_blank">
+                    Nous avons bien reçu {% politeness "votre" "ta" %} candidature. {% politeness "Participez" "Participe" %} au webinaire de présentation pour finaliser {% politeness "votre" "ta" %} démarche et rejoindre le groupe d'ambassadrices.
+                </c-components.card-link>
+            {% elif user.may_become_training_ambassador %}
+                <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Je souhaite soumettre une nouvelle candidature" button_variant="link" href="{% url "new_training_ambassador_role" %}">
+                    {% politeness "Votre" "Ta" %} candidature n'a pas été retenue.
+                </c-components.card-link>
+            {% else %}
+                <c-components.card-link color="orange" title="Ambassadorat étudiant">
+                    {% politeness "Votre" "Ta" %} candidature n'a pas été retenue.
                 </c-components.card-link>
             {% endif %}
+        {% elif is_beneficiary and user.may_become_training_ambassador %}
+            <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Devenir ambassadrice" href="{% url "new_training_ambassador_role" %}">
+                Étudiante dans une formation numérique, viens représenter ton école et transmettre ta passion à des lycéennes ou d'autres étudiantes.
+            </c-components.card-link>
+        {% endif %}
+
+        {% if is_beneficiary and not is_training_ambassador or is_beneficiary and user.training_ambassador_status == user.TrainingAmbassadorStatus.REJECTED %}
             {% if user.has_requested_training_ambassador %}
                 <c-components.card-link color="orange" title="Tes échanges"
                                         button="Échanger avec une ambassadrice"
@@ -40,12 +59,6 @@
                     TechPourToutes peut te mettre en relation avec une étudiante pour que tu puisses lui poser toutes tes questions sur les études dans la tech.
                 </c-components.card-link>
             {% endif %}
-        {% endif %}
-
-        {% if is_training_ambassador %}
-            <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" href="{% url "new_upcoming_feature_notification" %}">
-                {% politeness "Retrouvez" "Retrouve" %} toutes les ambassadrices étudiantes sur un serveur Discord dédié. {% politeness "Venez" "Viens" %} discuter avec d'autres étudiantes ou camarades, tout se joue sur Discord&nbsp;!
-            </c-components.card-link>
         {% endif %}
 
 

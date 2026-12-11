@@ -4,7 +4,7 @@ Un grand merci de {% politeness "votre" "ton" %} intérêt pour le programme Tec
 
 Afin de {% politeness "vous accompagner" "t'accompagner" %} au mieux dans la prise en main de {% politeness "vos" "tes" %} missions et de {% politeness "vous" "te" %} présenter le programme TechPourToutes dans son ensemble, merci de {% politeness "vous inscrire" "t'inscrire" %} au webinaire d'accueil :
 
-https://grist.numerique.gouv.fr/o/techpourtoutes/forms/qEgi6Ru6CvGadUCbM7BkcL/31
+{{ webinar_url|safe }}
 
 Il s'agit d'une session en ligne de moins d'1h {% politeness "vous" "te" %} permettant de rencontrer l'équipe et de poser toutes {% politeness "vos" "tes" %} questions !
 

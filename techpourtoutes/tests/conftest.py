@@ -106,7 +106,7 @@ def pro(db):
 
 @pytest.fixture
 def training_ambassador(db):
-    """A student of a partner school."""
+    """A student of a partner school, whose request the team approved."""
     ambassador = TrainingAmbassador(
         username="lina@example.com",
         civility=TrainingAmbassador.Civility.MADAME,
@@ -114,6 +114,7 @@ def training_ambassador(db):
         last_name="Bernard",
         email="lina@example.com",
         brevo_sync_enabled=True,
+        training_ambassador_status=TrainingAmbassador.TrainingAmbassadorStatus.APPROVED,
     )
     ambassador.save()
     return ambassador

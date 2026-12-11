@@ -65,6 +65,7 @@ def test_new_training_ambassador_sends_a_student_of_a_partner_school_to_her_scre
 @pytest.fixture
 def beneficiary_training_ambassador(beneficiary):
     beneficiary.is_training_ambassador = True
+    beneficiary.training_ambassador_status = beneficiary.TrainingAmbassadorStatus.APPROVED
     beneficiary.save()
     return beneficiary
 

@@ -7,5 +7,7 @@ Peux-tu {% if training_ambassador.civility == "Madame" %}la{% else %}le{% endif 
 - {{ training_ambassador.email }}
 {% if training_ambassador.phone %}- {{ training_ambassador.phone|phone_national }}{% endif %}
 
+Valider ou refuser sa demande : {{ admin_url }}
+
 Bonne journée
 L'équipe TechPourToutes

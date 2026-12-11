@@ -3,7 +3,7 @@ from billiard.exceptions import WorkerLostError
 from celery.signals import task_failure
 from django.conf import settings
 from django.db import connections, transaction
-from django.db.models.signals import m2m_changed, post_migrate, post_save, pre_delete
+from django.db.models.signals import m2m_changed, post_migrate, post_save, pre_delete, pre_save
 from django.dispatch import Signal
 
 from techpourtoutes.services.brevo_api.mappings import brevo_list_ids_for, brevo_role_list_ids
@@ -17,10 +17,32 @@ from techpourtoutes.utils.updated_at_triggers import install_updated_at_triggers
 legal_representative_authorization_signed = Signal()
 
 
+def _before_user_saved(sender, instance, update_fields=None, **kwargs):
+    # Once saved, an account that left the last list of her roles holds none, like one that
+    # never had any: what is on file tells them apart, read only when she holds none any more.
+    instance._leaves_her_last_brevo_list = (
+        settings.BREVO_SYNC_ENABLED
+        and not update_fields
+        and not instance._state.adding
+        and not brevo_list_ids_for(instance)
+        and _contact_was_previously_synced(instance)
+        and bool(_brevo_list_ids_on_file(instance))
+    )
+
+
+def _brevo_list_ids_on_file(instance):
+    on_file = type(instance)._base_manager.filter(pk=instance.pk).first()
+    return brevo_list_ids_for(on_file) if on_file else set()
+
+
 def _on_user_saved(sender, instance, update_fields=None, **kwargs):
     # Saving a few chosen fields is bookkeeping (a login code, a login date) that Brevo does not
-    # hold; and only an account with a role has a contact there.
-    if not settings.BREVO_SYNC_ENABLED or update_fields or not brevo_list_ids_for(instance):
+    # hold; and only an account with a role has a contact there: losing the last one forgets it.
+    if not settings.BREVO_SYNC_ENABLED or update_fields:
+        return
+    if not brevo_list_ids_for(instance):
+        if instance._leaves_her_last_brevo_list:
+            _schedule_contact_deletion(instance)
         return
     if instance.brevo_sync_enabled:
         _schedule_contact_upsert(instance, sender)
@@ -105,6 +127,7 @@ def connect_brevo_sync(model_cls):
     A save or a delete is signalled under the class the instance was loaded as: call this for
     `User` and for each of its proxies.
     """
+    pre_save.connect(_before_user_saved, sender=model_cls, weak=False)
     post_save.connect(_on_user_saved, sender=model_cls, weak=False)
     pre_delete.connect(_on_user_deleted, sender=model_cls, weak=False)
 

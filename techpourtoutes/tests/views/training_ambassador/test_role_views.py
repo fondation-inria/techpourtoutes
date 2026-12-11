@@ -50,6 +50,22 @@ def test_new_training_ambassador_role_asks_a_student_of_a_partner_school_her_pho
     assert "Devenir ambassadrice" in content
 
 
+def test_new_training_ambassador_role_lets_a_rejected_student_apply_again(
+    client, partner_school_student
+):
+    partner_school_student.is_training_ambassador = True
+    partner_school_student.training_ambassador_status = (
+        partner_school_student.TrainingAmbassadorStatus.REJECTED
+    )
+    partner_school_student.save()
+    client.force_login(partner_school_student)
+
+    response = client.get(NEW_URL)
+
+    assert response.status_code == 200
+    assert "Veux-tu devenir ambassadrice" in response.content.decode()
+
+
 def test_new_training_ambassador_role_sends_a_beneficiary_of_another_school_back(
     client, beneficiary
 ):
@@ -64,6 +80,9 @@ def test_new_training_ambassador_role_sends_a_beneficiary_of_another_school_back
 @pytest.fixture
 def beneficiary_training_ambassador(partner_school_student):
     partner_school_student.is_training_ambassador = True
+    partner_school_student.training_ambassador_status = (
+        partner_school_student.TrainingAmbassadorStatus.APPROVED
+    )
     partner_school_student.save()
     return partner_school_student
 
@@ -131,3 +150,71 @@ def test_create_training_ambassador_role_sends_a_beneficiary_of_another_school_b
     assert response["HX-Redirect"] == reverse("show_account")
     assert _messages(response) == [_NOT_A_PARTNER]
     assert not User.objects.get(pk=beneficiary.pk).is_training_ambassador
+
+
+@pytest.fixture
+def rejected_ambassador(training_ambassador, higher_ed_school, higher_ed_formation):
+    """No beneficiary: she signed up through the coalition's funnel, and the team said no."""
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+    training_ambassador.save()
+    TrainingExperience.objects.create(
+        user=training_ambassador,
+        school=higher_ed_school,
+        formation=higher_ed_formation,
+        level=Level.BAC_5,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    return training_ambassador
+
+
+def test_new_training_ambassador_role_asks_a_rejected_ambassador_again_with_vous(
+    client, rejected_ambassador
+):
+    client.force_login(rejected_ambassador)
+
+    content = client.get(NEW_URL).content.decode()
+
+    assert "Voulez-vous devenir ambassadrice" in content
+    assert "Devenez le contact étudiant de référence de votre établissement" in content
+    assert "Veux-tu" not in content
+    assert "Deviens" not in content
+
+
+def test_create_training_ambassador_role_sends_a_rejected_ambassador_request_again(
+    client, rejected_ambassador
+):
+    client.force_login(rejected_ambassador)
+
+    response = client.post(CREATE_URL, {"phone": ""})
+
+    assert response["HX-Redirect"] == reverse("show_account")
+    assert (
+        User.objects.get(pk=rejected_ambassador.pk).training_ambassador_status
+        == User.TrainingAmbassadorStatus.PENDING
+    )
+
+
+def test_create_training_ambassador_role_refuses_an_account_without_a_student_role(
+    client, higher_ed_school
+):
+    account = User(
+        username="zoe@example.com", email="zoe@example.com", first_name="Zoé", last_name="Roux"
+    )
+    account.set_unusable_password()
+    account.save()
+    TrainingExperience.objects.create(
+        user=account,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Licence informatique",
+        level=Level.BAC_3,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    client.force_login(account)
+
+    response = client.post(CREATE_URL, {"phone": ""})
+
+    assert response["HX-Redirect"] == reverse("show_account")
+    assert "réservé aux étudiantes" in _messages(response)[0]
+    assert not User.objects.get(pk=account.pk).is_training_ambassador

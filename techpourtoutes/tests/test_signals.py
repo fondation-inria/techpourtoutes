@@ -172,7 +172,55 @@ def test_saving_her_account_dispatches_the_upsert_of_her_role(pro, mock_tasks):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_creating_a_training_ambassador_dispatches_her_upsert(mock_tasks):
+def test_an_ambassador_leaving_her_last_brevo_list_has_her_contact_deleted_once(
+    training_ambassador, mock_tasks
+):
+    """No role left for Brevo, so no upsert to take her out of the ambassadors' list."""
+    upsert_task, delete_task = mock_tasks
+    reloaded = User.objects.get(pk=training_ambassador.pk)
+    upsert_task.delay.reset_mock()
+
+    with transaction.atomic():
+        reloaded.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+        reloaded.save()
+        reloaded.save()
+
+    delete_task.delay.assert_called_once_with(
+        ext_id=str(training_ambassador.pk), list_ids=[42, 43, 77]
+    )
+    upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_candidate_never_approved_has_no_contact_to_delete(training_ambassador, mock_tasks):
+    User.objects.filter(pk=training_ambassador.pk).update(
+        training_ambassador_status=User.TrainingAmbassadorStatus.PENDING
+    )
+    _upsert_task, delete_task = mock_tasks
+    reloaded = User.objects.get(pk=training_ambassador.pk)
+
+    with transaction.atomic():
+        reloaded.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+        reloaded.save()
+
+    delete_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_ambassador_who_opted_out_has_no_contact_to_delete(training_ambassador, mock_tasks):
+    User.objects.filter(pk=training_ambassador.pk).update(brevo_sync_enabled=False)
+    _upsert_task, delete_task = mock_tasks
+    reloaded = User.objects.get(pk=training_ambassador.pk)
+
+    with transaction.atomic():
+        reloaded.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+        reloaded.save()
+
+    delete_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_training_ambassador_is_upserted_once_the_team_approves_her(mock_tasks):
     upsert_task, _delete_task = mock_tasks
 
     ambassador = TrainingAmbassador(
@@ -182,6 +230,10 @@ def test_creating_a_training_ambassador_dispatches_her_upsert(mock_tasks):
         last_name="Bernard",
         brevo_sync_enabled=True,
     )
+    ambassador.save()
+    upsert_task.delay.assert_not_called()
+
+    ambassador.training_ambassador_status = TrainingAmbassador.TrainingAmbassadorStatus.APPROVED
     ambassador.save()
 
     upsert_task.delay.assert_called_once_with(

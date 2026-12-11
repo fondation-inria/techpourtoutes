@@ -133,6 +133,31 @@ def test_training_ambassador_signed_up_includes_experience_in_body(
 
 
 @pytest.mark.django_db
+@override_settings(SITE_URL="https://example.test")
+def test_training_ambassador_signed_up_asks_the_team_to_decide_in_the_admin(
+    training_ambassador, higher_ed_school
+):
+    experience = TrainingExperience.objects.create(
+        user=training_ambassador, school=higher_ed_school, out_of_scope_formation_name="Master IA"
+    )
+
+    ConsortiumMailer.training_ambassador_signed_up(
+        training_ambassador=training_ambassador, training_experience=experience
+    )
+
+    expected_url = (
+        "https://example.test/se-connecter/?next=%2Fadmin%2Ftechpourtoutes%2Ftrainingambassador"
+        f"%2F{training_ambassador.pk}%2Fchange%2F"
+    )
+    message = mail.outbox[0]
+    assert message.subject == "Une nouvelle demande d'ambassadorat étudiant à valider"
+    assert expected_url in message.body
+    assert expected_url in message.alternatives[0][0]
+    assert "Peux-tu la recontacter ?" in message.body
+    assert "Peux-tu la recontacter&nbsp;?" in message.alternatives[0][0]
+
+
+@pytest.mark.django_db
 @override_settings(
     COALITION_WORK_AMBASSADOR_RECIPIENTS=["ambassador@example.com"],
 )

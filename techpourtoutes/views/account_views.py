@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -34,6 +35,7 @@ def show_account(request):
     context = {
         **_role_flags(request.user),
         "show_welcome_modal": request.session.pop("show_welcome_modal", False),
+        "webinar_url": settings.TRAINING_AMBASSADOR_WEBINAR_URL,
     }
     return render(request, "account/show_account.html", context)
 
