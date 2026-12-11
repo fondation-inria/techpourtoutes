@@ -9,27 +9,31 @@ from techpourtoutes.tasks import (
     import_onisep_formation_actions_task,
     import_onisep_formations_task,
     import_onisep_schools_task,
+    import_school_open_houses_task,
 )
 
-# Order matters: the actions need both of their ends in place, the ambassadrice flag and the
-# recommendation flag both need the schools and formations, and the Carif-Oref catalogue hangs onto
-# the établissements Onisep has just given us.
+# Order matters, each step reading what the previous ones wrote: the Onisep actions link the
+# schools to the formations, the Carif-Oref catalogue adds its own links between them, the
+# ambassadrice flag needs the schools, the recommendation flag reads every link, and the open
+# houses are only imported for the recommended schools.
 STEPS = [
     "import_onisep_schools",
     "import_onisep_formations",
     "import_onisep_formation_actions",
+    "import_carif_oref_formations",
     "flag_training_ambassador_schools",
     "flag_recommended_schools",
-    "import_carif_oref_formations",
+    "import_school_open_houses",
 ]
 # `--sample` means "stay offline", and this step has no committed sample to read instead.
 ONLINE_ONLY_STEP = "import_carif_oref_formations"
 
-# Neither flagging step downloads anything, and the Carif-Oref catalogue has no committed
-# sample either, so none of these three take a --sample counterpart.
+# Neither the flagging steps nor the open houses download anything, and the Carif-Oref catalogue
+# has no committed sample either, so none of these take a --sample counterpart.
 STEPS_WITHOUT_SAMPLE = {
     "flag_training_ambassador_schools",
     "flag_recommended_schools",
+    "import_school_open_houses",
     ONLINE_ONLY_STEP,
 }
 
@@ -76,11 +80,11 @@ class Command(BaseCommand):
             import_onisep_schools_task.si(sample=sample),
             import_onisep_formations_task.si(sample=sample),
             import_onisep_formation_actions_task.si(sample=sample),
+            *([] if sample else [import_carif_oref_formations_task.si()]),
             flag_training_ambassador_schools_task.si(),
             flag_recommended_schools_task.si(),
+            import_school_open_houses_task.si(),
         ]
-        if not sample:
-            tasks.append(import_carif_oref_formations_task.si())
         chain(*tasks).delay()
         self.stdout.write(self.style.SUCCESS("  Import enfilé sur le worker."))
 

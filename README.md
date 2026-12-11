@@ -224,7 +224,7 @@ L'import réel peut aussi se lancer à la main, en synchrone pour voir défiler 
 scalingo --app <app> run python manage.py import_schools_and_formations
 ```
 
-**Établissements « ambassadrice de formation »** — `data/onisep/training_ambassador_school_onisep_ids.csv` est la source de vérité : 609 identifiants Onisep. Un identifiant retiré du fichier perd son drapeau au prochain passage.
+**Établissements « ambassadrice de formation »** — ce sont ceux de `data/onisep/recommended_school_onisep_ids.csv`, la liste choisie par les partenaires, qui relèvent de l'enseignement supérieur. Un identifiant retiré du fichier perd son drapeau au prochain passage.
 
 Les noms d'établissements sont aussi stockés dans une version normalisée sans accents (`name_normalized`, `acronym_normalized`) afin de permettre une recherche accent-insensitive dans les formulaires.
 

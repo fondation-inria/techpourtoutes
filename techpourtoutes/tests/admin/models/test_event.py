@@ -35,7 +35,7 @@ def _change_form_data(event, **overrides):
     return {
         "saves-TOTAL_FORMS": str(saves_total),
         "saves-INITIAL_FORMS": str(saves_total),
-        "created_by": str(event.created_by.pk),
+        "created_by": event.created_by_id or "",
         "title": event.title,
         "organizer": event.organizer,
         "description": event.description,
@@ -489,6 +489,78 @@ def test_a_moderators_attempt_to_edit_a_locked_field_is_ignored(verified_moderat
     event.refresh_from_db()
     assert event.status == Event.Status.APPROVED
     assert event.title == "Salon des métiers du numérique"
+
+
+def _school_open_house(school):
+    open_house = build_event(
+        None,
+        school=school,
+        status=Event.Status.APPROVED,
+        online_url="https://example.org/live",
+    )
+    open_house.save()
+    return open_house
+
+
+@pytest.mark.django_db
+def test_the_training_ambassador_team_may_reject_a_school_open_house(
+    verified_moderator_client, moderator_pro, school, settings
+):
+    """Published on import, an open house never awaits a decision: its status is the one
+    thing she may change."""
+    settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS = [moderator_pro.email]
+    open_house = _school_open_house(school)
+    data = _change_form_data(open_house, status=Event.Status.REJECTED, title="Titre modifié")
+
+    response = verified_moderator_client.post(_change_url(open_house), data)
+
+    assert response.status_code == 302
+    open_house.refresh_from_db()
+    assert open_house.status == Event.Status.REJECTED
+    assert open_house.title == "Portes ouvertes"
+
+
+@pytest.mark.django_db
+def test_a_pros_event_at_a_school_keeps_its_status_locked(
+    verified_moderator_client, event, school
+):
+    """It awaits a decision like any other: only Publier/Refuser move it."""
+    event.school = school
+    _decided(event, Event.Status.APPROVED)
+    data = _change_form_data(event, status=Event.Status.REJECTED)
+
+    verified_moderator_client.post(_change_url(event), data)
+
+    event.refresh_from_db()
+    assert event.status == Event.Status.APPROVED
+
+
+@pytest.mark.django_db
+def test_a_school_open_house_is_never_put_back_to_pending(verified_admin_client, school):
+    """Pending, it would offer the moderation buttons, which write to an author it lacks."""
+    open_house = _school_open_house(school)
+    data = _change_form_data(open_house, status=Event.Status.PENDING)
+
+    response = verified_admin_client.post(_change_url(open_house), data)
+
+    assert response.status_code == 200
+    assert "status" in response.context["adminform"].form.errors
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("cleared", [("created_by",), ("start_time", "end_time")])
+def test_only_a_school_open_house_goes_without_an_author_or_hours(
+    verified_admin_client, event, cleared
+):
+    data = _change_form_data(event, _publish="", **dict.fromkeys(cleared, ""))
+
+    response = verified_admin_client.post(_change_url(event), data)
+
+    assert response.status_code == 200
+    assert set(cleared) <= set(response.context["adminform"].form.errors)
+    event.refresh_from_db()
+    assert event.status == Event.Status.PENDING
+    assert not mail.outbox
 
 
 @pytest.mark.django_db

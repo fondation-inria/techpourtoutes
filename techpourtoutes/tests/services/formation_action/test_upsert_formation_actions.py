@@ -1,6 +1,6 @@
 import pytest
 
-from techpourtoutes.models import Formation, FormationAction
+from techpourtoutes.models import Formation, FormationAction, School
 from techpourtoutes.services.formation_action.upsert_formation_actions import (
     UpsertFormationActions,
 )
@@ -24,6 +24,33 @@ def test_import_links_a_formation_to_a_school(formation, school, formation_actio
     action = FormationAction.objects.get(onisep_id="69395")
     assert action.formation == formation
     assert action.school == school
+
+
+def test_import_keeps_the_website_of_the_school(formation, school, formation_action_record):
+    UpsertFormationActions(
+        records=[
+            formation_action_record(
+                school_id=school.onisep_id, ens_site_web="https://www.lycee-voltaire.fr/"
+            )
+        ],
+        scope="lycee",
+    )
+
+    assert School.objects.get(pk=school.pk).website == "https://www.lycee-voltaire.fr/"
+
+
+@pytest.mark.parametrize("website", ["", "www.lycee-voltaire.fr"], ids=["blank", "invalid"])
+def test_import_never_replaces_a_known_website_with_an_unusable_one(
+    formation, school, formation_action_record, website
+):
+    School.objects.filter(pk=school.pk).update(website="https://www.lycee-voltaire.fr/")
+
+    UpsertFormationActions(
+        records=[formation_action_record(school_id=school.onisep_id, ens_site_web=website)],
+        scope="superieur",
+    )
+
+    assert School.objects.get(pk=school.pk).website == "https://www.lycee-voltaire.fr/"
 
 
 def test_a_school_delivering_the_same_formation_twice_keeps_both_actions(

@@ -1,3 +1,4 @@
+from django.core.validators import URLValidator
 from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
@@ -67,6 +68,10 @@ class School(BaseModel):
     region_code = models.CharField(max_length=10, blank=True, verbose_name=_("COG de région"))
     longitude = models.FloatField(null=True, blank=True, verbose_name=_("longitude"))
     latitude = models.FloatField(null=True, blank=True, verbose_name=_("latitude"))
+    open_house_label = models.TextField(blank=True, verbose_name=_("journées portes ouvertes"))
+    website = models.URLField(
+        max_length=URLValidator.max_length, blank=True, verbose_name=_("site web")
+    )
     secondary = models.BooleanField(default=False, verbose_name=_("enseignement secondaire"))
     higher_ed = models.BooleanField(default=False, verbose_name=_("enseignement supérieur"))
     training_ambassador_eligible = models.BooleanField(
