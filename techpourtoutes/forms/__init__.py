@@ -33,7 +33,6 @@ from .pro_inscription import (
     ProWorkshopRequestForm,
 )
 from .training_ambassador_inscription import (
-    TrainingAmbassadorProgramForm,
     TrainingAmbassadorStudiesForm,
 )
 from .upcoming_feature_notification_form import UpcomingFeatureNotificationForm
@@ -58,7 +57,6 @@ __all__ = [
     "StudyStatus",
     "DestroyUserForm",
     "TrainingAmbassadorMissingInformationForm",
-    "TrainingAmbassadorProgramForm",
     "TrainingAmbassadorStudiesForm",
     "UserEmailChangeForm",
     "UpcomingFeatureNotificationForm",
