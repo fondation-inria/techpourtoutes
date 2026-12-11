@@ -24,6 +24,11 @@ def moderates_school_open_houses(email):
     return _lists(settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS, email)
 
 
+def moderates_training_ambassadors(email):
+    """The team told of a request to become a training ambassador decides on it."""
+    return _lists(settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS, email)
+
+
 def _teams():
     return {
         StructureType.ASSOCIATION: settings.COALITION_ASSOCIATION_RECIPIENTS,

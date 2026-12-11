@@ -172,7 +172,7 @@ def test_saving_her_account_dispatches_the_upsert_of_her_role(pro, mock_tasks):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_creating_a_training_ambassador_dispatches_her_upsert(mock_tasks):
+def test_a_training_ambassador_is_upserted_once_the_team_approves_her(mock_tasks):
     upsert_task, _delete_task = mock_tasks
 
     ambassador = TrainingAmbassador(
@@ -182,6 +182,10 @@ def test_creating_a_training_ambassador_dispatches_her_upsert(mock_tasks):
         last_name="Bernard",
         brevo_sync_enabled=True,
     )
+    ambassador.save()
+    upsert_task.delay.assert_not_called()
+
+    ambassador.training_ambassador_status = TrainingAmbassador.TrainingAmbassadorStatus.APPROVED
     ambassador.save()
 
     upsert_task.delay.assert_called_once_with(

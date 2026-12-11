@@ -4,6 +4,7 @@ from django.test import override_settings
 from techpourtoutes.models import Pro
 from techpourtoutes.utils.structure_type_teams import (
     moderates_school_open_houses,
+    moderates_training_ambassadors,
     recipients_for,
     structure_types_followed_by,
 )
@@ -70,3 +71,12 @@ def test_structure_types_followed_by_gives_nothing_to_who_is_in_no_team():
 )
 def test_moderates_school_open_houses_is_the_training_ambassador_team(email, moderates):
     assert moderates_school_open_houses(email) is moderates
+
+
+@teams
+@pytest.mark.parametrize(
+    "email,moderates",
+    [("training@example.com", True), ("school@example.com", False)],
+)
+def test_moderates_training_ambassadors_is_the_training_ambassador_team(email, moderates):
+    assert moderates_training_ambassadors(email) is moderates

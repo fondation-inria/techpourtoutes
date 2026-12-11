@@ -1,0 +1,8 @@
+{% load politeness %}{% autoescape off %}Bonjour {{ training_ambassador.first_name }},
+
+Merci pour {% politeness "votre" "ta" %} candidature pour devenir ambassadrice étudiante TechPourToutes. Elle n'a pas été retenue.
+
+Pour toute question, {% politeness "n'hésitez" "n'hésite" %} pas à répondre à ce mail.
+
+Très belle journée,
+L'équipe TechPourToutes{% endautoescape %}

@@ -4,6 +4,8 @@ Both funnels render the same field partials, so the steps they have in common ar
 same way: pick a study status, pick a level, pick a school and its formation.
 """
 
+from urllib.parse import parse_qs, urlparse
+
 from techpourtoutes.models import Formation, FormationAction, School
 
 HIGH_SCHOOL_LABEL = "Dans quel établissement étudies-tu ?"
@@ -42,5 +44,14 @@ def search_field(page, label):
 
 
 def pick(page, label, query, option):
-    search_field(page, label).fill(query)
+    """Picks among the results of `query` itself, as one waits to see them. The option may
+    already show among those of the search run on focus: picked then, the search of `query`
+    would still be running as the next screen is submitted, and its save of the session would
+    overwrite the answers that screen saved meanwhile."""
+    with page.expect_response(lambda response: _searches(response, query)):
+        search_field(page, label).fill(query)
     page.get_by_role("option", name=option, exact=True).click()
+
+
+def _searches(response, query):
+    return parse_qs(urlparse(response.url).query).get("q") == [query]

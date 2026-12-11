@@ -262,6 +262,8 @@ COALITION_INTERNSHIPS_RECIPIENTS = env.list(
 COALITION_WORK_AMBASSADOR_RECIPIENTS = env.list(
     "COALITION_WORK_AMBASSADOR_RECIPIENTS", default=["bonjour@techpourtoutes.io"]
 )
+# The welcome webinar every training ambassador candidate signs up to.
+TRAINING_AMBASSADOR_WEBINAR_URL = env("TRAINING_AMBASSADOR_WEBINAR_URL")
 COALITION_TRAINING_AMBASSADOR_RECIPIENTS = env.list(
     "COALITION_TRAINING_AMBASSADOR_RECIPIENTS", default=["bonjour@techpourtoutes.io"]
 )

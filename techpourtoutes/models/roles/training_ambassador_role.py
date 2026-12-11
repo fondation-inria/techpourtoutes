@@ -5,10 +5,22 @@ from ...utils.school_year import current_school_year_start_date
 
 
 class TrainingAmbassadorRole(models.Model):
-    """A student of a partner school who represents it: never a pro."""
+    """A student of a partner school who represents it: never a pro. She holds the role from her
+    request on, whatever the team decides: her account remembers it."""
+
+    class TrainingAmbassadorStatus(models.TextChoices):
+        PENDING = "pending", _("En attente")
+        APPROVED = "approved", _("Validée")
+        REJECTED = "rejected", _("Refusée")
 
     is_training_ambassador = models.BooleanField(
         default=False, verbose_name=_("est une ambassadrice étudiante")
+    )
+    training_ambassador_status = models.CharField(
+        max_length=8,
+        choices=TrainingAmbassadorStatus.choices,
+        blank=True,
+        verbose_name=_("demande d'ambassadorat"),
     )
 
     class Meta:
@@ -31,10 +43,21 @@ class TrainingAmbassadorRole(models.Model):
         ).first()
 
     @property
+    def is_approved_training_ambassador(self):
+        return (
+            self.is_training_ambassador
+            and self.training_ambassador_status == self.TrainingAmbassadorStatus.APPROVED
+        )
+
+    @property
     def may_become_training_ambassador(self):
-        """A student of a partner school this year may represent it, unless she is a pro."""
+        """A student of a partner school this year may represent it, unless she is a pro: again
+        when her request was rejected."""
         return (
             not self.is_pro
-            and not self.is_training_ambassador
+            and (
+                not self.is_training_ambassador
+                or self.training_ambassador_status == self.TrainingAmbassadorStatus.REJECTED
+            )
             and self.partner_school_training is not None
         )

@@ -41,9 +41,12 @@ class _Role(NamedTuple):
     contact_type: str
 
 
+# Read on the account: a training ambassador only counts once the team approved her request.
 _ROLES = {
     "is_pro": _Role("BREVO_PRO_LIST_ID", "Coalition TPT"),
-    "is_training_ambassador": _Role("BREVO_TRAINING_AMBASSADOR_LIST_ID", "Ambassadrice TPT"),
+    "is_approved_training_ambassador": _Role(
+        "BREVO_TRAINING_AMBASSADOR_LIST_ID", "Ambassadrice TPT"
+    ),
     "is_beneficiary": _Role("BREVO_BENEFICIARY_LIST_ID", "Beneficiaire TPT"),
 }
 

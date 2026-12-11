@@ -170,6 +170,25 @@ def test_brevo_list_ids_left_by_are_those_of_the_roles_she_does_not_hold(trainin
     assert brevo_list_ids_left_by(training_ambassador) == {42, 43}
 
 
+@pytest.mark.django_db
+@override_settings(
+    BREVO_PRO_LIST_ID=42, BREVO_BENEFICIARY_LIST_ID=43, BREVO_TRAINING_AMBASSADOR_LIST_ID=77
+)
+@pytest.mark.parametrize(
+    "status", [User.TrainingAmbassadorStatus.PENDING, User.TrainingAmbassadorStatus.REJECTED]
+)
+def test_a_training_ambassador_the_team_has_not_approved_is_in_none_of_its_lists(
+    ambassador_and_beneficiary, status
+):
+    ambassador_and_beneficiary.training_ambassador_status = status
+
+    assert brevo_list_ids_for(ambassador_and_beneficiary) == {43}
+    assert brevo_list_ids_left_by(ambassador_and_beneficiary) == {42, 77}
+    assert brevo_attributes_for(ambassador_and_beneficiary)["TYPES_DE_CONTACT"] == [
+        "Beneficiaire TPT"
+    ]
+
+
 @pytest.fixture
 def ambassador_and_beneficiary(training_ambassador):
     training_ambassador.is_beneficiary = True

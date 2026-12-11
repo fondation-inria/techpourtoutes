@@ -61,11 +61,54 @@ def test_a_beneficiary_studying_this_year_elsewhere_may_not(beneficiary, school)
     assert not beneficiary.may_become_training_ambassador
 
 
-def test_a_training_ambassador_may_not_become_one_again(beneficiary, higher_ed_school):
+@pytest.mark.parametrize(
+    "status", [User.TrainingAmbassadorStatus.PENDING, User.TrainingAmbassadorStatus.APPROVED]
+)
+def test_a_training_ambassador_may_not_become_one_again(beneficiary, higher_ed_school, status):
     _train(beneficiary, higher_ed_school, current_school_year_start_date())
     beneficiary.is_training_ambassador = True
+    beneficiary.training_ambassador_status = status
 
     assert not beneficiary.may_become_training_ambassador
+
+
+def test_a_student_whose_request_was_rejected_may_apply_again(beneficiary, higher_ed_school):
+    _train(beneficiary, higher_ed_school, current_school_year_start_date())
+    beneficiary.is_training_ambassador = True
+    beneficiary.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+
+    assert beneficiary.may_become_training_ambassador
+
+
+def test_a_student_whose_request_was_rejected_still_needs_a_partner_school(beneficiary):
+    beneficiary.is_training_ambassador = True
+    beneficiary.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+
+    assert not beneficiary.may_become_training_ambassador
+
+
+@pytest.mark.parametrize(
+    "status, approved",
+    [
+        (User.TrainingAmbassadorStatus.PENDING, False),
+        (User.TrainingAmbassadorStatus.APPROVED, True),
+        (User.TrainingAmbassadorStatus.REJECTED, False),
+    ],
+)
+def test_only_a_training_ambassador_the_team_approved_is_an_approved_one(
+    training_ambassador, status, approved
+):
+    training_ambassador.training_ambassador_status = status
+
+    assert training_ambassador.is_approved_training_ambassador is approved
+
+
+def test_an_approved_status_makes_no_training_ambassador_of_whoever_lost_the_role(
+    training_ambassador,
+):
+    training_ambassador.is_training_ambassador = False
+
+    assert not training_ambassador.is_approved_training_ambassador
 
 
 def test_a_pro_studying_at_a_partner_school_may_not(pro, higher_ed_school):
