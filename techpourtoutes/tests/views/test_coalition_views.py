@@ -62,6 +62,13 @@ def test_new_training_ambassador_sends_a_student_of_a_partner_school_to_her_scre
     assert response.context["cta_href"] == reverse("new_training_ambassador_role")
 
 
+@pytest.fixture
+def beneficiary_training_ambassador(beneficiary):
+    beneficiary.is_training_ambassador = True
+    beneficiary.save()
+    return beneficiary
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     ("user", "reason"),
@@ -72,6 +79,7 @@ def test_new_training_ambassador_sends_a_student_of_a_partner_school_to_her_scre
             "TechPourToutes en tant que professionnelle.",
         ),
         ("training_ambassador", "Vous êtes déjà ambassadrice étudiante."),
+        ("beneficiary_training_ambassador", "Tu es déjà ambassadrice étudiante."),
         (
             "beneficiary",
             "L&#x27;ambassadorat étudiant est réservé aux étudiantes du supérieur d&#x27;un "

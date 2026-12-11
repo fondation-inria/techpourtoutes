@@ -5,16 +5,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..forms import ManifesteSignatureForm
-from ..services.training_ambassador.sign_up_as_training_ambassador import NOT_A_PARTNER_SCHOOL
 from ..tasks import upsert_manifeste_signatory_task
+from ..utils.training_ambassador_refusal import refusal_reason
 
 MANIFESTE_TEMPLATE = "coalition/new_manifeste_signature.html"
-
-ALREADY_TRAINING_AMBASSADOR = "Vous êtes déjà ambassadrice étudiante."
-STUDENTS_ONLY = (
-    "L'ambassadorat étudiant est réservé aux étudiantes. Vous êtes inscrite sur TechPourToutes en "
-    "tant que professionnelle."
-)
 
 
 def coalition_home(request):
@@ -45,19 +39,13 @@ def new_training_ambassador(request):
 def _training_ambassador_cta_href(user):
     if not user.is_authenticated:
         return reverse("new_training_ambassador_inscription_funnel")
-    if user.may_become_training_ambassador:
+    if not refusal_reason(user):
         return reverse("new_training_ambassador_role")
     return None
 
 
 def _training_ambassador_refusal_reason(user):
-    if not user.is_authenticated or user.may_become_training_ambassador:
-        return ""
-    if user.is_training_ambassador:
-        return ALREADY_TRAINING_AMBASSADOR
-    if user.is_beneficiary:
-        return NOT_A_PARTNER_SCHOOL
-    return STUDENTS_ONLY
+    return refusal_reason(user) if user.is_authenticated else ""
 
 
 def new_structure_engagement(request):

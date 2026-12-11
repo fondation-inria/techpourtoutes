@@ -61,12 +61,36 @@ def test_new_training_ambassador_role_sends_a_beneficiary_of_another_school_back
     assert _messages(response) == [_NOT_A_PARTNER]
 
 
-def test_new_training_ambassador_role_is_for_beneficiaries_only(client, pro):
-    client.force_login(pro)
+@pytest.fixture
+def beneficiary_training_ambassador(partner_school_student):
+    partner_school_student.is_training_ambassador = True
+    partner_school_student.save()
+    return partner_school_student
+
+
+# The login sends here every account that typed its address in the ambassadors' funnel: each is
+# told why the screen is not for her.
+@pytest.mark.parametrize(
+    ("user", "reason"),
+    [
+        (
+            "pro",
+            "L'ambassadorat étudiant est réservé aux étudiantes. Vous êtes inscrite sur "
+            "TechPourToutes en tant que professionnelle.",
+        ),
+        ("training_ambassador", "Vous êtes déjà ambassadrice étudiante."),
+        ("beneficiary_training_ambassador", "Tu es déjà ambassadrice étudiante."),
+    ],
+)
+def test_new_training_ambassador_role_sends_anyone_else_back_with_why(
+    client, request, user, reason
+):
+    client.force_login(request.getfixturevalue(user))
 
     response = client.get(NEW_URL)
 
     assert response["Location"] == reverse("show_account")
+    assert _messages(response) == [reason]
 
 
 def test_create_training_ambassador_role_makes_her_a_training_ambassador(

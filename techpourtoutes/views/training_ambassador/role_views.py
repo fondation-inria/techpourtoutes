@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -7,16 +8,17 @@ from django.views.decorators.http import require_POST
 from ...decorators import beneficiary_required
 from ...forms import BeneficiaryTrainingAmbassadorForm
 from ...services.training_ambassador.sign_up_as_training_ambassador import (
-    NOT_A_PARTNER_SCHOOL,
     SignUpAsTrainingAmbassador,
 )
+from ...utils.training_ambassador_refusal import refusal_reason
 from ..beneficiary_views import relay_errors
 
 
-@beneficiary_required
+@login_required
 def new_training_ambassador_role(request):
-    if not request.user.may_become_training_ambassador:
-        messages.error(request, NOT_A_PARTNER_SCHOOL)
+    reason = refusal_reason(request.user)
+    if reason:
+        messages.error(request, reason)
         return redirect(reverse("show_account"))
     phone = request.user.phone
     form = BeneficiaryTrainingAmbassadorForm(initial={"phone": phone.as_national if phone else ""})
