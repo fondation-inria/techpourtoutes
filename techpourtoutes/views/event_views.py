@@ -40,7 +40,7 @@ _ADDITIONAL_INFORMATION_STEP = (
 
 @beneficiary_required
 def index_beneficiary_events(request):
-    events = request.user.beneficiary.saved_events
+    events = request.user.saved_events
     return render(
         request,
         "beneficiary/index_beneficiary_events.html",
@@ -54,7 +54,7 @@ def index_beneficiary_events(request):
 
 @pro_required
 def index_pro_events(request):
-    events = request.user.pro.events
+    events = request.user.events
     return render(
         request,
         "coalition/index_pro_events.html",
@@ -71,7 +71,7 @@ def index_pro_events(request):
 def new_event(request):
     """Renders `event_funnel.html` ;
     nothing is persisted until the last screen: the answers travel as hidden inputs."""
-    if not request.user.pro.structure_type:
+    if not request.user.structure_type:
         return _complete_profile_first(request)
     return _render(request, "coalition/funnels/event_funnel.html", _STEPS[0], {})
 
@@ -79,7 +79,7 @@ def new_event(request):
 @pro_required
 def edit_pro_additional_information(request):
     """Asks what her profile still lacks before she proposes or edits an event."""
-    form = ProAdditionalInformationForm(pro=request.user.pro)
+    form = ProAdditionalInformationForm(pro=request.user)
     return _render_additional_information(
         request, "coalition/funnels/edit_pro_additional_information.html", form
     )
@@ -88,7 +88,7 @@ def edit_pro_additional_information(request):
 @require_POST
 @pro_required
 def update_pro_additional_information(request):
-    pro = request.user.pro
+    pro = request.user
     form = ProAdditionalInformationForm(data=request.POST, pro=pro)
     if not form.is_valid():
         return _render_additional_information(request, _ADDITIONAL_INFORMATION_STEP, form)
@@ -100,8 +100,8 @@ def update_pro_additional_information(request):
 def edit_event(request, pk):
     """Renders `event_funnel.html`, opened on the answers the event already holds ;
     nothing is persisted until the last screen: the answers travel as hidden inputs."""
-    event = get_object_or_404(request.user.pro.events, pk=pk)
-    if not request.user.pro.structure_type:
+    event = get_object_or_404(request.user.events, pk=pk)
+    if not request.user.structure_type:
         return _complete_profile_first(request)
     answers = _answers_from(event)
     back = safe_url(request, request.GET.get("back", ""))
@@ -225,7 +225,7 @@ def _create(request):
     except _StepInterrupt as interrupt:
         return interrupt.response
 
-    result = CreateEvent(pro=request.user.pro, forms=forms)
+    result = CreateEvent(pro=request.user, forms=forms)
     return render(
         request, "coalition/funnels/partials/event/submitted.html", {"event": result.event}
     )
@@ -261,7 +261,7 @@ def _validated_answers(request):
 
 def _event_being_edited(request):
     try:
-        return request.user.pro.events.get(pk=request.POST.get("event", ""))
+        return request.user.events.get(pk=request.POST.get("event", ""))
     except Event.DoesNotExist, ValidationError:
         raise Http404
 
@@ -313,7 +313,7 @@ def _render(request, template, step, answers, *, form=None, confirming=False, qu
 def _initial(request, answers):
     """The organizer is only suggested until she has seen the details screen: from then on her
     answer is carried with the others, even left blank."""
-    return {"organizer": request.user.pro.default_event_organizer} | dict(answers.items())
+    return {"organizer": request.user.default_event_organizer} | dict(answers.items())
 
 
 def _carried(answers, step):

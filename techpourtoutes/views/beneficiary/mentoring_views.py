@@ -20,7 +20,7 @@ from ..beneficiary_views import (
 
 @beneficiary_required
 def mentoring_funnel(request):
-    beneficiary = request.user.beneficiary
+    beneficiary = request.user
     if beneficiary.is_registered_for_mentoring:
         messages.info(request, "Tu es déjà inscrite au programme de mentorat.")
         return redirect(reverse("show_account"))

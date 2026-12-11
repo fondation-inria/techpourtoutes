@@ -2,15 +2,16 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from .school import School
-from .structure_type import StructureType
-from .user import User
+from ..school import School
+from ..structure_type import StructureType
 
 # Created by migration 0056, which keeps its own copy of the name.
 EVENT_MODERATOR_GROUP_NAME = "Chargée de mission"
 
 
-class Pro(User):
+class ProRole(models.Model):
+    """What a pro answered and what she may do, on the account of whoever holds the role."""
+
     class Engagement(models.TextChoices):
         MENTOR = "mentor", _("mentorer")
         INTERNSHIPS = "internships", _("accueillir une stagiaire")
@@ -25,6 +26,7 @@ class Pro(User):
     WITHOUT_STRUCTURE = (StructureType.RETIRED, StructureType.JOBLESS)
     REPEATABLE_ENGAGEMENTS = (Engagement.SPONSOR, Engagement.WORKSHOPS)
 
+    is_pro = models.BooleanField(default=False, verbose_name=_("est une pro"))
     structure_type = models.CharField(
         max_length=30,
         choices=StructureType.choices,
@@ -51,13 +53,7 @@ class Pro(User):
     )
 
     class Meta:
-        verbose_name = _("pro")
-        verbose_name_plural = _("pros")
-
-    def save(self, *args, **kwargs):
-        if not self.pk:
-            self.set_unusable_password()
-        super().save(*args, **kwargs)
+        abstract = True
 
     def add_engagement(self, engagement):
         engagement = str(engagement)

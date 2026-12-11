@@ -28,10 +28,11 @@ class MakeuseProject(SlugFromTitleMixin, BaseModel):
     }
 
     beneficiary = models.ForeignKey(
-        "Beneficiary",
+        "User",
         null=True,
         blank=True,
         on_delete=models.CASCADE,
+        limit_choices_to={"is_beneficiary": True},
         related_name="makeuse_projects",
         verbose_name=_("bénéficiaire"),
     )
