@@ -129,16 +129,19 @@ def test_email_step_advances_to_identity(client):
     assert response.context["step"] == "identity"
 
 
-def test_an_existing_email_redirects_to_the_login_then_her_account(client, pro):
+def test_an_existing_email_redirects_to_the_login_then_the_screen_to_become_one(client, pro):
     response = _post_step(client, "email", {"email": pro.email})
 
     assert response["HX-Redirect"].startswith(reverse("login_request"))
-    assert f"next={quote(reverse('show_account'), safe='')}" in response["HX-Redirect"]
+    role_screen = reverse("new_training_ambassador_role")
+    assert f"next={quote(role_screen, safe='')}" in response["HX-Redirect"]
     assert _funnel(client).answers == {}
 
 
-def test_an_existing_beneficiary_of_a_partner_school_finds_her_screen_once_signed_in(
-    client, beneficiary, higher_ed_school, higher_ed_formation
+# Anyone may post any address: where it sends her must not tell whether its account may take
+# the ambassadorship, that is whether she is a young woman studying at a partner school.
+def test_an_existing_email_redirects_alike_whether_or_not_she_may_become_an_ambassador(
+    client, pro, beneficiary, higher_ed_school, higher_ed_formation
 ):
     TrainingExperience.objects.create(
         user=beneficiary,
@@ -148,11 +151,12 @@ def test_an_existing_beneficiary_of_a_partner_school_finds_her_screen_once_signe
         start_date=current_school_year_start_date(),
         end_date=current_school_year_end_date(),
     )
+    assert beneficiary.may_become_training_ambassador
 
-    response = _post_step(client, "email", {"email": beneficiary.email})
+    for_a_pro = _post_step(client, "email", {"email": pro.email})
+    for_a_student = _post_step(client, "email", {"email": beneficiary.email})
 
-    role_screen = reverse("new_training_ambassador_role")
-    assert f"next={quote(role_screen, safe='')}" in response["HX-Redirect"]
+    assert for_a_student["HX-Redirect"] == for_a_pro["HX-Redirect"]
 
 
 def test_identity_step_asks_her_civility_and_the_manifeste(client):
