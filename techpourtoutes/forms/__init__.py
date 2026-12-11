@@ -1,10 +1,10 @@
 from .account import (
     BeneficiaryEditUserForm,
     BeneficiaryLegalRepEditForm,
-    BeneficiaryTrainingExperienceForm,
     DestroyUserForm,
     ProEditUserForm,
-    ProTrainingExperienceForm,
+    TrainingAmbassadorMissingInformationForm,
+    TrainingExperienceForm,
     UserCommunicationForm,
     UserEmailChangeForm,
 )
@@ -18,25 +18,29 @@ from .beneficiary_inscription import (
     BeneficiaryMakeuseProjectSubmissionForm,
     BeneficiaryMentoringSignUpForm,
     BeneficiaryStudyStatusForm,
+    BeneficiaryTrainingAmbassadorForm,
     BeneficiaryTrainingAmbassadorRequestForm,
     StudyStatus,
 )
+from .coalition_inscription import CoalitionEmailForm, CoalitionIdentityForm
 from .event import EventDetailsForm, EventLocationForm, EventSubcategoryForm
 from .legal_representative_authorization_form import LegalRepresentativeAuthorizationForm
 from .manifeste_signature_form import ManifesteSignatureForm
 from .pro_inscription import (
     ProAdditionalInformationForm,
-    ProEmailForm,
     ProEngagementsForm,
-    ProIdentityForm,
     ProSponsorForm,
-    ProTrainingAmbassadorForm,
     ProWorkshopRequestForm,
+)
+from .training_ambassador_inscription import (
+    TrainingAmbassadorStudiesForm,
 )
 from .upcoming_feature_notification_form import UpcomingFeatureNotificationForm
 
 __all__ = [
     "BeneficiaryEmailForm",
+    "CoalitionEmailForm",
+    "CoalitionIdentityForm",
     "BeneficiaryHigherEducationTrainingExperienceForm",
     "BeneficiaryHighSchoolTrainingExperienceForm",
     "BeneficiaryIdentityForm",
@@ -44,13 +48,16 @@ __all__ = [
     "BeneficiaryMakeuseProjectSubmissionForm",
     "BeneficiaryMentoringSignUpForm",
     "BeneficiaryStudyStatusForm",
+    "BeneficiaryTrainingAmbassadorForm",
     "BeneficiaryTrainingAmbassadorRequestForm",
     "BeneficiaryLegalRepEditForm",
     "BeneficiaryEditUserForm",
-    "BeneficiaryTrainingExperienceForm",
+    "TrainingExperienceForm",
     "UserCommunicationForm",
     "StudyStatus",
     "DestroyUserForm",
+    "TrainingAmbassadorMissingInformationForm",
+    "TrainingAmbassadorStudiesForm",
     "UserEmailChangeForm",
     "UpcomingFeatureNotificationForm",
     "EventSubcategoryForm",
@@ -60,13 +67,9 @@ __all__ = [
     "LoginRequestForm",
     "ManifesteSignatureForm",
     "ProEditUserForm",
-    "ProEmailForm",
     "ProEngagementsForm",
-    "ProIdentityForm",
     "ProAdditionalInformationForm",
     "ProSponsorForm",
-    "ProTrainingAmbassadorForm",
     "ProWorkshopRequestForm",
-    "ProTrainingExperienceForm",
     "VerificationCodeForm",
 ]

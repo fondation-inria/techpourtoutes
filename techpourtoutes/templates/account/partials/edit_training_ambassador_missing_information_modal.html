@@ -1,0 +1,27 @@
+<c-components.modal title="Mise à jour de votre profil" :blocking="True">
+    <p class="mt-4 text-center text-sm">
+        TechPourToutes vous permet de bénéficier d'un accompagnement spécifique si vous êtes une fille de moins de 26 ans. Pour cela, veuillez renseigner votre date de naissance et votre niveau actuel d'étude.
+    </p>
+    <c-patterns.form
+        url="{% url 'update_training_ambassador_missing_information' %}"
+        hx-post="{% url 'update_training_ambassador_missing_information' %}"
+        hx-target="#training-ambassador-missing-information"
+        hx-swap="innerHTML"
+        outer_class="mt-6">
+        <c-components.card title="Informations manquantes" title_bg="yellow" nobg=True class="border-2 border-primary">
+            <div class="flex flex-col gap-4 mt-4">
+                <c-components.form_fields.input field=form.birth_date type="date" />
+                <c-components.form_fields.select field=form.level />
+            </div>
+        </c-components.card>
+        <div class="flex justify-center">
+            <c-components.button label="Compléter mon profil" type="submit" variant="primary" />
+        </div>
+    </c-patterns.form>
+    {# Nothing else on the site opens until she answers, but she may still leave it. #}
+    <c-patterns.form url="{% url 'destroy_session' %}" outer_class="mt-2">
+        <div class="flex justify-center">
+            <c-components.button label="Se déconnecter" type="submit" variant="tertiary" />
+        </div>
+    </c-patterns.form>
+</c-components.modal>

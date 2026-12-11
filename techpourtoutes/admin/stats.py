@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from techpourtoutes.models import Beneficiary, Formation, Pro, School, User
+from techpourtoutes.models import Beneficiary, Formation, Pro, School, TrainingAmbassador, User
 
 STATS_PERIOD_DAYS = 30
 
@@ -14,6 +14,7 @@ def users_stats():
         "breakdown": [
             _stat("Bénéficiaires", Beneficiary.objects.all(), since),
             _stat("Pros", Pro.objects.all(), since),
+            _stat("Ambassadrices étudiantes", TrainingAmbassador.objects.all(), since),
         ],
     }
 
@@ -25,11 +26,6 @@ def pro_stats():
         "breakdown": [
             _stat(
                 "Mentors", Pro.objects.filter(engagements__contains=[Pro.Engagement.MENTOR]), since
-            ),
-            _stat(
-                "Ambassadrices étudiantes",
-                Pro.objects.filter(engagements__contains=[Pro.Engagement.TRAINING_AMBASSADOR]),
-                since,
             ),
             _stat(
                 "Proposition de mécénat",

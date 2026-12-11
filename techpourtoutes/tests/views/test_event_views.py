@@ -125,8 +125,9 @@ def test_edit_pro_additional_information_posts_on_to_where_she_was_going(client,
 
 
 @pytest.mark.django_db
-def test_edit_pro_additional_information_is_reserved_to_pros(client, beneficiary):
-    client.force_login(beneficiary)
+@pytest.mark.parametrize("account", ["beneficiary", "training_ambassador"])
+def test_edit_pro_additional_information_is_reserved_to_pros(client, request, account):
+    client.force_login(request.getfixturevalue(account))
 
     response = client.get(EDIT_ADDITIONAL_INFORMATION_URL, follow=True)
 
@@ -197,10 +198,12 @@ def test_update_pro_additional_information_rejects_a_get(client, pro):
 
 
 @pytest.mark.django_db
-def test_the_funnel_is_reserved_to_pros(client, beneficiary):
-    client.force_login(beneficiary)
+@pytest.mark.parametrize("account", ["beneficiary", "training_ambassador"])
+@pytest.mark.parametrize("url", [NEW_EVENT_URL, reverse("index_pro_events")])
+def test_the_event_pages_are_reserved_to_pros(client, request, account, url):
+    client.force_login(request.getfixturevalue(account))
 
-    response = client.get(NEW_EVENT_URL, follow=True)
+    response = client.get(url, follow=True)
 
     assert response.redirect_chain[-1][0] == reverse("show_account")
     assert any("réservée aux professionnelles" in str(m) for m in response.context["messages"])

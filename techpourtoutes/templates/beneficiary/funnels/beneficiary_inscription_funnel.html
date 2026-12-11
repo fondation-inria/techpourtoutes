@@ -1,8 +1,10 @@
 <c-layout.base
     variant="funnel"
     title="Rejoins le club TechPourToutes !"
-    back="{{ back }}"
-    hero>
+    back="{{ back }}">
     {# The page opens on the step she reached; every step after it arrives through htmx. #}
     {% include step_template %}
+    <c-slot name="right">
+        {% include "beneficiary/funnels/partials/inscription/aside.html" %}
+    </c-slot>
 </c-layout.base>

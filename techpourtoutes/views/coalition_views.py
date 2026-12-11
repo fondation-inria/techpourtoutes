@@ -1,10 +1,12 @@
 from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..forms import ManifesteSignatureForm
 from ..tasks import upsert_manifeste_signatory_task
+from ..utils.training_ambassador_refusal import refusal_reason
 
 MANIFESTE_TEMPLATE = "coalition/new_manifeste_signature.html"
 
@@ -22,7 +24,28 @@ def new_work_ambassador(request):
 
 
 def new_training_ambassador(request):
-    return render(request, "coalition/new_training_ambassador.html", {})
+    return render(
+        request,
+        "coalition/new_training_ambassador.html",
+        {
+            "cta_href": _training_ambassador_cta_href(request.user),
+            "refusal_reason": _training_ambassador_refusal_reason(request.user),
+        },
+    )
+
+
+# A visitor signs up through her own funnel, a beneficiary of a partner school from her account;
+# anybody else sees the button disabled, with the reason.
+def _training_ambassador_cta_href(user):
+    if not user.is_authenticated:
+        return reverse("new_training_ambassador_inscription_funnel")
+    if not refusal_reason(user):
+        return reverse("new_training_ambassador_role")
+    return None
+
+
+def _training_ambassador_refusal_reason(user):
+    return refusal_reason(user) if user.is_authenticated else ""
 
 
 def new_structure_engagement(request):

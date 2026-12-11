@@ -80,6 +80,13 @@ def test_create_beneficiary_saves_beneficiary_with_expected_fields():
 
 
 @pytest.mark.django_db
+def test_create_beneficiary_saves_the_phone_she_gave_with_her_identity():
+    _create_beneficiary(phone="+33698765432")
+
+    assert Beneficiary.objects.get(email="lea@example.com").phone == "+33698765432"
+
+
+@pytest.mark.django_db
 def test_create_beneficiary_saves_training_experience():
     form = _training_experience_form()
 

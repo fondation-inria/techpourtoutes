@@ -24,7 +24,7 @@ def test_sync_brevo_contact_calls_client_upsert(pro, mock_brevo_client):
     mock_brevo_client.upsert_contact.assert_called_once()
     call_kwargs = mock_brevo_client.upsert_contact.call_args.kwargs
     assert call_kwargs["ext_id"] == str(pro.pk)
-    assert call_kwargs["list_id"] == 42
+    assert call_kwargs["list_ids"] == [42]
     assert call_kwargs["attributes"]["EMAIL"] == "alice@example.com"
 
 
@@ -75,3 +75,48 @@ def test_sync_brevo_contact_fails_on_non_sms_api_error(pro, mock_brevo_client):
 
     assert result.failure
     assert result.error_kind is ErrorKind.TRANSIENT
+
+
+@pytest.mark.django_db
+@override_settings(
+    BREVO_PRO_LIST_ID=42, BREVO_TRAINING_AMBASSADOR_LIST_ID=77, BREVO_MANIFESTE_LIST_ID=16
+)
+def test_sync_brevo_contact_takes_her_out_of_the_list_of_a_role_she_left(
+    training_ambassador, mock_brevo_client
+):
+    mock_brevo_client.get_contact.return_value.list_ids = [16, 42, 77]
+
+    result = SyncBrevoContact(instance=training_ambassador)
+
+    assert result.success
+    assert mock_brevo_client.upsert_contact.call_args.kwargs["list_ids"] == [77]
+    mock_brevo_client.remove_contact_from_list.assert_called_once_with(
+        ext_id=str(training_ambassador.pk), list_id=42
+    )
+
+
+@pytest.mark.django_db
+@override_settings(BREVO_PRO_LIST_ID=42, BREVO_TRAINING_AMBASSADOR_LIST_ID=77)
+def test_sync_brevo_contact_leaves_her_lists_alone_when_she_left_no_role(pro, mock_brevo_client):
+    mock_brevo_client.get_contact.return_value.list_ids = [16, 42]
+
+    SyncBrevoContact(instance=pro)
+
+    mock_brevo_client.remove_contact_from_list.assert_not_called()
+
+
+@pytest.mark.django_db
+@override_settings(
+    BREVO_PRO_LIST_ID=42, BREVO_BENEFICIARY_LIST_ID=43, BREVO_TRAINING_AMBASSADOR_LIST_ID=77
+)
+def test_sync_brevo_contact_puts_an_account_with_two_roles_in_both_lists(
+    training_ambassador, mock_brevo_client
+):
+    training_ambassador.is_beneficiary = True
+    training_ambassador.save()
+    mock_brevo_client.get_contact.return_value.list_ids = [43, 77]
+
+    SyncBrevoContact(instance=training_ambassador)
+
+    assert mock_brevo_client.upsert_contact.call_args.kwargs["list_ids"] == [43, 77]
+    mock_brevo_client.remove_contact_from_list.assert_not_called()

@@ -25,13 +25,13 @@ class ConsortiumMailer(BaseMailer):
         )
 
     @classmethod
-    def training_ambassador_signed_up(cls, *, pro, training_experience):
-        engagement_label = Pro.Engagement("training_ambassador").label
+    def training_ambassador_signed_up(cls, *, training_ambassador, training_experience):
+        engagement_label = "devenir ambassadrice étudiante"
         cls.send_mail(
             subject=f"Une nouvelle demande pour {engagement_label}",
             recipient_list=settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS,
             context={
-                "pro": pro,
+                "training_ambassador": training_ambassador,
                 "training_experience": training_experience,
                 "engagement": engagement_label,
             },

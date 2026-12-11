@@ -114,13 +114,17 @@ def test_pro_signed_up_without_a_structure_names_none(pro):
 @override_settings(
     COALITION_TRAINING_AMBASSADOR_RECIPIENTS=["training@example.com"],
 )
-def test_training_ambassador_signed_up_includes_experience_in_body(pro, higher_ed_school):
+def test_training_ambassador_signed_up_includes_experience_in_body(
+    training_ambassador, higher_ed_school
+):
     formation = Formation(onisep_id="9701", name="Master IA")
     formation.save()
     experience = TrainingExperience.objects.create(
-        user=pro, school=higher_ed_school, formation=formation
+        user=training_ambassador, school=higher_ed_school, formation=formation
     )
-    ConsortiumMailer.training_ambassador_signed_up(pro=pro, training_experience=experience)
+    ConsortiumMailer.training_ambassador_signed_up(
+        training_ambassador=training_ambassador, training_experience=experience
+    )
 
     message = mail.outbox[0]
     assert message.to == ["training@example.com"]

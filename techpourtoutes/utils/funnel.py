@@ -81,6 +81,11 @@ class FunnelSession:
         state = self._state()
         return _merged(state["values"], state["steps"])
 
+    @property
+    def values(self):
+        """What the server set through `update`: unlike `answers`, nothing posted overrides it."""
+        return self._state()["values"]
+
     def answers_with(self, step, data):
         """The answers as they would be once `step` is replaced by `data`, without saving them."""
         state = self._state()
@@ -100,6 +105,11 @@ class FunnelSession:
 
     def save_step(self, step, data):
         self._write(steps={**self._state()["steps"], step: self._answers_in(data)})
+
+    def forget_step(self, step):
+        """Drops the answers of `step`, as if it had never been answered."""
+        steps = self._state()["steps"]
+        self._write(steps={name: answers for name, answers in steps.items() if name != step})
 
     def update(self, **values):
         self._write(values={**self._state()["values"], **values})

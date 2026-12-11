@@ -1,8 +1,8 @@
 """What an engagement button does for whoever sees it.
 A pro who may not take the engagement on sees it disabled, with the reason; one who already
 took it on gets no button, but for the ones she may give again and the mentors, sent to their
-space. `next` is where a failed addition sends her back, with its message; success leads to her
-account.
+space. A training ambassador, never a pro, sees the pros' engagements disabled. `next` is where
+a failed addition sends her back, with its message; success leads to her account.
 """
 
 from typing import NamedTuple
@@ -16,7 +16,7 @@ from ..utils.pro_engagement_screens import screen_for
 
 register = template.Library()
 
-BENEFICIARY_REFUSAL_REASON = _(
+REFUSAL_REASON = _(
     "Cet engagement est réservé aux professionnelles. Tu es inscrite sur TechPourToutes en tant "
     "que lycéenne ou étudiante."
 )
@@ -39,14 +39,14 @@ def pro_engagement_action(user, engagement):
     if engagement == Pro.Engagement.MOBILIZE_STRUCTURE:
         return _NO_BUTTON
     if not user.is_pro:
-        return EngagementAction("disabled", BENEFICIARY_REFUSAL_REASON)
+        return EngagementAction("disabled", REFUSAL_REASON)
     return _pro_engagement_action(user, engagement)
 
 
 @register.simple_tag
 def beneficiary_refusal_reason():
     """For the buttons kept for pros that are no engagement, such as events or internships."""
-    return BENEFICIARY_REFUSAL_REASON
+    return REFUSAL_REASON
 
 
 def _pro_engagement_action(pro, engagement):

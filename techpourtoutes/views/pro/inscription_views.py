@@ -6,11 +6,10 @@ from django.urls import reverse
 from django.utils.http import urlencode
 
 from ...forms import (
+    CoalitionEmailForm,
+    CoalitionIdentityForm,
     ProAdditionalInformationForm,
-    ProEmailForm,
     ProEngagementsForm,
-    ProIdentityForm,
-    ProTrainingAmbassadorForm,
     ProWorkshopRequestForm,
     VerificationCodeForm,
 )
@@ -109,7 +108,6 @@ def _create_pro(request):
     result = CreatePro(
         identity=validated["email"] | validated["identity"],
         engagements=validated["engagements"],
-        training_ambassador_form=validated.get("training_ambassador"),
         workshop_request_form=validated.get("workshop_request"),
         additional_information=validated.get("additional_information"),
     )
@@ -193,7 +191,7 @@ class _StepInterrupt(Exception):
 
 
 def _validate_email(request, answers):
-    form = ProEmailForm(data=answers)
+    form = CoalitionEmailForm(data=answers)
     if not form.is_valid():
         raise _StepInterrupt(_render_step(request, "email", form=form))
     existing_user = User.objects.filter(email=form.cleaned_data["email"]).first()
@@ -235,20 +233,18 @@ def _after_login(request, user):
 
 
 _STEP_FORMS = {
-    "email": ProEmailForm,
-    "identity": ProIdentityForm,
+    "email": CoalitionEmailForm,
+    "identity": CoalitionIdentityForm,
     "engagements": ProEngagementsForm,
-    "training_ambassador": ProTrainingAmbassadorForm,
     "workshop_request": ProWorkshopRequestForm,
     "additional_information": ProAdditionalInformationForm,
 }
 
-# The training ambassador and workshop screens hand over their form: it saves what they ask.
+# The workshop screen hands over its form: it saves what it asks.
 _STEP_VALIDATORS = {
     "email": _validate_email,
     "identity": _cleaned("identity"),
     "engagements": _cleaned("engagements"),
-    "training_ambassador": _validated("training_ambassador"),
     "workshop_request": _validated("workshop_request"),
     "additional_information": _cleaned("additional_information"),
 }
@@ -266,11 +262,7 @@ def _preselected_engagement(engagement):
 
 
 def _asks_additional_information(answers):
-    others = (
-        set(_engagements(answers))
-        - {Pro.Engagement.TRAINING_AMBASSADOR, Pro.Engagement.WORKSHOPS}
-        - {EVENTS}
-    )
+    others = set(_engagements(answers)) - {Pro.Engagement.WORKSHOPS} - {EVENTS}
     return bool(others) or _engagements(answers) == [EVENTS]
 
 
@@ -279,14 +271,10 @@ _FUNNEL = FunnelSteps(
         "email",
         "identity",
         "engagements",
-        "training_ambassador",
         "workshop_request",
         "additional_information",
     ),
     optional={
-        "training_ambassador": lambda answers: (
-            Pro.Engagement.TRAINING_AMBASSADOR in _engagements(answers)
-        ),
         "workshop_request": lambda answers: Pro.Engagement.WORKSHOPS in _engagements(answers),
         "additional_information": _asks_additional_information,
     },

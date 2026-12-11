@@ -16,7 +16,7 @@ from phonenumber_field.modelfields import PhoneNumberField
 from techpourtoutes.validators import POSTAL_CODE_VALIDATOR
 
 from .base import BaseModel
-from .roles import BeneficiaryRole, ProRole
+from .roles import BeneficiaryRole, ProRole, TrainingAmbassadorRole
 
 LOGIN_TOKEN_TTL = timedelta(hours=1)
 VERIFICATION_CODE_TTL = timedelta(minutes=15)
@@ -42,7 +42,7 @@ class RoleManager(UserManager):
         return queryset.filter(is_active=True) if self.active_only else queryset
 
 
-class User(BaseModel, ProRole, BeneficiaryRole, AbstractUser):
+class User(BaseModel, ProRole, TrainingAmbassadorRole, BeneficiaryRole, AbstractUser):
     """One account per person. A role is a flag and the fields that go with it, gathered from its
     mixin: an account may hold several, or none."""
 
@@ -62,6 +62,9 @@ class User(BaseModel, ProRole, BeneficiaryRole, AbstractUser):
         max_length=10, choices=Civility.choices, blank=True, verbose_name=_("civilité")
     )
     birth_date = models.DateField(null=True, blank=True, verbose_name=_("date de naissance"))
+    manifesto_signed_at = models.DateTimeField(
+        null=True, blank=True, verbose_name=_("a adhéré au manifeste le")
+    )
     login_token_hash = models.CharField(
         max_length=64,
         blank=True,
@@ -146,6 +149,11 @@ class User(BaseModel, ProRole, BeneficiaryRole, AbstractUser):
         self.email = self.email.lower()
         self.username = (self.username or self.email).lower()
         super().save(*args, **kwargs)
+
+    @property
+    def has_training_path(self):
+        """Beneficiaries and training ambassadors keep their training, year by year."""
+        return self.is_beneficiary or self.is_training_ambassador
 
     @property
     def full_name(self):
@@ -306,6 +314,25 @@ class Pro(User):
     def save(self, *args, **kwargs):
         if self._state.adding:
             self.is_pro = True
+            self.set_unusable_password()
+        super().save(*args, **kwargs)
+
+
+class TrainingAmbassador(User):
+    """The accounts holding the training ambassador role: their admin pages, and how one is
+    created."""
+
+    objects = RoleManager("is_training_ambassador")
+    all_objects = RoleManager("is_training_ambassador", active_only=False)
+
+    class Meta:
+        proxy = True
+        verbose_name = _("ambassadrice étudiante")
+        verbose_name_plural = _("ambassadrices étudiantes")
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.is_training_ambassador = True
             self.set_unusable_password()
         super().save(*args, **kwargs)
 

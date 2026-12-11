@@ -693,6 +693,14 @@ def test_moderated_by_gives_a_moderator_the_events_of_the_teams_she_belongs_to(s
 
 
 @pytest.mark.django_db
+def test_only_a_pro_proposes_an_event(training_ambassador):
+    with pytest.raises(ValidationError) as error:
+        build_event(training_ambassador).save()
+
+    assert "created_by" in error.value.message_dict
+
+
+@pytest.mark.django_db
 def test_moderated_by_gives_a_superuser_every_event(pro):
     """Those of a pro who never gave her type of structure included: no team follows them."""
     build_event(pro).save()

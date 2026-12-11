@@ -9,7 +9,6 @@ from django.views.decorators.http import require_POST
 from ...forms import (
     ProAdditionalInformationForm,
     ProSponsorForm,
-    ProTrainingAmbassadorForm,
     ProWorkshopRequestForm,
 )
 from ...models import Pro
@@ -80,8 +79,6 @@ def _origin_page(request, url):
 
 
 def _form(step, pro, data=None):
-    if step == "training_ambassador":
-        return ProTrainingAmbassadorForm(data=data)
     if step == "workshop_request":
         return ProWorkshopRequestForm(data=data)
     if step == "additional_information":
@@ -92,8 +89,6 @@ def _form(step, pro, data=None):
 
 
 def _screen_answers(step, form):
-    if step == "training_ambassador":
-        return {"training_ambassador_form": form}
     if step == "workshop_request":
         return {"workshop_request_form": form}
     if step == "additional_information":

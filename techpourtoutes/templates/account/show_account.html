@@ -3,21 +3,145 @@
     <c-components.title title="Mon compte" title_bg="yellow" />
 
     <div class="grid w-full grid-cols-1 md:grid-cols-2 gap-6 *:h-58">
+        {% if user.jobirl_user_id %}
+            <c-components.card-link color="yellow" title="Mentorat" button="Rejoindre mon espace mentorat" href="{% url "login_to_jobirl" %}" target="_blank">
+                    {% politeness "Retrouvez" "Retrouve" %} les échanges avec {% if is_beneficiary %}ta mentore{% else %}votre mentorée{% endif %} et des conseils directement dans l'espace dédié.
+            </c-components.card-link>
+        {% elif is_beneficiary and user.legal_representative_authorization %}
+            <c-components.card-link color="yellow" title="Mentorat" button="Rejoindre mon espace mentorat" :disabled="True">
+                Nous avons bien reçu ta demande. Nous sommes en attente de l'autorisation de la personne responsable légale.
+            </c-components.card-link>
+        {% elif is_beneficiary %}
+            <c-components.card-link color="yellow" title="Mentorat" button="S'inscrire au mentorat" href="{% url "mentoring_funnel" %}">
+                TechPourToutes propose un programme de mentorat de 6 mois, 100% gratuit et digital.
+            </c-components.card-link>
+        {% elif is_pro %}
+            <c-components.card-link color="yellow" title="Mentorat" button="Mentorer" href="{% url "new_mentor" %}">
+                TechPourToutes propose un programme de mentorat de 6 mois, 100% gratuit et digital.
+            </c-components.card-link>
+        {% endif %}
+
+        {% if is_beneficiary and not is_training_ambassador %}
+            {% if user.may_become_training_ambassador %}
+                <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Devenir ambassadrice" href="{% url "new_training_ambassador_role" %}">
+                    Étudiante dans une formation numérique, viens représenter ton école et transmettre ta passion à des lycéennes ou d'autres étudiantes.
+                </c-components.card-link>
+            {% endif %}
+            {% if user.has_requested_training_ambassador %}
+                <c-components.card-link color="orange" title="Tes échanges"
+                                        button="Échanger avec une ambassadrice"
+                                        :disabled="True">
+                    Tu as demandé à être mise en relation avec une ambassadrice étudiante.
+                </c-components.card-link>
+            {% else %}
+                <c-components.card-link color="orange" title="Tes échanges"
+                                        button="Échanger avec une ambassadrice"
+                                        href="{% url "new_training_ambassador_request" %}">
+                    TechPourToutes peut te mettre en relation avec une étudiante pour que tu puisses lui poser toutes tes questions sur les études dans la tech.
+                </c-components.card-link>
+            {% endif %}
+        {% endif %}
+
+        {% if is_training_ambassador %}
+            <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" href="{% url "new_upcoming_feature_notification" %}">
+                {% politeness "Retrouvez" "Retrouve" %} toutes les ambassadrices étudiantes sur un serveur Discord dédié. {% politeness "Venez" "Viens" %} discuter avec d'autres étudiantes ou camarades, tout se joue sur Discord&nbsp;!
+            </c-components.card-link>
+        {% endif %}
+
+
+        {% if is_pro %}
+            {% if user.events.upcoming.approved.exists %}
+                <c-components.card-link color="blue" title="Événements"
+                                        button="Gérer mes événements"
+                                        href="{% url "index_pro_events" %}">
+                {% with approved_upcoming_event_count=user.events.upcoming.approved.count %}
+                    Vous avez {{ approved_upcoming_event_count }} événement{% if approved_upcoming_event_count > 1 %}s{% endif %} en cours ou à venir.
+                {% endwith %}
+                </c-components.card-link>
+            {% else %}
+                <c-components.card-link color="blue" title="Événements"
+                                        button="Proposer un événement"
+                                        href="{% url "index_pro_events" %}">
+                    TechPourToutes vous permet de mettre en avant vos salons, portes ouvertes, hackathons, stages de renforcement de compétences, etc.
+                </c-components.card-link>
+            {% endif %}
+        {% endif %}
+
+        {% if is_beneficiary %}
+            <c-components.card-link color="green" title="Opportunités"
+                                    button="Mes opportunités"
+                                    href="{% url "index_beneficiary_job_postings" %}">
+                Trouve ta voie dans la tech grâce aux nombreuses offres de stage, d'alternance et d'emploi proposées par TechPourToutes.
+            </c-components.card-link>
+        {% elif is_pro %}
+            <c-components.card-link color="green" title="Stages &amp; alternances" button="Découvrir les stages et alternances" href="{% url "new_internship" %}">
+                Recrutez des jeunes femmes motivées et faites-leur découvrir votre métier lors d'un stage de 1 à 2 semaines ou sur plusieurs mois.
+            </c-components.card-link>
+        {% endif %}
+
+        {% if is_beneficiary %}
+            <c-components.card-link color="blue" title="Événements"
+                                    button="Mes événements"
+                                    href="{% url "index_beneficiary_events" %}">
+                {% if user.saved_events.approved.upcoming.exists %}
+                    {% with upcoming_event_count=user.saved_events.approved.upcoming.count %}
+                        Tu as {{ upcoming_event_count }} événement{% if upcoming_event_count > 1 %}s{% endif %} enregistré{% if upcoming_event_count > 1 %}s{% endif %}.
+                    {% endwith %}
+                {% else %}
+                    Retrouve tes événements enregistrés et découvre d'autres événements susceptibles de t'intéresser.
+                {% endif %}
+            </c-components.card-link>
+        {% endif %}
+
+        {% if is_pro %}
+            {% if user.has_workshops %}
+                <c-components.card-link color="purple" title="Ateliers en classe" button="Demander un nouvel atelier" href="{% url "new_workshop_request" %}">
+                    {% with request_count=user.workshop_requests.count %}
+                        Vous avez soumis {{ request_count }} demande{% if request_count > 1 %}s{% endif %} d'atelier.
+                    {% endwith %}
+                </c-components.card-link>
+            {% else %}
+                <c-components.card-link color="purple" title="Ateliers en classe" button="Découvrir les ateliers" href="{% url "new_workshop_request" %}">
+                    Au collège ou au lycée, prenez le temps d'aborder le numérique autrement à l'école grâce à nos différents formats d'ateliers.
+                </c-components.card-link>
+            {% endif %}
+        {% endif %}
+
+        {% if is_beneficiary %}
+            <c-components.card-link color="purple" title="Projet makeuses"
+                                    button="Proposer un projet"
+                                    href="{% url "new_makeuse_project_submission" %}">
+                Tu as réalisé un projet tech dont tu es fière&nbsp;? TechPourToutes te permet de le valoriser auprès de la communauté.
+            </c-components.card-link>
+        {% endif %}
+
+        {% if is_pro %}
+            {% if user.is_work_ambassador %}
+                <c-components.card-link color="orange" title="Ambassadorat métier" button="Rejoindre le forum" href="{% url "new_upcoming_feature_notification" %}">
+                    Retrouvez vos discussions en cours et participez à de nouveaux échanges.
+                </c-components.card-link>
+            {% else %}
+                <c-components.card-link color="orange" title="Ambassadorat métier" button="Découvrir l'ambassadorat métier" href="{% url "new_work_ambassador" %}">
+                    Venez présenter votre métier à des lycéennes ou des étudiantes qui ont besoin de vous pour ouvrir leurs imaginaires.
+                </c-components.card-link>
+            {% endif %}
+        {% endif %}
+
         <c-components.card-link color="white" title="Profil" button="Modifier" aria-label="Modifier le profil" href="{% url "show_user" %}">
             {% politeness "Retrouvez vos" "Retrouve tes" %} informations personnelles et {% politeness "vos" "tes" %} préférences de compte.
         </c-components.card-link>
 
-        {% if is_beneficiary %}
-            {% include "account/partials/beneficiary_cards.html" %}
-        {% endif %}
-
-        {% if is_pro %}
-            {% include "account/partials/pro_cards.html" %}
+        {% if user.is_staff %}
+            <c-components.card-link color="white" title="Admin" button="Accéder à l'espace admin" href="{% url "admin:index" %}">
+                Retrouvez l'espace dédié à l'administration de TechPourToutes.
+            </c-components.card-link>
         {% endif %}
     </div>
 
     {% if show_welcome_modal %}
-        {% if is_pro %}
+        {% if show_welcome_modal == "training_ambassador" %}
+            {% include "coalition/partials/training_ambassador_welcome_modal.html" %}
+        {% elif is_pro %}
             {% include "coalition/partials/welcome_modal.html" %}
         {% else %}
             {% include "beneficiary/partials/welcome_modal.html" %}

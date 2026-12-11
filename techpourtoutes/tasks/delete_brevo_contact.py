@@ -6,7 +6,7 @@ from ._retry import RETRY_KWARGS, raise_failure
 
 
 @shared_task(bind=True, **RETRY_KWARGS)
-def delete_brevo_contact_task(self, ext_id: str, list_id: int):
-    result = DeleteBrevoContact(ext_id=ext_id, list_id=list_id)
+def delete_brevo_contact_task(self, ext_id: str, list_ids: list[int]):
+    result = DeleteBrevoContact(ext_id=ext_id, list_ids=list_ids)
     if result.failure:
         raise_failure(result)

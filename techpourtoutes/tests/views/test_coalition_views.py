@@ -4,8 +4,12 @@ import pytest
 from django.test import override_settings
 from django.urls import reverse
 
-from techpourtoutes.models import User
-from techpourtoutes.templatetags.pro_engagements import BENEFICIARY_REFUSAL_REASON
+from techpourtoutes.models import Level, TrainingExperience, User
+from techpourtoutes.templatetags.pro_engagements import REFUSAL_REASON
+from techpourtoutes.utils.school_year import (
+    current_school_year_end_date,
+    current_school_year_start_date,
+)
 
 
 @pytest.mark.django_db
@@ -29,6 +33,72 @@ def test_new_work_ambassador_get(client):
 @pytest.mark.django_db
 def test_new_training_ambassador_get(client):
     assert client.get(reverse("new_training_ambassador")).status_code == 200
+
+
+@pytest.mark.django_db
+def test_new_training_ambassador_sends_a_visitor_to_her_funnel(client):
+    response = client.get(reverse("new_training_ambassador"))
+
+    assert response.context["cta_href"] == reverse("new_training_ambassador_inscription_funnel")
+    assert "Je deviens ambassadrice" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_new_training_ambassador_sends_a_student_of_a_partner_school_to_her_screen(
+    client, beneficiary, higher_ed_school
+):
+    TrainingExperience.objects.create(
+        user=beneficiary,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Licence informatique",
+        level=Level.BAC_3,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    client.force_login(beneficiary)
+
+    response = client.get(reverse("new_training_ambassador"))
+
+    assert response.context["cta_href"] == reverse("new_training_ambassador_role")
+
+
+@pytest.fixture
+def beneficiary_training_ambassador(beneficiary):
+    beneficiary.is_training_ambassador = True
+    beneficiary.save()
+    return beneficiary
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("user", "reason"),
+    [
+        (
+            "pro",
+            "L&#x27;ambassadorat étudiant est réservé aux étudiantes. Vous êtes inscrite sur "
+            "TechPourToutes en tant que professionnelle.",
+        ),
+        ("training_ambassador", "Vous êtes déjà ambassadrice étudiante."),
+        ("beneficiary_training_ambassador", "Tu es déjà ambassadrice étudiante."),
+        (
+            "beneficiary",
+            "L&#x27;ambassadorat étudiant est réservé aux étudiantes du supérieur d&#x27;un "
+            "établissement partenaire.",
+        ),
+    ],
+)
+def test_new_training_ambassador_shows_anyone_else_the_button_disabled_with_why(
+    client, request, user, reason
+):
+    client.force_login(request.getfixturevalue(user))
+
+    response = client.get(reverse("new_training_ambassador"))
+
+    content = response.content.decode()
+    assert response.context["cta_href"] is None
+    assert 'aria-disabled="true"' in content
+    assert reason in content
+    assert reverse("new_training_ambassador_inscription_funnel") not in content
 
 
 @pytest.mark.django_db
@@ -76,7 +146,7 @@ def test_pages_show_beneficiary_events_disabled_with_its_reason(client, benefici
 
     html = client.get(reverse(page)).content.decode()
 
-    assert str(BENEFICIARY_REFUSAL_REASON) in html
+    assert str(REFUSAL_REASON) in html
     assert f'href="{reverse("new_event")}"' not in html
     assert f'href="{reverse("new_pro_inscription_funnel")}?engagement=events"' not in html
 
@@ -94,7 +164,6 @@ def test_new_internship_shows_beneficiary_internships_disabled(client, beneficia
 _ENGAGEMENT_PAGES = [
     ("new_mentor", "mentor"),
     ("new_work_ambassador", "work_ambassador"),
-    ("new_training_ambassador", "training_ambassador"),
     ("new_workshop_request", "workshops"),
     ("new_structure_engagement", "sponsor"),
     ("new_structure_engagement", "mobilize_structure"),
@@ -181,7 +250,7 @@ def test_engagement_pages_show_beneficiary_the_engagement_disabled_with_its_reas
 
     html = client.get(reverse(page)).content.decode()
 
-    assert str(BENEFICIARY_REFUSAL_REASON) in html
+    assert str(REFUSAL_REASON) in html
     assert reverse("new_pro_engagement", args=[engagement]) not in html
     assert reverse("create_pro_engagement", args=[engagement]) not in html
 

@@ -12,7 +12,8 @@ from techpourtoutes.models import (
     MakeuseProject,
     User,
 )
-from techpourtoutes.services.brevo_api.mappings import brevo_attributes_for, brevo_list_id_for
+from techpourtoutes.services.brevo_api.mappings import brevo_attributes_for, brevo_list_ids_for
+from techpourtoutes.tests.birth_dates import birth_date_for_age
 from techpourtoutes.tests.models.test_makeuse_project import build_makeuse_project
 
 
@@ -59,7 +60,7 @@ def test_beneficiary_syncs_to_its_own_brevo_list():
     beneficiary.save()
     beneficiary = Beneficiary.objects.get(pk=beneficiary.pk)
 
-    assert brevo_list_id_for(beneficiary) == 99
+    assert brevo_list_ids_for(beneficiary) == {99}
     attrs = brevo_attributes_for(beneficiary)
     assert attrs["EMAIL"] == "lea@example.com"
     assert attrs["CIVILITE"] == ["Madame"]
@@ -204,3 +205,22 @@ def test_a_beneficiary_is_an_account_flagged_as_such(beneficiary):
     assert account.is_beneficiary
     assert not account.is_pro
     assert account.birth_date == date(2008, 3, 15)
+
+
+@pytest.mark.parametrize(
+    "civility, age, expected",
+    [
+        (User.Civility.MADAME, 14, False),
+        (User.Civility.MADAME, 15, True),
+        (User.Civility.MADAME, 25, True),
+        (User.Civility.MADAME, 26, False),
+        (User.Civility.MONSIEUR, 20, False),
+    ],
+)
+def test_qualifies_as_beneficiary_a_girl_from_15_to_25(civility, age, expected):
+    user = User(civility=civility, birth_date=birth_date_for_age(age))
+    assert user.qualifies_as_beneficiary is expected
+
+
+def test_qualifies_as_beneficiary_nobody_without_a_birth_date():
+    assert not User(civility=User.Civility.MADAME).qualifies_as_beneficiary
