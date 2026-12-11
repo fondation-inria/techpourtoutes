@@ -36,7 +36,7 @@ SITE_URL = env("HOST", default="https://localhost:8000").rstrip("/")
 COALITION_OLD_HOST = "coalition.techpourtoutes.io"
 BENEFICIARY_BOOKING_URL = env(
     "BENEFICIARY_BOOKING_URL",
-    default="https://outlook.office.com/bookwithme/user/ef04c95ea1e44a329c6ba9bd01786932@fondation-inria.fr/meetingtype/4RQaWcoi4kCW8TruTK0Rxg2?anonymous&ismsaljsauthenabled&ep=mlink",
+    default="https://bookings.cloud.microsoft/bookwithme/user/3d5935d5678a43ca8630c95dacf4e91e@fondation-inria.fr/meetingtype/NWEwIHensUiqKEdTiGjKDQ2?bookingcode=b1296ebb-cce6-4c35-92bf-1ff95553df08&anonymous&ismsaljsauthenabled&ep=mlink",
 )
 # Admin is mounted at this path; override in production to a non-guessable value.
 ADMIN_URL = env("ADMIN_URL", default="admin").strip("/")
