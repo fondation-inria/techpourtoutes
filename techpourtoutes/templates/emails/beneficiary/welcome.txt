@@ -7,5 +7,9 @@ Que tu sois en pleine réflexion sur ton orientation, en recherche d'un stage ou
 
 Si tu t'es inscrite pour être mentorée ou pour parler à une ambassadrice, une personne de notre équipe te recontactera rapidement pour te mettre en relation avec la bonne personne.
 
+Pour adapter notre accompagnement à tes objectifs, je te propose de planifier dès maintenant un échange de 30 minutes.
+
+{% autoescape off %}{{ booking_url }}{% endautoescape %}
+
 Bonne journée,
 L'équipe TechPourToutes
