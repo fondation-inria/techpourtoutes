@@ -2,7 +2,11 @@ import pytest
 from django.test import override_settings
 
 from techpourtoutes.models import Pro
-from techpourtoutes.utils.structure_type_teams import recipients_for, structure_types_followed_by
+from techpourtoutes.utils.structure_type_teams import (
+    moderates_school_open_houses,
+    recipients_for,
+    structure_types_followed_by,
+)
 
 teams = override_settings(
     COALITION_ASSOCIATION_RECIPIENTS=["association@example.com"],
@@ -57,3 +61,12 @@ def test_structure_types_followed_by_ignores_the_case_of_the_address():
 @teams
 def test_structure_types_followed_by_gives_nothing_to_who_is_in_no_team():
     assert structure_types_followed_by("nobody@example.com") == []
+
+
+@teams
+@pytest.mark.parametrize(
+    "email,moderates",
+    [("training@example.com", True), ("school@example.com", False)],
+)
+def test_moderates_school_open_houses_is_the_training_ambassador_team(email, moderates):
+    assert moderates_school_open_houses(email) is moderates

@@ -18,6 +18,12 @@ def structure_types_followed_by(email):
     return [structure_type for structure_type, team in _teams().items() if _lists(team, email)]
 
 
+def moderates_school_open_houses(email):
+    """The open houses imported from Onisep have no author to be followed through: they are
+    left to the team of the higher-ed pros."""
+    return _lists(settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS, email)
+
+
 def _teams():
     return {
         StructureType.ASSOCIATION: settings.COALITION_ASSOCIATION_RECIPIENTS,

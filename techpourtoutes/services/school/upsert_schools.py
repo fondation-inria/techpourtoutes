@@ -33,6 +33,7 @@ MAPPED_FIELDS = [
     "region_code",
     "longitude",
     "latitude",
+    "open_house_label",
 ]
 
 
@@ -98,6 +99,7 @@ class UpsertSchools(BaseService):
             region_code=record.get("region_cog") or "",
             longitude=_coordinate(record.get("longitude_x")),
             latitude=_coordinate(record.get("latitude_y")),
+            open_house_label=record.get("journees_portes_ouvertes") or "",
             **{flag: True},
         )
 

@@ -114,6 +114,12 @@ class EventAdminForm(forms.ModelForm):
         self.awaiting_decision = self.instance.status == Event.Status.PENDING
         for name in SEARCH_ONLY_FIELDS:
             self.fields[name].widget.attrs["readonly"] = True
+        if self.instance.is_school_open_house and "status" in self.fields:
+            self.fields["status"].choices = [(status, status.label) for status in _DECISION_LABELS]
+        if not self.instance.is_school_open_house:
+            for name in ("created_by", "start_time", "end_time"):
+                if name in self.fields:
+                    self.fields[name].required = True
 
     @property
     def decision(self):
@@ -253,7 +259,11 @@ class EventAdmin(SimpleHistoryAdmin):
     def get_readonly_fields(self, request, obj=None):
         readonly_fields = super().get_readonly_fields(request, obj)
         if not request.user.is_superuser:
-            locked_fields = (f for f in EventAdminForm.Meta.fields if f not in SEARCH_ONLY_FIELDS)
+            editable = {
+                *SEARCH_ONLY_FIELDS,
+                *(("status",) if obj and obj.is_school_open_house else ()),
+            }
+            locked_fields = (f for f in EventAdminForm.Meta.fields if f not in editable)
             readonly_fields = tuple(
                 dict.fromkeys((*readonly_fields, *locked_fields, "subcategory_label"))
             )
