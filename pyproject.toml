@@ -19,7 +19,7 @@ dependencies = [
   "django-cotton>=2.9",
   "django-environ>=0.14",
   "django-extensions>=4.1",
-  "django-otp>=1.8.0",
+  "django-otp>=1.8",
   "django-phonenumber-field>=9",
   "django-simple-history>=3.13",
   "django-storages[s3]>=1.14.6",
@@ -33,9 +33,9 @@ dependencies = [
   "nh3>=0.3.8",
   "paramiko>=5.1",
   "phonenumberslite>=9.0.45",
-  "psycopg2>=2.9.12,<2.9.13",        # 2.9.13 ships no wheel: building it needs pg_config
+  "psycopg2>=2.9.12,<2.9.13",    # 2.9.13 ships no wheel: building it needs pg_config
   "redis>=8.2",
-  "sentry-sdk[celery,django]>=2.75",
+  "sentry-sdk>=3.0.2",
   "whitenoise[brotli]>=6.12",
 ]
 
