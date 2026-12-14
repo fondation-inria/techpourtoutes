@@ -345,8 +345,8 @@ if SENTRY_DSN:
         integrations=[
             DjangoIntegration(),
             CeleryIntegration(),
-            # The commands log their failure at ERROR for Sentry to see it. The logs themselves
-            # stay here: `level=None` sends none of them.
+            # The commands log their failure at ERROR for Sentry to see it. `level=None`: the
+            # other logs are not sent on their own, only as the breadcrumbs of an event.
             LoggingIntegration(level=None, event_level=logging.ERROR),
         ],
         attach_stacktrace=False,

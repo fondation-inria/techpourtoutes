@@ -102,5 +102,5 @@ def test_sentry_receives_an_error_log_as_an_event_without_stack_trace(sentry_ite
     assert "threads" not in event
 
 
-def test_sentry_receives_no_log(sentry_items):
+def test_sentry_receives_no_log_on_its_own(sentry_items):
     assert "log" not in {item["type"] for item in sentry_items}
