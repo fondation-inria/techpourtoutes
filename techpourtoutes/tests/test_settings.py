@@ -74,18 +74,19 @@ def test_sentry_receives_no_personal_data_of_a_failing_request(sentry_items):
     assert "user" not in event
     assert "data" not in event["request"]
     assert "cookies" not in event["request"]
-    assert event["request"]["url"] == "https://testserver/failing/"
+    assert event["request"]["url"] == "https://testserver/failing/[Filtered]/"
     request = json.dumps(event["request"])
-    for personal in ("body-", "cookie-", "header-authorization", "query-token", "203.0.113"):
+    for personal in ("body-", "cookie-", "header-authorization", "-token", "203.0.113"):
         assert personal not in request
 
 
-def test_sentry_receives_local_variables_without_the_sensitive_ones(sentry_items):
-    event = _sentry_event(sentry_items, "view failed")
+@pytest.mark.parametrize("message", ["view failed", "task failed"])
+def test_sentry_receives_a_stack_trace_without_its_local_variables(sentry_items, message):
+    event = _sentry_event(sentry_items, message)
 
-    variables = event["exception"]["values"][-1]["stacktrace"]["frames"][-1]["vars"]
-    assert "request" in variables
-    assert "variable-password" not in json.dumps(variables)
+    frames = event["exception"]["values"][-1]["stacktrace"]["frames"]
+    assert frames
+    assert not any("vars" in frame for frame in frames)
 
 
 def test_sentry_receives_a_failing_task_without_its_arguments(sentry_items):
@@ -102,5 +103,6 @@ def test_sentry_receives_an_error_log_as_an_event_without_stack_trace(sentry_ite
     assert "threads" not in event
 
 
-def test_sentry_receives_no_log_on_its_own(sentry_items):
+def test_sentry_receives_no_other_log(sentry_items):
     assert "log" not in {item["type"] for item in sentry_items}
+    assert "import started" not in json.dumps(sentry_items)

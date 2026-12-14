@@ -340,35 +340,35 @@ if SENTRY_DSN:
     from sentry_sdk.integrations.django import DjangoIntegration
     from sentry_sdk.integrations.logging import LoggingIntegration
 
+    from techpourtoutes.utils.sentry import mask_url_token
+
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         integrations=[
             DjangoIntegration(),
             CeleryIntegration(),
-            # The commands log their failure at ERROR for Sentry to see it. `level=None`: the
-            # other logs are not sent on their own, only as the breadcrumbs of an event.
-            LoggingIntegration(level=None, event_level=logging.ERROR),
+            # The commands log their failure at ERROR for Sentry to see it. No other log is sent,
+            # neither on its own (`level`) nor along an event (`breadcrumb_level`).
+            LoggingIntegration(level=None, event_level=logging.ERROR, breadcrumb_level=None),
         ],
+        before_send=mask_url_token,
         attach_stacktrace=False,
         # Sentry collects all of this by default, and part of our users are minors: it gets
         # neither their identity, their cookies nor the forms they send. The local variables of
-        # a stack trace, kept to understand the error, may still hold some of it.
+        # a stack trace are cut too, as they hold the same data.
         data_collection={
             "user_info": False,
             "cookies": {"mode": "off"},
             "http_headers": {
                 "request": {
                     "mode": "denylist",
-                    "terms": ["forwarded", "-ip", "remote-", "via", "-user"],
+                    "terms": ["forwarded", "-ip", "remote-", "via", "-user", "referer"],
                 }
             },
             "http_bodies": [],
             "database_query_data": False,
             "queues": False,
-            "stack_frame_variables": {
-                "mode": "denylist",
-                "terms": ["cookie", "x_forwarded_for", "x_real_ip", "ip_address", "remote_addr"],
-            },
+            "stack_frame_variables": False,
         },
     )
 

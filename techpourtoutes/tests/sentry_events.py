@@ -26,8 +26,7 @@ class RecordingTransport(Transport):
 
 
 @csrf_exempt
-def failing_view(request):
-    password = "variable-password"  # noqa: F841
+def failing_view(request, token):
     raise ValueError("view failed")
 
 
@@ -37,12 +36,12 @@ def failing_task(beneficiary_pk):
 
 
 class urlconf:
-    urlpatterns = [path("failing/", failing_view)]
+    urlpatterns = [path("failing/<str:token>/", failing_view)]
 
 
 def request_failing_view():
     request = RequestFactory().post(
-        "/failing/?q=lycee&token=query-token",
+        "/failing/path-token/?q=lycee&token=query-token",
         {"email": "body-email", "code": "body-code"},
         secure=True,
         headers={
@@ -50,6 +49,7 @@ def request_failing_view():
             "authorization": "header-authorization",
             "x-forwarded-for": "203.0.113.1",
             "x-real-ip": "203.0.113.2",
+            "referer": "https://testserver/failing/referer-token/",
         },
         REMOTE_ADDR="203.0.113.3",
     )
