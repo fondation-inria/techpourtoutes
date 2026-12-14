@@ -22,7 +22,7 @@ def candidate(training_ambassador):
     "status, subject",
     [
         (Status.APPROVED, "Tu es désormais ambassadrice étudiante"),
-        (Status.REJECTED, "Ta candidature d'ambassadrice étudiante"),
+        (Status.REJECTED, "Ta demande pour devenir ambassadrice étudiante"),
     ],
 )
 def test_saves_the_decision_and_tells_her(candidate, status, subject):

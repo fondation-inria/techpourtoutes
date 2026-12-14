@@ -52,7 +52,7 @@ def test_a_training_ambassador_awaiting_the_team_is_told_her_request_is_being_re
     training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.PENDING
 
     assert refusal_reason(training_ambassador) == (
-        "Votre candidature pour devenir ambassadrice étudiante est en cours d'examen."
+        "Votre demande pour devenir ambassadrice étudiante est en cours d'examen."
     )
 
 
@@ -61,7 +61,7 @@ def test_a_beneficiary_awaiting_the_team_is_told_so_with_tu(partner_school_stude
     partner_school_student.training_ambassador_status = User.TrainingAmbassadorStatus.PENDING
 
     assert refusal_reason(partner_school_student) == (
-        "Ta candidature pour devenir ambassadrice étudiante est en cours d'examen."
+        "Ta demande pour devenir ambassadrice étudiante est en cours d'examen."
     )
 
 

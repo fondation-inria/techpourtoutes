@@ -59,13 +59,22 @@ def test_approved_tells_her_she_is_now_one_and_where_to_find_the_others(
         else "Vous êtes désormais ambassadrice étudiante"
     )
     assert "Bonjour Lina" in message.body
+    next_step = (
+        "rends-toi sur ton compte pour rejoindre le serveur Discord"
+        if is_beneficiary
+        else "rendez-vous sur votre compte pour rejoindre le serveur Discord"
+    )
+    assert next_step in message.body
+    assert next_step in message.alternatives[0][0]
     account_url = "https://example.test/mon-compte/"
     assert account_url in message.body
     assert account_url in message.alternatives[0][0]
 
 
 @pytest.mark.parametrize("is_beneficiary", [True, False])
-def test_rejected_tells_her_it_was_not_retained(training_ambassador, is_beneficiary):
+def test_rejected_tells_her_it_was_not_retained_and_how_to_apply_again(
+    training_ambassador, is_beneficiary
+):
     training_ambassador.is_beneficiary = is_beneficiary
 
     TrainingAmbassadorMailer.rejected(training_ambassador=training_ambassador)
@@ -73,9 +82,16 @@ def test_rejected_tells_her_it_was_not_retained(training_ambassador, is_benefici
     message = mail.outbox[0]
     assert message.to == [training_ambassador.email]
     assert message.subject == (
-        "Ta candidature d'ambassadrice étudiante"
+        "Ta demande pour devenir ambassadrice étudiante"
         if is_beneficiary
-        else "Votre candidature d'ambassadrice étudiante"
+        else "Votre demande pour devenir ambassadrice étudiante"
     )
     assert "n'a pas été retenue" in message.body
     assert "n'a pas été retenue" in message.alternatives[0][0]
+    apply_again = (
+        "Tu peux re-postuler en te connectant à ton compte."
+        if is_beneficiary
+        else "Vous pouvez re-postuler en vous connectant à votre compte."
+    )
+    assert apply_again in message.body
+    assert apply_again in message.alternatives[0][0]

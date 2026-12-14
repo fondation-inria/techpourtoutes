@@ -1,10 +1,10 @@
 {% load politeness %}{% autoescape off %}Bonjour {{ training_ambassador.first_name }},
 
-Bonne nouvelle : {% politeness "votre" "ta" %} candidature a été validée, {% politeness "vous êtes" "tu es" %} désormais ambassadrice étudiante TechPourToutes !
+Bonne nouvelle : {% politeness "vous êtes" "tu es" %} maintenant ambassadrice étudiante TechPourToutes !
 
-{% politeness "Retrouvez" "Retrouve" %} toutes les ambassadrices étudiantes depuis {% politeness "votre" "ton" %} compte :
+Prochaine étape : {% politeness "rendez-vous sur votre" "rends-toi sur ton" %} compte pour rejoindre le serveur Discord et échanger avec les autres ambassadrices.
 
-{{ account_url }}
+Accéder à mon compte : {{ account_url }}
 
 Très belle journée,
 L'équipe TechPourToutes{% endautoescape %}

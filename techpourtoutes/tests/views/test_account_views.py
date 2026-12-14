@@ -176,7 +176,7 @@ def test_show_account_sends_a_candidate_to_the_webinar_in_a_new_tab(
 
     content = client.get(reverse("show_account")).content.decode()
 
-    assert "Nous avons bien reçu ta candidature" in content
+    assert "Nous avons bien reçu ta demande" in content
     link = re.search(r'<a href="https://webinar\.example\.test/"(.*?)</a>', content, re.DOTALL)
     assert 'target="_blank"' in link.group(1)
     assert re.search(
@@ -197,7 +197,7 @@ def test_show_account_speaks_to_a_candidate_who_is_no_beneficiary_as_to_the_coal
 
     content = client.get(reverse("show_account")).content.decode()
 
-    assert "Nous avons bien reçu votre candidature" in content
+    assert "Nous avons bien reçu votre demande" in content
     assert "Accéder au serveur Discord" not in content
 
 
@@ -210,8 +210,8 @@ def test_show_account_offers_a_rejected_student_of_a_partner_school_to_apply_aga
 
     content = client.get(reverse("show_account")).content.decode()
 
-    assert "Ta candidature n'a pas été retenue" in content
-    assert "Je souhaite soumettre une nouvelle candidature" in content
+    assert "Ta demande n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle demande" in content
     assert reverse("new_training_ambassador_role") in content
     assert "Accéder au serveur Discord" not in content
     assert "Échanger avec une ambassadrice" in content
@@ -227,8 +227,8 @@ def test_show_account_tells_a_rejected_ambassador_who_may_not_apply_again_only_t
 
     content = client.get(reverse("show_account")).content.decode()
 
-    assert "Votre candidature n'a pas été retenue" in content
-    assert "Je souhaite soumettre une nouvelle candidature" not in content
+    assert "Votre demande n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle demande" not in content
     assert reverse("new_training_ambassador_role") not in content
 
 
@@ -250,8 +250,8 @@ def test_show_account_offers_a_rejected_ambassador_who_is_no_beneficiary_to_appl
 
     content = client.get(reverse("show_account")).content.decode()
 
-    assert "Votre candidature n'a pas été retenue" in content
-    assert "Je souhaite soumettre une nouvelle candidature" in content
+    assert "Votre demande n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle demande" in content
     assert reverse("new_training_ambassador_role") in content
 
 

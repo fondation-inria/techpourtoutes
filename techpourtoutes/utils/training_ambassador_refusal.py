@@ -29,7 +29,7 @@ def _request_reason(user):
     status = user.training_ambassador_status
     if status == Status.PENDING:
         return (
-            f"{'Ta' if user.is_beneficiary else 'Votre'} candidature pour devenir ambassadrice "
+            f"{'Ta' if user.is_beneficiary else 'Votre'} demande pour devenir ambassadrice "
             "étudiante est en cours d'examen."
         )
     if status == Status.APPROVED:
