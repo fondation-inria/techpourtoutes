@@ -1,6 +1,6 @@
 {% load politeness %}{% autoescape off %}Bonjour {{ training_ambassador.first_name }},
 
-Merci pour {% politeness "votre" "ta" %} candidature pour devenir ambassadrice étudiante TechPourToutes. Elle n'a pas été retenue.
+{% politeness "Votre" "Ta" %} demande pour devenir ambassadrice étudiante n'a pas été retenue. {% politeness "Vous pouvez re-postuler en vous connectant à votre" "Tu peux re-postuler en te connectant à ton" %} compte. Il sera alors impératif de bien participer au webinaire de bienvenue pour finaliser {% politeness "votre" "ta" %} demande.
 
 Pour toute question, {% politeness "n'hésitez" "n'hésite" %} pas à répondre à ce mail.
 

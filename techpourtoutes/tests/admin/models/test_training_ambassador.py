@@ -160,7 +160,12 @@ def test_a_superuser_may_set_any_status_whatever_the_current_one(
     "button, status, subject, said",
     [
         ("_approve", Status.APPROVED, "Vous êtes désormais ambassadrice étudiante", "validée"),
-        ("_reject", Status.REJECTED, "Votre candidature d'ambassadrice étudiante", "refusée"),
+        (
+            "_reject",
+            Status.REJECTED,
+            "Votre demande pour devenir ambassadrice étudiante",
+            "refusée",
+        ),
     ],
 )
 def test_admin_training_ambassador_decision_saves_the_form_and_is_mailed_to_her(
@@ -200,7 +205,7 @@ def test_a_superuser_may_reject_an_approved_ambassador(verified_admin_client, tr
 
     assert _status(training_ambassador) == Status.REJECTED
     assert [message.subject for message in mail.outbox] == [
-        "Votre candidature d'ambassadrice étudiante"
+        "Votre demande pour devenir ambassadrice étudiante"
     ]
 
 
@@ -249,7 +254,7 @@ def test_the_list_offers_to_decide_on_a_pending_request_only(
     "decision, status, subject",
     [
         ("approve", Status.APPROVED, "Vous êtes désormais ambassadrice étudiante"),
-        ("reject", Status.REJECTED, "Votre candidature d'ambassadrice étudiante"),
+        ("reject", Status.REJECTED, "Votre demande pour devenir ambassadrice étudiante"),
     ],
 )
 def test_a_decision_from_the_list_is_mailed_to_her_and_comes_back_to_the_list(

@@ -28,15 +28,15 @@
                 </c-components.card-link>
             {% elif user.training_ambassador_status == user.TrainingAmbassadorStatus.PENDING %}
                 <c-components.card-link color="orange" title="Ambassadorat étudiant" button="S'inscrire au webinaire" href="{{ webinar_url }}" target="_blank">
-                    Nous avons bien reçu {% politeness "votre" "ta" %} candidature. {% politeness "Participez" "Participe" %} au webinaire de présentation pour finaliser {% politeness "votre" "ta" %} démarche et rejoindre le groupe d'ambassadrices.
+                    Nous avons bien reçu {% politeness "votre" "ta" %} demande. {% politeness "Participez" "Participe" %} au webinaire de présentation pour finaliser {% politeness "votre" "ta" %} démarche et rejoindre le groupe d'ambassadrices.
                 </c-components.card-link>
             {% elif user.may_become_training_ambassador %}
-                <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Je souhaite soumettre une nouvelle candidature" button_variant="link" href="{% url "new_training_ambassador_role" %}">
-                    {% politeness "Votre" "Ta" %} candidature n'a pas été retenue.
+                <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Je souhaite soumettre une nouvelle demande" button_variant="link" href="{% url "new_training_ambassador_role" %}">
+                    {% politeness "Votre" "Ta" %} demande n'a pas été retenue.
                 </c-components.card-link>
             {% else %}
                 <c-components.card-link color="orange" title="Ambassadorat étudiant">
-                    {% politeness "Votre" "Ta" %} candidature n'a pas été retenue.
+                    {% politeness "Votre" "Ta" %} demande n'a pas été retenue.
                 </c-components.card-link>
             {% endif %}
         {% elif is_beneficiary and user.may_become_training_ambassador %}

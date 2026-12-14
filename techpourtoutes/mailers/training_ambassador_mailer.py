@@ -34,21 +34,21 @@ class TrainingAmbassadorMailer(BaseMailer):
                 "is_beneficiary": training_ambassador.is_beneficiary,
                 "account_url": f"{settings.SITE_URL}{reverse('show_account')}",
             },
-            tags=["utilisateur", "coalition", "ambassadrice étudiante", "candidature validée"],
+            tags=["utilisateur", "coalition", "ambassadrice étudiante", "demande validée"],
         )
 
     @classmethod
     def rejected(cls, *, training_ambassador):
         cls.send_mail(
             subject=(
-                "Ta candidature d'ambassadrice étudiante"
+                "Ta demande pour devenir ambassadrice étudiante"
                 if training_ambassador.is_beneficiary
-                else "Votre candidature d'ambassadrice étudiante"
+                else "Votre demande pour devenir ambassadrice étudiante"
             ),
             recipient_list=[training_ambassador.email],
             context={
                 "training_ambassador": training_ambassador,
                 "is_beneficiary": training_ambassador.is_beneficiary,
             },
-            tags=["utilisateur", "coalition", "ambassadrice étudiante", "candidature refusée"],
+            tags=["utilisateur", "coalition", "ambassadrice étudiante", "demande refusée"],
         )
