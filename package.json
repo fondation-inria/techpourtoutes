@@ -19,7 +19,7 @@
   },
   "homepage": "https://github.com/fondation-inria/techpourtoutes#readme",
   "devDependencies": {
-    "alpinejs": "^3.17.5",
+    "alpinejs": "^3.17.6",
     "htmx.org": "^2.0.11"
   }
 }
