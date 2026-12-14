@@ -33,7 +33,10 @@ def test_new_training_ambassador_get(client):
 
 @pytest.mark.django_db
 def test_new_workshop_request_get(client):
-    assert client.get(reverse("new_workshop_request")).status_code == 200
+    response = client.get(reverse("new_workshop_request"))
+
+    assert response.status_code == 200
+    assert 'chiche-workshop.webp" alt=""' in response.content.decode()
 
 
 @pytest.mark.django_db
