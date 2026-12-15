@@ -1,4 +1,4 @@
-<c-vars title="" title_bg="black" style="" class="" nobg=False header="" header_color="" header_text_color="text-white" bg_color="bg-neutral-0" autofocus=False collapsible=False id="" />
+<c-vars title="" title_bg="black" style="" class="" nobg=False header="" header_color="" header_text_color="text-white" bg_color="bg-neutral-0" autofocus=False collapsible=False id="" boxed=False />
 
 {# `collapsible`: its title folds it, open at first; `id` then names its title and its content. #}
 {% if header %}<div class="w-full">
@@ -9,7 +9,7 @@
 <div {% if collapsible %}x-data="{ open: true }"{% endif %} class="p-4 w-full{% if nobg != True %} {{ bg_color }} border border-y-neutral-950 shadow-box{% endif %} {{ class }}">
     {% if title and collapsible %}
         <div class="flex items-start justify-between gap-3">
-            <c-components.title title="{{ title|safe }}" variant="h2" title_bg="{{ title_bg }}" style="{{ style }}" id="{{ id }}-title" :autofocus="autofocus" />
+            <c-components.title title="{{ title|safe }}" variant="h2" title_bg="{{ title_bg }}" style="{{ style }}" id="{{ id }}-title" :autofocus="autofocus" :boxed="boxed" />
             <button type="button"
                     @click="open = !open"
                     :aria-expanded="open"
@@ -22,7 +22,7 @@
             </button>
         </div>
     {% elif title %}
-        <c-components.title title="{{ title|safe }}" variant="h2" title_bg="{{ title_bg }}" style="{{ style }}" :autofocus="autofocus" />
+        <c-components.title title="{{ title|safe }}" variant="h2" title_bg="{{ title_bg }}" style="{{ style }}" :autofocus="autofocus" :boxed="boxed" />
     {% endif %}
     <div {% if collapsible %}id="{{ id }}-content" x-show="open" x-transition{% endif %} class="text-black leading-[1.4] w-full">
         {{ slot }}

@@ -8,8 +8,8 @@
         hx-target="#training-ambassador-missing-information"
         hx-swap="innerHTML"
         outer_class="mt-6">
-        <c-components.card title="Informations manquantes" title_bg="yellow" nobg=True class="border-2 border-primary">
-            <div class="flex flex-col gap-4 mt-4">
+        <c-components.card title="Informations manquantes" title_bg="yellow" :boxed="True" nobg=True class="border-2 border-yellow-500">
+            <div class="flex flex-col gap-6 mt-6">
                 <c-components.form_fields.input field=form.birth_date type="date" />
                 <c-components.form_fields.select field=form.level />
             </div>
