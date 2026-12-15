@@ -1,4 +1,4 @@
-{% load politeness %}
+{% load politeness waffle_tags %}
 <c-layout.base>
     <c-components.title title="Mon compte" title_bg="yellow" />
 
@@ -23,9 +23,22 @@
 
         {% if is_training_ambassador %}
             {% if user.training_ambassador_status == user.TrainingAmbassadorStatus.APPROVED %}
-                <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" href="{% url "new_upcoming_feature_notification" %}">
-                    {% politeness "Retrouvez" "Retrouve" %} toutes les ambassadrices étudiantes sur un serveur Discord dédié. {% politeness "Venez" "Viens" %} discuter avec d'autres étudiantes ou camarades, tout se joue sur Discord&nbsp;!
-                </c-components.card-link>
+                {% switch "discord" %}
+                    {% if user.discord_user_id %}
+                        <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" href="{{ discord_server_url }}" target="_blank">
+                            {% include "account/partials/discord_description.html" %}
+                        </c-components.card-link>
+                    {% else %}
+                        <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" hx-get="{% url "new_discord_membership_modal" %}" hx-target="#modal-container" hx-swap="innerHTML">
+                            {% include "account/partials/discord_description.html" %}
+                        </c-components.card-link>
+                    {% endif %}
+                {% else %}
+                    <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" :disabled="True">
+                        <p>{% include "account/partials/discord_description.html" %}</p>
+                        <p class="mt-2">Le serveur Discord est momentanément indisponible.</p>
+                    </c-components.card-link>
+                {% endswitch %}
             {% elif user.training_ambassador_status == user.TrainingAmbassadorStatus.PENDING %}
                 <c-components.card-link color="orange" title="Ambassadorat étudiant" button="S'inscrire au webinaire" href="{{ webinar_url }}" target="_blank">
                     Nous avons bien reçu {% politeness "votre" "ta" %} demande. {% politeness "Participez" "Participe" %} au webinaire de présentation pour finaliser {% politeness "votre" "ta" %} démarche et rejoindre le groupe d'ambassadrices.
@@ -150,6 +163,8 @@
             </c-components.card-link>
         {% endif %}
     </div>
+
+    <div id="modal-container"></div>
 
     {% if show_welcome_modal %}
         {% if show_welcome_modal == "training_ambassador" %}

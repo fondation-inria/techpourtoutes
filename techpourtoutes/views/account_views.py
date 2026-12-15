@@ -36,6 +36,7 @@ def show_account(request):
         **_role_flags(request.user),
         "show_welcome_modal": request.session.pop("show_welcome_modal", False),
         "webinar_url": settings.TRAINING_AMBASSADOR_WEBINAR_URL,
+        "discord_server_url": f"https://discord.com/channels/{settings.DISCORD_GUILD_ID}",
     }
     return render(request, "account/show_account.html", context)
 

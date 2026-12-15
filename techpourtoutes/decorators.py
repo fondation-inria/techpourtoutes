@@ -34,3 +34,6 @@ beneficiary_required = _role_required(
 training_path_required = _role_required(
     "has_training_path", "Cette page est réservée aux lycéennes et aux étudiantes."
 )
+approved_training_ambassador_required = _role_required(
+    "is_approved_training_ambassador", "Cette page est réservée aux ambassadrices étudiantes."
+)

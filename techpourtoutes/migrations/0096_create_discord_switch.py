@@ -7,7 +7,7 @@ def create_switch(apps, schema_editor):
     Switch = apps.get_model("waffle", "Switch")
     Switch.objects.get_or_create(
         name=SWITCH_NAME,
-        defaults={"active": False, "note": "Accès des bénéficiaires au serveur Discord"},
+        defaults={"active": True, "note": "Accès des ambassadrices étudiantes au serveur Discord"},
     )
 
 

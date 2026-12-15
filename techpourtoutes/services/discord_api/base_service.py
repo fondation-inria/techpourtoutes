@@ -3,8 +3,10 @@ import httpx
 from techpourtoutes.clients.discord import DiscordClient
 from techpourtoutes.services.base_api import BaseApiService
 
-HTTP_ERROR_MESSAGE = "Discord n’a pas pu traiter la demande (code {code}). Réessaie plus tard."
-NETWORK_ERROR_MESSAGE = "Impossible de joindre Discord. Réessaie plus tard."
+HTTP_ERROR_MESSAGE = (
+    "Discord n’a pas pu traiter la demande (code {code}). Merci de réessayer plus tard."
+)
+NETWORK_ERROR_MESSAGE = "Impossible de joindre Discord. Merci de réessayer plus tard."
 
 
 class DiscordApiBaseService(BaseApiService):

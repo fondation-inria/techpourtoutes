@@ -14,7 +14,7 @@ class SoftDeleteUser(BaseService):
             AccountMailer.request_jobirl_account_deletion(user=user)
         if user.is_pro and "workshops" in user.engagements:
             AccountMailer.request_latitudes_account_deletion(user=user)
-        if user.is_beneficiary and user.discord_user_id is not None:
+        if user.discord_user_id is not None:
             self._leave_discord_server(user.discord_user_id)
         user.soft_delete()
 

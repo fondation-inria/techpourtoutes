@@ -105,3 +105,16 @@ def test_deleting_a_beneficiary_deletes_her_account(verified_admin_client, benef
     verified_admin_client.post(url, {"post": "yes"})
 
     assert not User.all_objects.filter(pk=beneficiary.pk).exists()
+
+
+@pytest.mark.django_db
+def test_beneficiary_page_warns_that_deactivating_her_removes_her_from_discord(
+    verified_admin_client, beneficiary
+):
+    beneficiary.discord_user_id = 1234
+    beneficiary.save()
+    url = reverse("admin:techpourtoutes_beneficiary_change", args=[beneficiary.pk])
+
+    content = verified_admin_client.get(url).content.decode()
+
+    assert "retiré du serveur Discord" in content

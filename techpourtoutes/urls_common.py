@@ -9,6 +9,22 @@ urlpatterns = [
     path("se-connecter/code/", views.login_code, name="login_code"),
     path("se-connecter/token/<str:token>/", views.login_verify, name="login_verify"),
     path("mon-compte/", views.show_account, name="show_account"),
+    path(
+        "rejoindre-le-discord/modale/",
+        views.new_discord_membership_modal,
+        name="new_discord_membership_modal",
+    ),
+    path(
+        "rejoindre-le-discord/conditions/",
+        views.create_discord_terms_acceptance,
+        name="create_discord_terms_acceptance",
+    ),
+    path("rejoindre-le-discord/", views.new_discord_membership, name="new_discord_membership"),
+    path(
+        "rejoindre-le-discord/connexion/",
+        views.create_discord_membership,
+        name="create_discord_membership",
+    ),
     path("mon-compte/profil/", views.show_user, name="show_user"),
     path("mon-compte/profil/infos/", views.show_user_info, name="show_user_info"),
     path("mon-compte/profil/modifier/", views.edit_user, name="edit_user"),

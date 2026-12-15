@@ -17,7 +17,7 @@ from techpourtoutes.services.training_ambassador.moderate_training_ambassador im
 from techpourtoutes.utils.structure_type_teams import moderates_training_ambassadors
 
 from .training_experience import TrainingExperienceInline
-from .user import PERSONAL_FIELDS, AccountCreationFieldsMixin
+from .user import PERSONAL_FIELDS, AccountCreationFieldsMixin, DiscordMembershipMixin
 
 DECISION_FIELD = "training_ambassador_status"
 
@@ -39,10 +39,13 @@ def _status_from(data):
 
 
 @admin.register(TrainingAmbassador)
-class TrainingAmbassadorAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
+class TrainingAmbassadorAdmin(
+    DiscordMembershipMixin, AccountCreationFieldsMixin, admin.ModelAdmin
+):
     readonly_fields = (
         "manifesto_signed_at",
         DECISION_FIELD,
+        "discord_terms_accepted_at",
         "last_login",
         "created_at",
         "updated_at",
@@ -58,7 +61,7 @@ class TrainingAmbassadorAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
                 )
             },
         ),
-        ("Ambassadorat étudiant", {"fields": (DECISION_FIELD,)}),
+        ("Ambassadorat étudiant", {"fields": (DECISION_FIELD, "discord_terms_accepted_at")}),
         (
             "Autres infos",
             {
@@ -117,7 +120,12 @@ class TrainingAmbassadorAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
         """The buttons under her section, the one of her current status disabled."""
         if change:
             context["decision_buttons"] = [
-                {"name": name, "label": label, "enabled": _may_set(request.user, obj, status)}
+                {
+                    "name": name,
+                    "label": label,
+                    "enabled": _may_set(request.user, obj, status),
+                    "confirmation": _confirmation(obj, status, label),
+                }
                 for name, (status, label) in _BUTTONS.items()
                 if request.user.is_superuser or _may_set(request.user, obj, status)
             ]
@@ -215,3 +223,14 @@ def _may_set(user, ambassador, status):
     if status == current:
         return False
     return user.is_superuser or (current == Status.PENDING and status != Status.PENDING)
+
+
+def _confirmation(ambassador, status, label):
+    """What the team confirms, warned when her decision also removes her from Discord."""
+    if (
+        ambassador.is_approved_training_ambassador
+        and status != Status.APPROVED
+        and ambassador.discord_user_id is not None
+    ):
+        return f"{label} : elle sera aussi retirée du serveur Discord. Confirmer ?"
+    return f"{label} : confirmer ?"

@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import UTC, date, datetime
 from unittest.mock import patch
 
 import pytest
@@ -154,6 +154,26 @@ def test_a_superuser_may_set_any_status_whatever_the_current_one(
     assert re.search(r'name="_reject"[^>]*>\s*Refuser', content)
     assert "disabled" in _button(content, "_approve").group(0)
     assert "disabled" not in _button(content, "_reject").group(0)
+
+
+@pytest.mark.parametrize("button", ["_set_pending", "_reject"])
+def test_a_superuser_is_warned_that_losing_her_approval_removes_her_from_discord(
+    verified_admin_client, training_ambassador, button
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+
+    content = verified_admin_client.get(_change_url(training_ambassador)).content.decode()
+
+    assert "retirée du serveur Discord" in _button(content, button).group(0)
+
+
+def test_a_superuser_is_not_warned_about_discord_for_an_ambassador_who_never_joined(
+    verified_admin_client, training_ambassador
+):
+    content = verified_admin_client.get(_change_url(training_ambassador)).content.decode()
+
+    assert "Discord" not in _button(content, "_reject").group(0)
 
 
 @pytest.mark.parametrize(
@@ -397,3 +417,96 @@ def test_a_decision_from_the_list_loses_to_one_taken_meanwhile(
     assert _status(decided_meanwhile) == Status.APPROVED
     assert mail.outbox == []
     assert "Cette demande a été validée entre-temps." in response.content.decode()
+
+
+# ------------------- Discord -------------------
+
+REMOVAL_TASK = "techpourtoutes.admin.models.user.remove_discord_guild_member_task"
+
+
+def test_her_page_shows_when_she_acknowledged_discord_is_independent(
+    verified_admin_client, training_ambassador
+):
+    training_ambassador.discord_terms_accepted_at = datetime(2026, 12, 1, 10, 30, tzinfo=UTC)
+    training_ambassador.save()
+
+    content = verified_admin_client.get(_change_url(training_ambassador)).content.decode()
+
+    assert "A reconnu que Discord est indépendant de TechPourToutes le" in content
+    assert "1 décembre 2026" in content
+    assert 'name="discord_terms_accepted_at"' not in content
+
+
+def test_a_superuser_is_warned_that_deactivating_her_removes_her_from_discord(
+    verified_admin_client, training_ambassador
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+
+    content = verified_admin_client.get(_change_url(training_ambassador)).content.decode()
+
+    assert "retiré du serveur Discord" in content
+
+
+def test_a_superuser_is_not_warned_about_discord_when_deactivating_one_who_never_joined(
+    verified_admin_client, training_ambassador
+):
+    content = verified_admin_client.get(_change_url(training_ambassador)).content.decode()
+
+    assert "retiré du serveur Discord" not in content
+
+
+def test_deactivating_her_removes_her_from_the_discord_server(
+    verified_admin_client, training_ambassador, django_capture_on_commit_callbacks
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+    data = _superuser_change(training_ambassador)
+    del data["is_active"]
+
+    with patch(REMOVAL_TASK) as task, django_capture_on_commit_callbacks(execute=True):
+        verified_admin_client.post(_change_url(training_ambassador), data)
+
+    task.delay.assert_called_once_with(1234)
+    ambassador = User.all_objects.get(pk=training_ambassador.pk)
+    assert not ambassador.is_active
+    assert ambassador.discord_user_id is None
+
+
+def test_saving_her_still_active_keeps_her_on_the_discord_server(
+    verified_admin_client, training_ambassador, django_capture_on_commit_callbacks
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+
+    with patch(REMOVAL_TASK) as task, django_capture_on_commit_callbacks(execute=True):
+        verified_admin_client.post(
+            _change_url(training_ambassador), _superuser_change(training_ambassador)
+        )
+
+    task.delay.assert_not_called()
+    assert User.objects.get(pk=training_ambassador.pk).discord_user_id == 1234
+
+
+def test_deactivating_her_while_rejecting_her_removes_her_from_discord_once(
+    verified_admin_client, training_ambassador, django_capture_on_commit_callbacks
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+    data = _superuser_change(training_ambassador, _reject="1")
+    del data["is_active"]
+
+    with (
+        patch(REMOVAL_TASK) as task,
+        patch(
+            "techpourtoutes.services.training_ambassador.moderate_training_ambassador"
+            ".remove_discord_guild_member_task"
+        ) as moderation_task,
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        verified_admin_client.post(_change_url(training_ambassador), data)
+
+    task.delay.assert_called_once_with(1234)
+    moderation_task.delay.assert_not_called()
+    ambassador = User.all_objects.get(pk=training_ambassador.pk)
+    assert ambassador.training_ambassador_status == Status.REJECTED

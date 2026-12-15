@@ -43,3 +43,17 @@ def test_upsert_brevo_contact_task_raises_transient_error_on_transient_failure(p
 
         with pytest.raises(TransientError, match="boom"):
             upsert_brevo_contact_task(str(pro.pk), "techpourtoutes.Pro")
+
+
+@pytest.mark.django_db
+@override_settings(CELERY_TASK_ALWAYS_EAGER=True, BREVO_API_KEY="test")
+def test_upsert_brevo_contact_task_syncs_a_deactivated_account(pro):
+    pro.is_active = False
+    pro.save()
+
+    with patch("techpourtoutes.tasks.upsert_brevo_contact.SyncBrevoContact") as mock_service:
+        mock_service.return_value = MagicMock(success=True, failure=False, errors=[])
+
+        upsert_brevo_contact_task(str(pro.pk), "techpourtoutes.Pro")
+
+        assert mock_service.call_args.kwargs["instance"].pk == pro.pk
