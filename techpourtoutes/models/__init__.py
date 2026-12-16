@@ -7,6 +7,7 @@ from .job_posting import JobPosting
 from .legal_representative_authorization import LegalRepresentativeAuthorization
 from .level import Level
 from .makeuse_project import MakeuseProject
+from .manifeste_signature import ManifesteSignature
 from .pro import Pro
 from .saved_event import SavedEvent
 from .saved_job_posting import SavedJobPosting
@@ -25,6 +26,7 @@ __all__ = [
     "LegalRepresentativeAuthorization",
     "Level",
     "MakeuseProject",
+    "ManifesteSignature",
     "Pro",
     "SavedEvent",
     "SavedJobPosting",

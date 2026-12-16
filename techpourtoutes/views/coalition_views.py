@@ -4,6 +4,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from ..forms import ManifesteSignatureForm
+from ..models import ManifesteSignature
 from ..tasks import upsert_manifeste_signatory_task
 
 MANIFESTE_TEMPLATE = "coalition/new_manifeste_signature.html"
@@ -52,7 +53,8 @@ def create_manifeste_signature(request):
         )
         return render(request, MANIFESTE_TEMPLATE, {"form": form})
 
-    if settings.BREVO_SYNC_ENABLED:
+    ManifesteSignature.objects.create()
+    if settings.BREVO_SYNC_ENABLED and form.cleaned_data["newsletter_consent"]:
         upsert_manifeste_signatory_task.delay(
             first_name=form.cleaned_data["first_name"],
             last_name=form.cleaned_data["last_name"],

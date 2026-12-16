@@ -18,3 +18,7 @@ class ManifesteSignatureForm(forms.Form):
         error_messages={"invalid": _("Saisissez une adresse mail valide.")},
     )
     structure_name = forms.CharField(label=_("Votre organisation*"))
+    newsletter_consent = forms.BooleanField(
+        label=_("J'accepte de recevoir ponctuellement des nouvelles de TechPourToutes"),
+        required=False,
+    )

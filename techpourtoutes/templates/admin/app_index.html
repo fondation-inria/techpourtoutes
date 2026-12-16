@@ -21,5 +21,6 @@
 
 {% block content %}
   {% include "admin/includes/stats_dashboard.html" %}
+  {% include "admin/includes/stats_dashboard.html" with stats=manifeste_stats %}
   {{ block.super }}
 {% endblock %}
