@@ -1,8 +1,9 @@
 import re
 from datetime import UTC, date, datetime
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
+from django.contrib import admin
 from django.core import mail
 from django.urls import reverse
 
@@ -510,3 +511,52 @@ def test_deactivating_her_while_rejecting_her_removes_her_from_discord_once(
     moderation_task.delay.assert_not_called()
     ambassador = User.all_objects.get(pk=training_ambassador.pk)
     assert ambassador.training_ambassador_status == Status.REJECTED
+
+
+def test_deleting_her_removes_her_from_the_discord_server(
+    verified_admin_client, training_ambassador, django_capture_on_commit_callbacks
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+    url = reverse("admin:techpourtoutes_trainingambassador_delete", args=[training_ambassador.pk])
+
+    with patch(REMOVAL_TASK) as task, django_capture_on_commit_callbacks(execute=True):
+        verified_admin_client.post(url, {"post": "yes"})
+
+    task.delay.assert_called_once_with(1234)
+    assert not User.all_objects.filter(pk=training_ambassador.pk).exists()
+
+
+def test_deleting_ambassadors_from_the_list_removes_them_from_the_discord_server(
+    verified_admin_client, training_ambassador, django_capture_on_commit_callbacks
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+
+    with patch(REMOVAL_TASK) as task, django_capture_on_commit_callbacks(execute=True):
+        verified_admin_client.post(
+            reverse(CHANGELIST),
+            {
+                "action": "delete_selected",
+                "_selected_action": [str(training_ambassador.pk)],
+                "post": "yes",
+            },
+        )
+
+    task.delay.assert_called_once_with(1234)
+    assert not User.all_objects.filter(pk=training_ambassador.pk).exists()
+
+
+def test_deactivating_her_removes_the_discord_account_she_linked_while_her_page_was_open(
+    rf, training_ambassador, django_capture_on_commit_callbacks
+):
+    seen = TrainingAmbassador.objects.get(pk=training_ambassador.pk)
+    seen.is_active = False
+    User.objects.filter(pk=training_ambassador.pk).update(discord_user_id=1234)
+    form = MagicMock(**{"save.return_value": seen})
+
+    with patch(REMOVAL_TASK) as task, django_capture_on_commit_callbacks(execute=True):
+        TrainingAmbassadorAdmin(TrainingAmbassador, admin.site).save_form(rf.post("/"), form, True)
+
+    task.delay.assert_called_once_with(1234)
+    assert seen.discord_user_id is None

@@ -175,6 +175,19 @@ def test_new_discord_membership_asks_discord_to_let_us_add_her_to_the_server(sig
     assert query["scope"] == ["identify guilds.join"]
     assert query["redirect_uri"] == [REDIRECT_URI]
     assert query["state"] == [signed_in.session["discord_oauth_state"]]
+    assert "prompt" not in query
+
+
+@pytest.mark.usefixtures("accepted_terms")
+def test_new_discord_membership_spares_the_consent_screen_to_one_already_linked(
+    signed_in, training_ambassador
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+
+    response = signed_in.get(NEW_URL)
+
+    assert parse_qs(urlsplit(response["Location"]).query)["prompt"] == ["none"]
 
 
 @pytest.mark.usefixtures("accepted_terms")

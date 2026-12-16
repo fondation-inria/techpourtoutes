@@ -40,22 +40,24 @@ def create_discord_terms_acceptance(request):
 @waffle_switch("discord")
 @approved_training_ambassador_required
 def new_discord_membership(request):
+    """Every way to the server goes through Discord, which adds her again should she have left
+    it. One who already linked her account is spared the consent screen."""
     if request.user.discord_terms_accepted_at is None:
         messages.error(
             request, "Merci d'accepter les conditions avant de rejoindre le serveur Discord."
         )
         return redirect("show_account")
     request.session[STATE_SESSION_KEY] = state = secrets.token_urlsafe(32)
-    query = urlencode(
-        {
-            "client_id": settings.DISCORD_CLIENT_ID,
-            "response_type": "code",
-            "scope": "identify guilds.join",
-            "redirect_uri": _redirect_uri(),
-            "state": state,
-        }
-    )
-    return redirect(f"{AUTHORIZE_URL}?{query}")
+    query = {
+        "client_id": settings.DISCORD_CLIENT_ID,
+        "response_type": "code",
+        "scope": "identify guilds.join",
+        "redirect_uri": _redirect_uri(),
+        "state": state,
+    }
+    if request.user.discord_user_id is not None:
+        query["prompt"] = "none"
+    return redirect(f"{AUTHORIZE_URL}?{urlencode(query)}")
 
 
 @waffle_switch("discord")

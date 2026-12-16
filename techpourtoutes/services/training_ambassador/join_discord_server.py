@@ -3,15 +3,19 @@ from django.db import transaction
 from ...models import User
 from ...tasks import remove_discord_guild_member_task
 from ..base import BaseService
-from ..discord_api.add_guild_member import AddDiscordGuildMember
+from ..discord_api.add_guild_member import BANNED_MESSAGE, AddDiscordGuildMember
+from ..discord_api.check_guild_ban import CheckDiscordGuildBan
 from ..discord_api.identify_user import IdentifyDiscordUser
 
 ALREADY_LINKED_MESSAGE = "Ce compte Discord est déjà relié à un autre compte TechPourToutes."
+NO_LONGER_ALLOWED_MESSAGE = "Ce compte n'a plus accès au serveur Discord."
 
 
 class JoinDiscordServer(BaseService):
     """Adds her to the Discord server with the account she just authorised, and links it to
-    hers. Only one Discord account stays in: the one she linked before is removed."""
+    hers. Only one Discord account stays in: the one she linked before is removed — unless it
+    was banned from the server, which bans her whatever the Discord account she comes back
+    with. Discord says whether it is, so that a ban lifted there lets her back."""
 
     def perform(self, *, user, code, redirect_uri):
         identity = IdentifyDiscordUser(code=code, redirect_uri=redirect_uri)
@@ -19,23 +23,42 @@ class JoinDiscordServer(BaseService):
             self.fail_with_errors(identity)
         if self._linked_to_someone_else(user, identity.user_id):
             self.fail(ALREADY_LINKED_MESSAGE)
+        if user.discord_user_id not in (None, identity.user_id):
+            self._refuse_if_banned(user.discord_user_id)
         membership = AddDiscordGuildMember(
             user_id=identity.user_id, access_token=identity.access_token
         )
         if membership.failure:
             self.fail_with_errors(membership)
-        self._link(user, identity.user_id)
+        if not self._link(user, identity.user_id):
+            self._leave_discord_server(identity.user_id)
+            self.fail(NO_LONGER_ALLOWED_MESSAGE)
 
     def _linked_to_someone_else(self, user, discord_user_id):
         return (
             User.all_objects.filter(discord_user_id=discord_user_id).exclude(pk=user.pk).exists()
         )
 
+    def _refuse_if_banned(self, discord_user_id):
+        ban = CheckDiscordGuildBan(user_id=discord_user_id)
+        if ban.failure:
+            self.fail_with_errors(ban)
+        if ban.banned:
+            self.fail(BANNED_MESSAGE)
+
     def _link(self, user, discord_user_id):
-        previous_discord_user_id = user.discord_user_id
-        user.discord_user_id = discord_user_id
-        user.save(update_fields=["discord_user_id"])
+        """Her account is read again under the lock the moderation takes: she may have lost her
+        access, or linked another Discord account from another tab, while Discord answered."""
+        with transaction.atomic():
+            account = User.all_objects.select_for_update().get(pk=user.pk)
+            if not (account.is_active and account.is_approved_training_ambassador):
+                return False
+            previous_discord_user_id = account.discord_user_id
+            account.discord_user_id = user.discord_user_id = discord_user_id
+            account.save(update_fields=["discord_user_id"])
         if previous_discord_user_id not in (None, discord_user_id):
-            transaction.on_commit(
-                lambda: remove_discord_guild_member_task.delay(previous_discord_user_id)
-            )
+            self._leave_discord_server(previous_discord_user_id)
+        return True
+
+    def _leave_discord_server(self, discord_user_id):
+        transaction.on_commit(lambda: remove_discord_guild_member_task.delay(discord_user_id))

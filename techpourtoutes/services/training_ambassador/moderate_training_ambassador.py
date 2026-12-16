@@ -26,13 +26,14 @@ class ModerateTrainingAmbassador(BaseService):
 
     The decision is taken on the status she was seen with: should another member of the team
     have changed it meanwhile, theirs stands, and she is told only once. One who loses her
-    approval leaves the Discord server of the ambassadors."""
+    approval leaves the Discord server of the ambassadors, with the Discord account linked on
+    file: she may have linked one since her page was loaded."""
 
     def perform(self, *, training_ambassador, status):
         with transaction.atomic():
-            stored = (
+            stored, training_ambassador.discord_user_id = (
                 User.objects.select_for_update()
-                .values_list("training_ambassador_status", flat=True)
+                .values_list("training_ambassador_status", "discord_user_id")
                 .get(pk=training_ambassador.pk)
             )
             if stored != training_ambassador.training_ambassador_status:

@@ -114,3 +114,15 @@ def test_keeps_on_discord_an_ambassador_approved_again(
 
     task.delay.assert_not_called()
     assert User.objects.get(pk=training_ambassador.pk).discord_user_id == 1234
+
+
+def test_removes_from_discord_the_account_she_linked_while_her_page_was_open(
+    training_ambassador, django_capture_on_commit_callbacks
+):
+    User.objects.filter(pk=training_ambassador.pk).update(discord_user_id=1234)
+
+    with patch(REMOVAL_TASK) as task, django_capture_on_commit_callbacks(execute=True):
+        ModerateTrainingAmbassador(training_ambassador=training_ambassador, status=Status.REJECTED)
+
+    task.delay.assert_called_once_with(1234)
+    assert User.objects.get(pk=training_ambassador.pk).discord_user_id is None

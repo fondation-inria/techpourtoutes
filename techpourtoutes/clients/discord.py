@@ -37,7 +37,24 @@ class DiscordClient(BaseClient):
     def add_guild_member(self, *, user_id: int, access_token: str) -> httpx.Response:
         return self.put(
             path=self._member_path(user_id),
-            json={"access_token": access_token},
+            json={
+                "access_token": access_token,
+                "roles": [settings.DISCORD_TRAINING_AMBASSADOR_ROLE_ID],
+            },
+            headers=self._as_bot(),
+            timeout=TIMEOUT,
+        )
+
+    def add_guild_member_role(self, *, user_id: int) -> httpx.Response:
+        return self.put(
+            path=f"{self._member_path(user_id)}/roles/{settings.DISCORD_TRAINING_AMBASSADOR_ROLE_ID}",
+            headers=self._as_bot(),
+            timeout=TIMEOUT,
+        )
+
+    def fetch_guild_ban(self, *, user_id: int) -> httpx.Response:
+        return self.get(
+            path=f"guilds/{settings.DISCORD_GUILD_ID}/bans/{user_id}",
             headers=self._as_bot(),
             timeout=TIMEOUT,
         )

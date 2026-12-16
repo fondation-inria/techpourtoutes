@@ -21,8 +21,8 @@ class AccountCreationFieldsMixin:
 
 
 class DiscordMembershipMixin:
-    """Deactivating an account also removes her from the Discord server she joined, which the
-    activation checkbox warns of."""
+    """Deactivating or deleting an account also removes her from the Discord server she joined,
+    which the activation checkbox warns of."""
 
     def get_form(self, request, obj=None, change=False, **kwargs):
         form = super().get_form(request, obj, change, **kwargs)
@@ -33,12 +33,32 @@ class DiscordMembershipMixin:
         return form
 
     def save_form(self, request, form, change):
+        """The Discord account is the one on file, read and unlinked under the lock a link takes:
+        she may have linked one since her page was loaded."""
         obj = super().save_form(request, form, change)
-        if not obj.is_active and obj.discord_user_id is not None:
-            discord_user_id = obj.discord_user_id
+        if change and not obj.is_active:
+            on_file = User.all_objects.select_for_update().filter(pk=obj.pk)
+            discord_user_id = on_file.values_list("discord_user_id", flat=True).get()
+            if discord_user_id is not None:
+                _leave_discord_server(discord_user_id)
+                on_file.update(discord_user_id=None)
             obj.discord_user_id = None
-            transaction.on_commit(lambda: remove_discord_guild_member_task.delay(discord_user_id))
         return obj
+
+    def delete_model(self, request, obj):
+        if obj.discord_user_id is not None:
+            _leave_discord_server(obj.discord_user_id)
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        linked = queryset.exclude(discord_user_id=None)
+        for discord_user_id in linked.values_list("discord_user_id", flat=True):
+            _leave_discord_server(discord_user_id)
+        super().delete_queryset(request, queryset)
+
+
+def _leave_discord_server(discord_user_id):
+    transaction.on_commit(lambda: remove_discord_guild_member_task.delay(discord_user_id))
 
 
 @admin.register(User)

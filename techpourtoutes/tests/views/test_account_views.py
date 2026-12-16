@@ -93,11 +93,10 @@ def test_show_account_opens_the_discord_modal_to_an_ambassador_not_linked_yet(
 
 
 @pytest.mark.django_db
-@pytest.mark.usefixtures("discord_settings")
-def test_show_account_opens_the_discord_server_to_an_ambassador_already_linked(
+def test_show_account_sends_an_ambassador_who_accepted_the_terms_through_discord(
     client, training_ambassador
 ):
-    training_ambassador.discord_user_id = 1234
+    training_ambassador.discord_terms_accepted_at = timezone.now()
     training_ambassador.save()
     client.force_login(training_ambassador)
 
@@ -105,7 +104,7 @@ def test_show_account_opens_the_discord_server_to_an_ambassador_already_linked(
         content = client.get(reverse("show_account")).content.decode()
 
     button = _discord_button(content).group(0)
-    assert 'href="https://discord.com/channels/42"' in button
+    assert f'href="{reverse("new_discord_membership")}"' in button
     assert 'target="_blank"' in button
     assert "hx-get" not in button
 

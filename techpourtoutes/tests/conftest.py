@@ -494,3 +494,4 @@ def discord_settings(settings):
     settings.DISCORD_CLIENT_SECRET = "client-secret"
     settings.DISCORD_BOT_TOKEN = "bot-token"
     settings.DISCORD_GUILD_ID = "42"
+    settings.DISCORD_TRAINING_AMBASSADOR_ROLE_ID = "777"

@@ -23,5 +23,8 @@ class DiscordApiBaseService(BaseApiService):
             self.fail(NETWORK_ERROR_MESSAGE)
         if not response.is_success and response.status_code not in self.tolerated_status_codes:
             self.status_code = response.status_code
-            self.fail(HTTP_ERROR_MESSAGE.format(code=response.status_code))
+            self.fail(self.failure_message(response))
         return response
+
+    def failure_message(self, response: httpx.Response) -> str:
+        return HTTP_ERROR_MESSAGE.format(code=response.status_code)

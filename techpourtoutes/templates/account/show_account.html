@@ -24,8 +24,8 @@
         {% if is_training_ambassador %}
             {% if user.training_ambassador_status == user.TrainingAmbassadorStatus.APPROVED %}
                 {% switch "discord" %}
-                    {% if user.discord_user_id %}
-                        <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" href="{{ discord_server_url }}" target="_blank">
+                    {% if user.discord_terms_accepted_at %}
+                        <c-components.card-link color="orange" title="Ambassadorat étudiant" button="Accéder au serveur Discord" href="{% url "new_discord_membership" %}" target="_blank">
                             {% include "account/partials/discord_description.html" %}
                         </c-components.card-link>
                     {% else %}
