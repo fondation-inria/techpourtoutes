@@ -52,6 +52,9 @@ class DiscordClient(BaseClient):
             timeout=TIMEOUT,
         )
 
+    def fetch_guild_member(self, *, user_id: int) -> httpx.Response:
+        return self.get(path=self._member_path(user_id), headers=self._as_bot(), timeout=TIMEOUT)
+
     def fetch_guild_ban(self, *, user_id: int) -> httpx.Response:
         return self.get(
             path=f"guilds/{settings.DISCORD_GUILD_ID}/bans/{user_id}",
