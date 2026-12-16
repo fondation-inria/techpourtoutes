@@ -3,7 +3,7 @@ from unittest.mock import patch
 import pytest
 from django.core import mail
 
-from techpourtoutes.models import Pro
+from techpourtoutes.models import Pro, User
 from techpourtoutes.services.account.soft_delete_user import SoftDeleteUser
 
 
@@ -110,6 +110,31 @@ def test_soft_delete_user_removes_her_from_the_discord_server_once_committed(
             SoftDeleteUser(user=training_ambassador)
 
     task.delay.assert_called_once_with(1234)
+
+
+@pytest.mark.django_db
+def test_soft_delete_user_schedules_the_discord_removal_once_her_link_is_gone(training_ambassador):
+    """Outside a transaction, on_commit runs at once: the removal task, which leaves alone a
+    Discord account still linked to someone, must only be scheduled once hers is unlinked."""
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+    still_linked_when_scheduled = []
+
+    with (
+        patch(
+            "techpourtoutes.services.account.soft_delete_user.transaction.on_commit"
+        ) as on_commit,
+        patch(
+            "techpourtoutes.services.account.soft_delete_user.remove_discord_guild_member_task"
+        ) as task,
+    ):
+        on_commit.side_effect = lambda callback: callback()
+        task.delay.side_effect = lambda discord_user_id: still_linked_when_scheduled.append(
+            User.all_objects.filter(discord_user_id=discord_user_id).exists()
+        )
+        SoftDeleteUser(user=training_ambassador)
+
+    assert still_linked_when_scheduled == [False]
 
 
 @pytest.mark.django_db

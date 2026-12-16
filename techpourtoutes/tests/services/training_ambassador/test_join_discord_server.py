@@ -6,6 +6,7 @@ from techpourtoutes.models import Beneficiary, User
 from techpourtoutes.services.discord_api.add_guild_member import BANNED_MESSAGE
 from techpourtoutes.services.training_ambassador.join_discord_server import (
     ALREADY_LINKED_MESSAGE,
+    LINKED_MEANWHILE_MESSAGE,
     NO_LONGER_ALLOWED_MESSAGE,
     JoinDiscordServer,
 )
@@ -166,17 +167,20 @@ def test_join_discord_server_removes_her_again_when_she_lost_her_access_meanwhil
 
 
 @pytest.mark.usefixtures("discord_identity")
-def test_join_discord_server_removes_the_discord_account_linked_meanwhile(
+def test_join_discord_server_refuses_her_when_another_discord_account_was_linked_meanwhile(
     httpx_mock, training_ambassador, django_capture_on_commit_callbacks
 ):
     httpx_mock.add_response(url=MEMBER_URL, method="PUT", status_code=201)
     User.objects.filter(pk=training_ambassador.pk).update(discord_user_id=999)
 
     with patch(REMOVAL_TASK) as task, django_capture_on_commit_callbacks(execute=True):
-        JoinDiscordServer(user=training_ambassador, code="the-code", redirect_uri=REDIRECT_URI)
+        result = JoinDiscordServer(
+            user=training_ambassador, code="the-code", redirect_uri=REDIRECT_URI
+        )
 
-    task.delay.assert_called_once_with(999)
-    assert User.objects.get(pk=training_ambassador.pk).discord_user_id == 1234
+    assert result.errors == [LINKED_MEANWHILE_MESSAGE]
+    task.delay.assert_called_once_with(1234)
+    assert User.objects.get(pk=training_ambassador.pk).discord_user_id == 999
 
 
 @pytest.mark.usefixtures("discord_identity")

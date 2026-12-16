@@ -9,6 +9,7 @@ from ..discord_api.identify_user import IdentifyDiscordUser
 
 ALREADY_LINKED_MESSAGE = "Ce compte Discord est déjà relié à un autre compte TechPourToutes."
 NO_LONGER_ALLOWED_MESSAGE = "Ce compte n'a plus accès au serveur Discord."
+LINKED_MEANWHILE_MESSAGE = "Un autre compte Discord vient d'être relié à ce compte : réessayez."
 
 
 class JoinDiscordServer(BaseService):
@@ -30,9 +31,10 @@ class JoinDiscordServer(BaseService):
         )
         if membership.failure:
             self.fail_with_errors(membership)
-        if not self._link(user, identity.user_id):
+        refusal = self._link(user, identity.user_id)
+        if refusal:
             self._leave_discord_server(identity.user_id)
-            self.fail(NO_LONGER_ALLOWED_MESSAGE)
+            self.fail(refusal)
 
     def _linked_to_someone_else(self, user, discord_user_id):
         return (
@@ -47,18 +49,21 @@ class JoinDiscordServer(BaseService):
             self.fail(BANNED_MESSAGE)
 
     def _link(self, user, discord_user_id):
-        """Her account is read again under the lock the moderation takes: she may have lost her
-        access, or linked another Discord account from another tab, while Discord answered."""
+        """Links her Discord account, or says why it cannot be. Her account is read again under
+        the lock the moderation takes: she may have lost her access while Discord answered, or
+        linked from another tab a Discord account whose ban was not checked."""
         with transaction.atomic():
             account = User.all_objects.select_for_update().get(pk=user.pk)
             if not (account.is_active and account.is_approved_training_ambassador):
-                return False
+                return NO_LONGER_ALLOWED_MESSAGE
             previous_discord_user_id = account.discord_user_id
+            if previous_discord_user_id not in (user.discord_user_id, discord_user_id):
+                return LINKED_MEANWHILE_MESSAGE
             account.discord_user_id = user.discord_user_id = discord_user_id
             account.save(update_fields=["discord_user_id"])
         if previous_discord_user_id not in (None, discord_user_id):
             self._leave_discord_server(previous_discord_user_id)
-        return True
+        return None
 
     def _leave_discord_server(self, discord_user_id):
         transaction.on_commit(lambda: remove_discord_guild_member_task.delay(discord_user_id))
