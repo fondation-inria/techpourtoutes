@@ -22,6 +22,14 @@ class TrainingAmbassadorRole(models.Model):
         blank=True,
         verbose_name=_("demande d'ambassadorat"),
     )
+    discord_user_id = models.BigIntegerField(
+        null=True, blank=True, unique=True, verbose_name=_("identifiant discord")
+    )
+    discord_terms_accepted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_("a reconnu que Discord est indépendant de TechPourToutes le"),
+    )
 
     class Meta:
         abstract = True

@@ -8,6 +8,7 @@ from django.contrib.messages import get_messages
 from django.core import mail
 from django.urls import reverse
 from django.utils import timezone
+from waffle.testutils import override_switch
 
 from techpourtoutes.models import (
     Event,
@@ -54,6 +55,58 @@ def test_show_account_shows_discord_link_to_a_training_ambassador(
     assert "Retrouvez toutes les ambassadrices étudiantes" in content
     assert "Retrouvez vos informations personnelles" in content
     assert "favicon-tpt-coalition.svg" in content
+
+
+def _discord_button(content):
+    return re.search(r"<(a|button)\b[^>]*>\s*<div[^>]*>\s*Accéder au serveur Discord", content)
+
+
+@pytest.mark.django_db
+def test_show_account_shows_the_discord_server_unavailable_while_the_switch_is_off(
+    client, training_ambassador
+):
+    client.force_login(training_ambassador)
+
+    with override_switch("discord", active=False):
+        content = client.get(reverse("show_account")).content.decode()
+
+    assert "Le serveur Discord est momentanément indisponible." in content
+    button = _discord_button(content).group(0)
+    assert 'aria-disabled="true"' in button
+    assert "hx-get" not in button
+
+
+@pytest.mark.django_db
+def test_show_account_opens_the_discord_modal_to_an_ambassador_not_linked_yet(
+    client, training_ambassador
+):
+    client.force_login(training_ambassador)
+
+    with override_switch("discord", active=True):
+        content = client.get(reverse("show_account")).content.decode()
+
+    button = _discord_button(content).group(0)
+    assert f'hx-get="{reverse("new_discord_membership_modal")}"' in button
+    assert 'hx-target="#modal-container"' in button
+    assert 'id="modal-container"' in content
+    assert "momentanément indisponible" not in content
+
+
+@pytest.mark.django_db
+def test_show_account_sends_an_ambassador_who_accepted_the_terms_through_discord(
+    client, training_ambassador
+):
+    training_ambassador.discord_terms_accepted_at = timezone.now()
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    with override_switch("discord", active=True):
+        content = client.get(reverse("show_account")).content.decode()
+
+    button = _discord_button(content).group(0)
+    assert f'href="{reverse("new_discord_membership")}"' in button
+    assert 'target="_blank"' in button
+    assert "hx-get" not in button
 
 
 @pytest.mark.django_db

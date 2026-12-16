@@ -385,6 +385,7 @@ def test_her_phone_is_optional(pro):
 def test_soft_delete_anonymizes_her_account_but_keeps_what_describes_no_one(pro):
     original_pk = pro.pk
     pro.faveod_id = 4242
+    pro.discord_user_id = 1234
     pro.birth_date = date(1990, 5, 2)
     pro.save()
     original_structure_type = pro.structure_type
@@ -410,6 +411,7 @@ def test_soft_delete_anonymizes_her_account_but_keeps_what_describes_no_one(pro)
     assert pro.phone == ""
     assert pro.birth_date is None
     assert pro.faveod_id is None
+    assert pro.discord_user_id is None
     assert pro.jobirl_user_id is None
     assert pro.jobirl_user_token == ""
 

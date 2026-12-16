@@ -113,6 +113,12 @@ from .static_views import (
     qui_sommes_nous,
     schema_pluriannuel,
 )
+from .training_ambassador.discord_views import (
+    create_discord_membership,
+    create_discord_terms_acceptance,
+    new_discord_membership,
+    new_discord_membership_modal,
+)
 from .training_ambassador.inscription_views import (
     new_training_ambassador_inscription_funnel,
     training_ambassador_inscription_funnel,
@@ -145,6 +151,8 @@ __all__ = [
     "create_manifeste_signature",
     "create_job_posting_notification",
     "create_clicked_job_posting",
+    "create_discord_membership",
+    "create_discord_terms_acceptance",
     "create_saved_event_modal",
     "create_saved_job_posting_modal",
     "create_training_ambassador_request",
@@ -178,6 +186,8 @@ __all__ = [
     "login_to_jobirl",
     "login_verify",
     "mentions_legales",
+    "new_discord_membership",
+    "new_discord_membership_modal",
     "new_training_experience",
     "new_manifeste_signature",
     "new_mentor",

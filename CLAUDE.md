@@ -170,7 +170,7 @@ They are filed in two kinds of package: one per external API (`brevo_api/`, `car
 
 **Async tasks (Celery):** app in `conf/celery.py`, broker Redis (`REDIS_URL`). Set `CELERY_TASK_ALWAYS_EAGER=True` to run tasks without a worker; the root `conftest.py` does so for the whole suite and mocks the Brevo SDK — no Brevo/Redis access from tests. A task whose worker process dies mid-run (out of memory, say) cannot report itself: `signals._report_lost_task` hears the `WorkerLostError` in the worker's main process and sends Sentry one issue per task.
 
-**Feature switches:** `django-waffle`. A switch is created by a data migration, gates views with `@waffle_switch` and templates with `{% switch %}`, and is forced in tests with `override_switch`. On a review app, `/deploy-review-app ACTIVE_SWITCHES=a,b` turns switches on (`review-app.yml`). Once a feature is out for everyone, remove the switch, the code of its "off" branch, and the switch row through a migration.
+**Feature switches:** `django-waffle`. A switch is created by a data migration, gates views with `@waffle_switch` and templates with `{% switch %}`, and is forced in tests with `override_switch`. On a review app, `/deploy-review-app ACTIVE_SWITCHES=a,b` turns switches on (`review-app.yml`). Once a feature is out for everyone, remove the switch, the code of its "off" branch, and the switch row through a migration. One exception, `discord`, created on, is never removed: turned off, it closes the way to the training ambassadors' Discord server should Discord or its bot fail, the card of « Mon compte » telling her the server is momentarily unavailable; leaving the server — a lost approval, a deactivated or deleted account — never depends on it.
 
 **Forms:** plain `forms.Form` with a manual `save()`, not `ModelForm` (the admin aside). Preferred because forms rarely map 1:1 to a model (several models, or fields like `terms_accepted` that belong to none).
 
@@ -188,6 +188,8 @@ The URL name matches the view name, so `reverse()` and the function are one word
 Endpoints serving a partial name the partial as their resource: `destroy_user_modal`, `show_skip_beneficiary_inscription_step_modal`.
 
 Exceptions are rare — static pages (`static_views`, `program_home`…), `search_views`, `robots_views`, the `login_*` views, the funnels (`beneficiary_inscription_funnel`, `pro_inscription_funnel`, `training_ambassador_inscription_funnel`). Think thoroughly before diverging from the convention, and always say so.
+
+An OAuth flow like the Discord one keeps the REST names: `new_discord_membership` (GET) sends her to Discord's consent screen, which stands for the form, and `create_discord_membership` is the callback receiving its answer — a `create` although a GET, since Discord sends her back with a redirect.
 
 **Templates take the name of the view that renders them** — and when a route was split in two, that is always the GET half: `edit_training_experience` and `update_training_experience` both render `account/partials/edit_training_experience.html`. Modals follow the rule too (`destroy_user_modal.html`). The partials a view merely composes into its page are named for what they show (`account/partials/show_username.html`).
 
