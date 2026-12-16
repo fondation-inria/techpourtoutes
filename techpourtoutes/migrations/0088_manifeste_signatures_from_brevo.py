@@ -1,19 +1,30 @@
-from datetime import UTC, datetime
+from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 
 from django.db import migrations
 
-BREVO_SIGNATORIES_WHO_ARE_NOT_PROS = 56
-FIRST_BREVO_SIGNATURE = datetime(2026, 9, 29, tzinfo=UTC)
+BREVO_SIGNATURES_OF_NON_PROS_BY_DATE = {
+    date(2026, 5, 15): 1,
+    date(2026, 7, 2): 7,
+    date(2026, 7, 10): 1,
+    date(2026, 7, 21): 1,
+    date(2026, 12, 1): 39,
+    date(2026, 12, 7): 1,
+    date(2026, 12, 9): 3,
+    date(2026, 12, 11): 1,
+    date(2026, 12, 13): 2,
+}
 
 
 def create_brevo_signatures(apps, schema_editor):
     ManifesteSignature = apps.get_model("techpourtoutes", "ManifesteSignature")
-    signatures = ManifesteSignature.objects.bulk_create(
-        ManifesteSignature() for _ in range(BREVO_SIGNATORIES_WHO_ARE_NOT_PROS)
-    )
-    ManifesteSignature.objects.filter(pk__in=[signature.pk for signature in signatures]).update(
-        created_at=FIRST_BREVO_SIGNATURE
-    )
+    for day, count in BREVO_SIGNATURES_OF_NON_PROS_BY_DATE.items():
+        signatures = ManifesteSignature.objects.bulk_create(
+            ManifesteSignature() for _ in range(count)
+        )
+        ManifesteSignature.objects.filter(pk__in=[signature.pk for signature in signatures]).update(
+            created_at=datetime.combine(day, time(12), tzinfo=ZoneInfo("Europe/Paris"))
+        )
 
 
 class Migration(migrations.Migration):

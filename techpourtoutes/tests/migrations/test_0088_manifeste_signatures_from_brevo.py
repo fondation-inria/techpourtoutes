@@ -1,5 +1,4 @@
 import importlib
-from datetime import date
 
 import pytest
 from django.apps import apps
@@ -19,4 +18,3 @@ def test_brevo_signatories_who_are_not_pros_become_signatures():
     migration.create_brevo_signatures(apps, None)
 
     assert ManifesteSignature.objects.count() == 56
-    assert not ManifesteSignature.objects.filter(created_at__date__gt=date(2026, 9, 29)).exists()
