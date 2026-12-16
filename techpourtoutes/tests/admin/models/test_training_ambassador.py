@@ -420,6 +420,27 @@ def test_a_decision_from_the_list_loses_to_one_taken_meanwhile(
     assert "Cette demande a été validée entre-temps." in response.content.decode()
 
 
+def test_a_plain_save_of_her_page_keeps_a_decision_taken_meanwhile(
+    verified_admin_client, decided_meanwhile
+):
+    verified_admin_client.post(
+        _change_url(decided_meanwhile), _superuser_change(decided_meanwhile)
+    )
+
+    assert _status(decided_meanwhile) == Status.APPROVED
+
+
+def test_a_plain_save_of_her_page_keeps_a_discord_account_linked_meanwhile(
+    verified_admin_client, candidate
+):
+    stale = User.objects.get(pk=candidate.pk)
+    User.objects.filter(pk=candidate.pk).update(discord_user_id=123456789)
+    with patch.object(TrainingAmbassadorAdmin, "get_object", return_value=stale):
+        verified_admin_client.post(_change_url(candidate), _superuser_change(candidate))
+
+    assert User.objects.get(pk=candidate.pk).discord_user_id == 123456789
+
+
 # ------------------- Discord -------------------
 
 REMOVAL_TASK = "techpourtoutes.admin.models.user.remove_discord_guild_member_task"

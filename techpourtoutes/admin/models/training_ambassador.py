@@ -1,6 +1,7 @@
 from django.contrib import admin, messages
 from django.contrib.admin.utils import flatten_fieldsets, unquote
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
@@ -9,7 +10,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
-from techpourtoutes.models import TrainingAmbassador
+from techpourtoutes.models import TrainingAmbassador, User
 from techpourtoutes.services.training_ambassador.moderate_training_ambassador import (
     DONE,
     ModerateTrainingAmbassador,
@@ -142,7 +143,10 @@ class TrainingAmbassadorAdmin(
                 obj._decided = True
                 return
             self.message_user(request, result.errors[0], messages.ERROR)
-        super().save_model(request, obj, form, change)
+        if change:
+            self._save_keeping_what_the_form_does_not_edit(request, obj, form, change)
+        else:
+            super().save_model(request, obj, form, change)
 
     def response_change(self, request, obj):
         """A decision is not just any change: say which it was."""
@@ -194,6 +198,17 @@ class TrainingAmbassadorAdmin(
         return redirect(self._back_to_the_list(request))
 
     # ------------------- private -------------------
+
+    def _save_keeping_what_the_form_does_not_edit(self, request, obj, form, change):
+        """Her status and her Discord account are read under the lock a decision or a link takes:
+        either may have changed since she was loaded, and a save writes every column."""
+        with transaction.atomic():
+            obj.training_ambassador_status, obj.discord_user_id = (
+                User.all_objects.select_for_update()
+                .values_list(DECISION_FIELD, "discord_user_id")
+                .get(pk=obj.pk)
+            )
+            super().save_model(request, obj, form, change)
 
     def _tell_the_decision(self, request, obj):
         self.message_user(
