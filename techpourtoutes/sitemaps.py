@@ -22,8 +22,8 @@ COALITION_PAGE_NAMES = [
     "new_manifeste_signature",
 ]
 
-BENEFICIARY_PAGE_NAMES = [
-    "home",
+PROGRAM_PAGE_NAMES = [
+    "program_home",
     "new_mentoree",
     "new_training_ambassador_beneficiary",
     "index_events",
@@ -37,7 +37,7 @@ class StaticViewSitemap(Sitemap):
     priority = 0.8
 
     def items(self):
-        return BENEFICIARY_PAGE_NAMES + COALITION_PAGE_NAMES + COMMON_PAGE_NAMES
+        return PROGRAM_PAGE_NAMES + COALITION_PAGE_NAMES + COMMON_PAGE_NAMES
 
     def location(self, item):
         return reverse(item)

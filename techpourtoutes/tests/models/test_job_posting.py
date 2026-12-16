@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from techpourtoutes.models import JobPosting
 
-from ..views.test_beneficiary_views import save_job_posting
+from ..views.test_program_views import save_job_posting
 
 pytestmark = pytest.mark.django_db
 

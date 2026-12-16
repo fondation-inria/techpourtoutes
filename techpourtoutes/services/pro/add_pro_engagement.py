@@ -13,7 +13,6 @@ class AddProEngagement(ProEngagementMixin, BaseService):
         *,
         pro,
         engagement,
-        training_ambassador_form=None,
         workshop_request_form=None,
         additional_information=None,
         message="",
@@ -23,9 +22,7 @@ class AddProEngagement(ProEngagementMixin, BaseService):
             self.fail_with_errors(eligibility)
         self.pro = pro
         self.pro.add_engagement(engagement)
-        self._save_pro_with(
-            training_ambassador_form, workshop_request_form, additional_information
-        )
+        self._save_pro_with(workshop_request_form, additional_information)
 
         ProMailer.engagement_added(pro=self.pro)
         self._notify_about_engagements([engagement], {engagement: message})

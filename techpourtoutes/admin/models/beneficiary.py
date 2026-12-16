@@ -8,11 +8,11 @@ from .legal_representative_authorization import LegalRepresentativeAuthorization
 from .saved_event import BeneficiarySavedEventInline
 from .saved_job_posting import BeneficiarySavedJobPostingInline
 from .training_experience import TrainingExperienceInline
-from .user import PERSONAL_FIELDS, AccountCreationFieldsMixin
+from .user import PERSONAL_FIELDS, AccountCreationFieldsMixin, DiscordMembershipMixin
 
 
 @admin.register(Beneficiary)
-class BeneficiaryAdmin(AccountCreationFieldsMixin, admin.ModelAdmin):
+class BeneficiaryAdmin(DiscordMembershipMixin, AccountCreationFieldsMixin, admin.ModelAdmin):
     readonly_fields = (
         "last_login",
         "created_at",

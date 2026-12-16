@@ -216,13 +216,13 @@ class JobPosting(BaseModel):
         help_text=_("Une offre dépubliée n'apparaît plus sur le site. Décocher la republie."),
     )
     saved_by = models.ManyToManyField(
-        "Beneficiary",
+        "User",
         through="SavedJobPosting",
         related_name="saved_job_postings",
         verbose_name=_("sauvegardée par"),
     )
     clicked_by = models.ManyToManyField(
-        "Beneficiary",
+        "User",
         through="ClickedJobPosting",
         related_name="clicked_job_postings",
         verbose_name=_("cliquée par"),

@@ -1,5 +1,5 @@
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
@@ -8,13 +8,19 @@ from django.contrib.messages import get_messages
 from django.core import mail
 from django.urls import reverse
 from django.utils import timezone
+from waffle.testutils import override_switch
 
 from techpourtoutes.models import (
-    Beneficiary,
     Event,
     LegalRepresentativeAuthorization,
-    Pro,
+    Level,
     SavedEvent,
+    TrainingExperience,
+    User,
+)
+from techpourtoutes.utils.school_year import (
+    current_school_year_end_date,
+    current_school_year_start_date,
 )
 
 
@@ -37,47 +43,273 @@ def test_show_account_renders_when_authenticated(client, pro):
 
 
 @pytest.mark.django_db
-def test_show_account_shows_forum_link_when_engaged_as_training_ambassador(client, pro):
-    pro.engagements = [Pro.Engagement.TRAINING_AMBASSADOR]
-    pro.save()
-    client.force_login(pro)
-
-    response = client.get(reverse("show_account"))
-
-    assert b"Rejoindre le forum" in response.content
-
-
-@pytest.mark.django_db
-def test_show_account_shows_only_profile_events_and_training_ambassador_to_a_training_ambassador(
-    client, pro
+def test_show_account_shows_discord_link_to_a_training_ambassador(
+    client, settings, training_ambassador
 ):
-    pro.engagements = [Pro.Engagement.TRAINING_AMBASSADOR]
-    pro.save()
-    client.force_login(pro)
+    settings.FAVICON_DYNAMIC_ENABLED = True
+    client.force_login(training_ambassador)
 
     content = client.get(reverse("show_account")).content.decode()
 
-    for title in ("Profil", "Événements", "Ambassadorat étudiant"):
-        assert f"{title}<" in content
-    for title in ("Mentorat", "Ambassadorat métier", "Stages &amp; alternances", "Ateliers"):
-        assert title not in content
+    assert "Accéder au serveur Discord" in content
+    assert "Retrouvez toutes les ambassadrices étudiantes" in content
+    assert "Retrouvez vos informations personnelles" in content
+    assert "favicon-tpt-coalition.svg" in content
+
+
+def _discord_button(content):
+    return re.search(r"<(a|button)\b[^>]*>\s*<div[^>]*>\s*Accéder au serveur Discord", content)
 
 
 @pytest.mark.django_db
-def test_show_account_offers_the_training_ambassador_to_a_pro_with_no_engagement(client, pro):
-    client.force_login(pro)
-
-    response = client.get(reverse("show_account"))
-
-    assert "Découvrir l&#x27;ambassadorat étudiant" in response.content.decode()
-
-
-@pytest.mark.django_db
-def test_show_account_hides_the_training_ambassador_from_a_pro_with_another_engagement(
-    client, pro
+def test_show_account_shows_the_discord_server_unavailable_while_the_switch_is_off(
+    client, training_ambassador
 ):
-    pro.engagements = [Pro.Engagement.MENTOR]
-    pro.save()
+    client.force_login(training_ambassador)
+
+    with override_switch("discord", active=False):
+        content = client.get(reverse("show_account")).content.decode()
+
+    assert "Le serveur Discord est momentanément indisponible." in content
+    button = _discord_button(content).group(0)
+    assert 'aria-disabled="true"' in button
+    assert "hx-get" not in button
+
+
+@pytest.mark.django_db
+def test_show_account_opens_the_discord_modal_to_an_ambassador_not_linked_yet(
+    client, training_ambassador
+):
+    client.force_login(training_ambassador)
+
+    with override_switch("discord", active=True):
+        content = client.get(reverse("show_account")).content.decode()
+
+    button = _discord_button(content).group(0)
+    assert f'hx-get="{reverse("new_discord_membership_modal")}"' in button
+    assert 'hx-target="#modal-container"' in button
+    assert 'id="modal-container"' in content
+    assert "momentanément indisponible" not in content
+
+
+@pytest.mark.django_db
+def test_show_account_sends_an_ambassador_who_accepted_the_terms_through_discord(
+    client, training_ambassador
+):
+    training_ambassador.discord_terms_accepted_at = timezone.now()
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    with override_switch("discord", active=True):
+        content = client.get(reverse("show_account")).content.decode()
+
+    button = _discord_button(content).group(0)
+    assert f'href="{reverse("new_discord_membership")}"' in button
+    assert 'target="_blank"' in button
+    assert "hx-get" not in button
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("account", "wording"),
+    [
+        ("pro", "Retrouvez les échanges avec votre mentorée"),
+        ("beneficiary", "Retrouve les échanges avec ta mentore"),
+    ],
+)
+def test_show_account_speaks_to_a_mentoring_member_in_her_own_register(
+    client, request, account, wording
+):
+    user = request.getfixturevalue(account)
+    user.jobirl_user_id = 42
+    user.save()
+    client.force_login(user)
+
+    assert wording in client.get(reverse("show_account")).content.decode()
+
+
+@pytest.mark.django_db
+def test_show_account_shows_the_student_cards_to_a_training_ambassador(
+    client, training_ambassador
+):
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    for title in ("Profil", "Ambassadorat étudiant"):
+        assert f"{title}<" in content
+    # The other cards lead to pages reserved to beneficiaries or to pros.
+    for title in (
+        "Opportunités",
+        "Événements",
+        "Projet makeuses",
+        "Mentorat",
+        "Tes échanges",
+        "Ambassadorat métier",
+        "Stages &amp; alternances",
+    ):
+        assert f"{title}<" not in content
+
+
+@pytest.mark.django_db
+def test_show_account_speaks_to_a_training_ambassador_who_is_a_beneficiary_as_to_one(
+    client, training_ambassador
+):
+    training_ambassador.is_beneficiary = True
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Retrouve tes informations personnelles" in content
+    assert "Retrouve toutes les ambassadrices étudiantes" in content
+    assert "Mes événements" in content
+    assert "Accéder au serveur Discord" in content
+    assert "Devenir ambassadrice" not in content
+    assert "Échanger avec une ambassadrice" not in content
+
+
+@pytest.mark.django_db
+def test_show_account_offers_a_student_of_a_partner_school_to_become_a_training_ambassador(
+    client, beneficiary, higher_ed_school
+):
+    TrainingExperience.objects.create(
+        user=beneficiary,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Licence informatique",
+        level=Level.BAC_3,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    client.force_login(beneficiary)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Devenir ambassadrice" in content
+    assert reverse("new_training_ambassador_role") in content
+
+
+@pytest.mark.django_db
+def test_show_account_only_shows_the_ambassadorship_to_a_student_of_another_school(
+    client, beneficiary
+):
+    client.force_login(beneficiary)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert reverse("new_training_ambassador_role") not in content
+
+
+@pytest.fixture
+def partner_school_student(beneficiary, higher_ed_school):
+    TrainingExperience.objects.create(
+        user=beneficiary,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Licence informatique",
+        level=Level.BAC_3,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    return beneficiary
+
+
+def _apply(user, status):
+    user.is_training_ambassador = True
+    user.training_ambassador_status = status
+    user.save()
+
+
+@pytest.mark.django_db
+def test_show_account_sends_a_candidate_to_the_webinar_in_a_new_tab(
+    client, settings, partner_school_student
+):
+    settings.TRAINING_AMBASSADOR_WEBINAR_URL = "https://webinar.example.test/"
+    _apply(partner_school_student, User.TrainingAmbassadorStatus.PENDING)
+    client.force_login(partner_school_student)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Nous avons bien reçu ta demande" in content
+    link = re.search(r'<a href="https://webinar\.example\.test/"(.*?)</a>', content, re.DOTALL)
+    assert 'target="_blank"' in link.group(1)
+    assert re.search(
+        r"inscrire au webinaire\s*<span class=\"sr-only\"> \(nouvelle fenêtre\)", link.group(1)
+    )
+    assert "Accéder au serveur Discord" not in content
+    assert "Devenir ambassadrice" not in content
+    assert "Échanger avec une ambassadrice" not in content
+
+
+@pytest.mark.django_db
+def test_show_account_speaks_to_a_candidate_who_is_no_beneficiary_as_to_the_coalition(
+    client, training_ambassador
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.PENDING
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Nous avons bien reçu votre demande" in content
+    assert "Accéder au serveur Discord" not in content
+
+
+@pytest.mark.django_db
+def test_show_account_offers_a_rejected_student_of_a_partner_school_to_apply_again(
+    client, partner_school_student
+):
+    _apply(partner_school_student, User.TrainingAmbassadorStatus.REJECTED)
+    client.force_login(partner_school_student)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Ta demande n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle demande" in content
+    assert reverse("new_training_ambassador_role") in content
+    assert "Accéder au serveur Discord" not in content
+    assert "Échanger avec une ambassadrice" in content
+
+
+@pytest.mark.django_db
+def test_show_account_tells_a_rejected_ambassador_who_may_not_apply_again_only_the_outcome(
+    client, training_ambassador
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Votre demande n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle demande" not in content
+    assert reverse("new_training_ambassador_role") not in content
+
+
+@pytest.mark.django_db
+def test_show_account_offers_a_rejected_ambassador_who_is_no_beneficiary_to_apply_again(
+    client, training_ambassador, higher_ed_school
+):
+    training_ambassador.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+    training_ambassador.save()
+    TrainingExperience.objects.create(
+        user=training_ambassador,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Master informatique",
+        level=Level.BAC_5,
+        start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
+    )
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert "Votre demande n'a pas été retenue" in content
+    assert "Je souhaite soumettre une nouvelle demande" in content
+    assert reverse("new_training_ambassador_role") in content
+
+
+@pytest.mark.django_db
+def test_show_account_never_offers_the_training_ambassador_to_a_pro(client, pro):
     client.force_login(pro)
 
     content = client.get(reverse("show_account")).content.decode()
@@ -371,6 +603,38 @@ def test_show_user_info_displays_beneficiary_birth_date(client, beneficiary):
 
 
 @pytest.mark.django_db
+def test_show_user_info_displays_the_birth_date_of_a_training_ambassador(
+    client, training_ambassador
+):
+    training_ambassador.birth_date = date(2004, 5, 2)
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    assert "02/05/2004" in client.get(reverse("show_user_info")).content.decode()
+
+
+@pytest.mark.django_db
+def test_edit_user_shows_a_training_ambassador_her_birth_date_she_may_not_change(
+    client, training_ambassador
+):
+    training_ambassador.birth_date = date(2004, 5, 2)
+    training_ambassador.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("edit_user")).content.decode()
+    field = re.search(r'<input[^>]*name="birth_date"[^>]*>', content).group(0)
+    assert 'value="2004-05-02"' in field
+    assert "disabled" in field
+
+    client.post(
+        reverse("update_user"),
+        data={"first_name": "Lina", "last_name": "Bernard", "birth_date": "1990-01-01"},
+    )
+    training_ambassador.refresh_from_db()
+    assert training_ambassador.birth_date == date(2004, 5, 2)
+
+
+@pytest.mark.django_db
 def test_edit_user_get_renders_form_for_beneficiary(client, beneficiary):
     client.force_login(beneficiary)
 
@@ -607,7 +871,7 @@ def test_destroy_user_post_valid_calls_service_with_beneficiary_instance(
     )
 
     called_user = mock_service.call_args.kwargs["user"]
-    assert isinstance(called_user, Beneficiary)
+    assert called_user.is_beneficiary
     assert called_user.pk == beneficiary.pk
 
 
@@ -784,7 +1048,7 @@ def test_update_user_communication_opt_out_dispatches_delete(client, pro):
     with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
         client.post(reverse("update_user_communication"), data={})
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
 
 
 @pytest.mark.django_db
@@ -796,3 +1060,163 @@ def test_update_user_communication_works_for_beneficiary(client, beneficiary):
     assert response.status_code == 200
     beneficiary.refresh_from_db()
     assert beneficiary.brevo_sync_enabled is True
+
+
+@pytest.mark.django_db(transaction=True)
+def test_update_user_dispatches_a_brevo_upsert(client, pro):
+    client.force_login(pro)
+
+    with patch("techpourtoutes.signals.upsert_brevo_contact_task") as upsert_task:
+        client.post(
+            reverse("update_user"),
+            data={
+                "first_name": "Béatrice",
+                "last_name": "Dupont",
+                "structure_type": "public_institution",
+                "structure_name": "CNRS",
+                "job_title": "Ingénieure",
+                "postal_code": "69001",
+            },
+        )
+
+    assert upsert_task.delay.call_args.kwargs["instance_pk"] == str(pro.pk)
+
+
+@patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
+@pytest.mark.django_db(transaction=True)
+def test_update_user_email_dispatches_a_brevo_upsert_of_the_new_address(_code, client, pro):
+    client.force_login(pro)
+    start = client.post(reverse("create_user_email_change"), data={"email": "new@example.com"})
+    verify_current = client.post(
+        reverse("update_user_email"),
+        data={"token": _token_from_hx_redirect(start), "code": "123456"},
+    )
+
+    with patch("techpourtoutes.signals.upsert_brevo_contact_task") as upsert_task:
+        client.post(
+            reverse("update_user_email"),
+            data={"token": _token_from_redirect(verify_current), "code": "123456"},
+        )
+
+    assert upsert_task.delay.call_args.kwargs["instance_pk"] == str(pro.pk)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_destroy_user_dispatches_the_brevo_contact_deletion(client, pro):
+    client.force_login(pro)
+
+    with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
+        client.post(reverse("destroy_user"), data={"confirm_delete": True})
+
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
+
+
+@patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
+@pytest.mark.django_db(transaction=True)
+def test_update_user_email_of_a_beneficiary_dispatches_a_brevo_upsert(_code, client, beneficiary):
+    beneficiary.brevo_sync_enabled = True
+    beneficiary.save()
+    client.force_login(beneficiary)
+    start = client.post(reverse("create_user_email_change"), data={"email": "new@example.com"})
+    verify_current = client.post(
+        reverse("update_user_email"),
+        data={"token": _token_from_hx_redirect(start), "code": "123456"},
+    )
+
+    with patch("techpourtoutes.signals.upsert_brevo_contact_task") as upsert_task:
+        client.post(
+            reverse("update_user_email"),
+            data={"token": _token_from_redirect(verify_current), "code": "123456"},
+        )
+
+    assert upsert_task.delay.call_args.kwargs["instance_pk"] == str(beneficiary.pk)
+
+
+@pytest.mark.django_db
+def test_update_user_saves_the_profile_of_a_training_ambassador(client, training_ambassador):
+    client.force_login(training_ambassador)
+
+    client.post(
+        reverse("update_user"),
+        data={"first_name": "Lina", "last_name": "Bernard", "postal_code": "75013"},
+    )
+
+    training_ambassador.refresh_from_db()
+    assert training_ambassador.postal_code == "75013"
+
+
+@pytest.mark.django_db
+def test_every_page_asks_a_training_ambassador_without_a_birth_date_to_complete_her_profile(
+    client, training_ambassador
+):
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("program_home")).content.decode()
+
+    assert reverse("edit_training_ambassador_missing_information_modal") in content
+
+
+@pytest.mark.django_db
+def test_no_page_asks_a_pro_to_complete_her_profile(client, pro):
+    client.force_login(pro)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    assert reverse("edit_training_ambassador_missing_information_modal") not in content
+
+
+@pytest.mark.django_db
+def test_edit_training_ambassador_missing_information_modal_cannot_be_closed(
+    client, training_ambassador
+):
+    client.force_login(training_ambassador)
+
+    content = client.get(
+        reverse("edit_training_ambassador_missing_information_modal")
+    ).content.decode()
+
+    assert "Mise à jour de votre profil" in content
+    assert 'aria-label="Fermer"' not in content
+    assert 'hx-on:cancel="event.preventDefault()"' in content
+
+
+@pytest.mark.django_db
+def test_edit_training_ambassador_missing_information_modal_is_only_for_whom_it_concerns(
+    client, pro
+):
+    client.force_login(pro)
+
+    assert (
+        client.get(reverse("edit_training_ambassador_missing_information_modal")).status_code
+        == 404
+    )
+
+
+@pytest.mark.django_db
+def test_update_training_ambassador_missing_information_reloads_the_page_once_completed(
+    client, training_ambassador
+):
+    client.force_login(training_ambassador)
+
+    response = client.post(
+        reverse("update_training_ambassador_missing_information"),
+        {"birth_date": "2004-05-02", "level": "bac_3"},
+    )
+
+    assert response["HX-Refresh"] == "true"
+    training_ambassador.refresh_from_db()
+    assert training_ambassador.birth_date == date(2004, 5, 2)
+
+
+@pytest.mark.django_db
+def test_update_training_ambassador_missing_information_keeps_the_modal_while_invalid(
+    client, training_ambassador
+):
+    client.force_login(training_ambassador)
+
+    response = client.post(
+        reverse("update_training_ambassador_missing_information"), {"birth_date": ""}
+    )
+
+    assert response.status_code == 200
+    assert "Mise à jour de votre profil" in response.content.decode()

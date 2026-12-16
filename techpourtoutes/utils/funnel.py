@@ -81,6 +81,11 @@ class FunnelSession:
         state = self._state()
         return _merged(state["values"], state["steps"])
 
+    @property
+    def values(self):
+        """What the server set through `update`: unlike `answers`, nothing posted overrides it."""
+        return self._state()["values"]
+
     def answers_with(self, step, data):
         """The answers as they would be once `step` is replaced by `data`, without saving them."""
         state = self._state()
@@ -100,6 +105,11 @@ class FunnelSession:
 
     def save_step(self, step, data):
         self._write(steps={**self._state()["steps"], step: self._answers_in(data)})
+
+    def forget_step(self, step):
+        """Drops the answers of `step`, as if it had never been answered."""
+        steps = self._state()["steps"]
+        self._write(steps={name: answers for name, answers in steps.items() if name != step})
 
     def update(self, **values):
         self._write(values={**self._state()["values"], **values})
@@ -128,6 +138,33 @@ class FunnelSession:
             for name, value in data.items()
             if name not in _CONTROL_FIELDS
         }
+
+
+class StepInterrupt(Exception):
+    """Raised by a step validator to short-circuit with a ready-made response: a re-render with
+    errors, a login redirect for an existing email, a dead end."""
+
+    def __init__(self, response):
+        self.response = response
+
+
+def form_validator(step, form_class, render_step, *, hand_over_form=False, form_kwargs=None):
+    """A validator for a screen that only checks its form: rendered again while invalid, it
+    hands over its cleaned data — or the form itself, when the form saves what it asks."""
+
+    def validate(request, answers):
+        form = form_class(data=answers, **(form_kwargs(answers) if form_kwargs else {}))
+        if not form.is_valid():
+            raise StepInterrupt(render_step(request, step, form=form))
+        return form if hand_over_form else form.cleaned_data
+
+    return validate
+
+
+def validate_steps(request, steps, validators, answers):
+    """Every active screen checked again before the funnel ends: an answer may have gone stale
+    since it was saved."""
+    return {step: validators[step](request, answers) for step in steps.active(answers)}
 
 
 def _merged(values, steps):

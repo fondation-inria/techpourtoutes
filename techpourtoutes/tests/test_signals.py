@@ -7,7 +7,7 @@ from django.core.management.sql import emit_post_migrate_signal
 from django.db import connection, transaction
 from django.test import override_settings
 
-from techpourtoutes.models import LegalRepresentativeAuthorization, Pro
+from techpourtoutes.models import LegalRepresentativeAuthorization, Pro, TrainingAmbassador, User
 from techpourtoutes.signals import legal_representative_authorization_signed
 from techpourtoutes.tasks import import_apec_job_postings_task
 
@@ -53,7 +53,7 @@ def test_pre_delete_signal_dispatches_delete_task_after_commit(pro, mock_tasks):
         pro.delete()
         delete_task.delay.assert_not_called()
 
-    delete_task.delay.assert_called_once_with(ext_id=pro_pk, list_id=42)
+    delete_task.delay.assert_called_once_with(ext_id=pro_pk, list_ids=[42, 43, 77])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -107,7 +107,7 @@ def test_opt_out_transition_dispatches_delete(pro, mock_tasks):
         reloaded.brevo_sync_enabled = False
         reloaded.save()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
     upsert_task.delay.assert_not_called()
 
 
@@ -124,7 +124,7 @@ def test_opt_out_delete_dispatched_only_once_across_saves(pro, mock_tasks):
         reloaded.save()
         reloaded.save()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_id=42)
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -157,6 +157,151 @@ def test_signal_does_not_dispatch_on_rolled_back_transaction(valid_pro_model_dat
             raise Boom
 
     upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_saving_her_account_dispatches_the_upsert_of_her_role(pro, mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+    upsert_task.delay.reset_mock()
+
+    User.objects.get(pk=pro.pk).save()
+
+    upsert_task.delay.assert_called_once_with(
+        instance_pk=str(pro.pk), model_label="techpourtoutes.User"
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_ambassador_leaving_her_last_brevo_list_has_her_contact_deleted_once(
+    training_ambassador, mock_tasks
+):
+    """No role left for Brevo, so no upsert to take her out of the ambassadors' list."""
+    upsert_task, delete_task = mock_tasks
+    reloaded = User.objects.get(pk=training_ambassador.pk)
+    upsert_task.delay.reset_mock()
+
+    with transaction.atomic():
+        reloaded.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+        reloaded.save()
+        reloaded.save()
+
+    delete_task.delay.assert_called_once_with(
+        ext_id=str(training_ambassador.pk), list_ids=[42, 43, 77]
+    )
+    upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_candidate_never_approved_has_no_contact_to_delete(training_ambassador, mock_tasks):
+    User.objects.filter(pk=training_ambassador.pk).update(
+        training_ambassador_status=User.TrainingAmbassadorStatus.PENDING
+    )
+    _upsert_task, delete_task = mock_tasks
+    reloaded = User.objects.get(pk=training_ambassador.pk)
+
+    with transaction.atomic():
+        reloaded.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+        reloaded.save()
+
+    delete_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_ambassador_who_opted_out_has_no_contact_to_delete(training_ambassador, mock_tasks):
+    User.objects.filter(pk=training_ambassador.pk).update(brevo_sync_enabled=False)
+    _upsert_task, delete_task = mock_tasks
+    reloaded = User.objects.get(pk=training_ambassador.pk)
+
+    with transaction.atomic():
+        reloaded.training_ambassador_status = User.TrainingAmbassadorStatus.REJECTED
+        reloaded.save()
+
+    delete_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_training_ambassador_is_upserted_once_the_team_approves_her(mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+
+    ambassador = TrainingAmbassador(
+        username="lina@example.com",
+        email="lina@example.com",
+        first_name="Lina",
+        last_name="Bernard",
+        brevo_sync_enabled=True,
+    )
+    ambassador.save()
+    upsert_task.delay.assert_not_called()
+
+    ambassador.training_ambassador_status = TrainingAmbassador.TrainingAmbassadorStatus.APPROVED
+    ambassador.save()
+
+    upsert_task.delay.assert_called_once_with(
+        instance_pk=str(ambassador.pk), model_label="techpourtoutes.TrainingAmbassador"
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_saving_an_account_without_a_role_dispatches_nothing(mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+
+    User.objects.create_user(
+        username="admin@example.com",
+        email="admin@example.com",
+        first_name="Ada",
+        last_name="Admin",
+        brevo_sync_enabled=True,
+    )
+
+    upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_saving_chosen_fields_dispatches_nothing(pro, mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+    upsert_task.delay.reset_mock()
+
+    pro.save(update_fields=["last_login"])
+
+    upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_issuing_a_login_code_dispatches_nothing(pro, mock_tasks):
+    upsert_task, _delete_task = mock_tasks
+    upsert_task.delay.reset_mock()
+
+    pro.issue_login_code()
+
+    upsert_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(BREVO_API_KEY="test", BREVO_PRO_LIST_ID=42)
+def test_deleting_her_account_dispatches_the_deletion_of_her_contact(pro, mock_tasks):
+    _upsert_task, delete_task = mock_tasks
+
+    User.objects.get(pk=pro.pk).delete()
+
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(BREVO_API_KEY="test")
+def test_deleting_her_account_takes_her_contact_out_of_the_lists_of_roles_she_left(
+    training_ambassador, mock_tasks
+):
+    """Migration 0091 made pros training ambassadors without telling Brevo: her contact may still
+    be in the pro list."""
+    _upsert_task, delete_task = mock_tasks
+    training_ambassador.brevo_sync_enabled = True
+    training_ambassador.save()
+
+    User.objects.get(pk=training_ambassador.pk).delete()
+
+    delete_task.delay.assert_called_once_with(
+        ext_id=str(training_ambassador.pk), list_ids=[42, 43, 77]
+    )
 
 
 @pytest.mark.django_db

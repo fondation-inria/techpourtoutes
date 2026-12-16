@@ -26,8 +26,8 @@ XML_SITEMAP_EXCLUDED_URL_NAMES = {
     "create_user_email_code",
     "show_user_email_verification",
     "update_user_email",
-    "new_beneficiary_training_experience",
-    "create_beneficiary_training_experience",
+    "new_training_experience",
+    "create_training_experience",
     "destroy_user_modal",
     "destroy_user",
     "mentoring_funnel",
@@ -71,7 +71,7 @@ def test_every_public_page_is_either_in_sitemap_or_explicitly_excluded():
 @pytest.mark.django_db
 def test_beneficiary_sitemap_includes_coalition_pages_served_under_prefix():
     items = StaticViewSitemap().items()
-    assert "home" in items
+    assert "program_home" in items
     assert "coalition_home" in items
     assert "new_mentor" in items
     assert len(items) == len(set(items))

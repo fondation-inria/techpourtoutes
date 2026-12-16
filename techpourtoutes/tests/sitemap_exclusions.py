@@ -1,4 +1,4 @@
-from techpourtoutes import urls_beneficiary, urls_coalition, urls_common
+from techpourtoutes import urls_coalition, urls_common, urls_program
 
 # Argument-free routes that no sitemap lists — neither the XML sitemap (for search engines)
 # nor the HTML sitemap (the plan du site): none of them is a destination. What each sitemap
@@ -28,9 +28,11 @@ NEVER_LISTED_URL_NAMES = {
     "show_beneficiary_legal_rep",
     "edit_beneficiary_legal_rep",
     "update_beneficiary_legal_rep",
-    "new_beneficiary_training_experience",
-    "create_beneficiary_training_experience",
+    "new_training_experience",
+    "create_training_experience",
     "destroy_user_modal",
+    "edit_training_ambassador_missing_information_modal",
+    "update_training_ambassador_missing_information",
     "destroy_user",
     "index_pro_events",
     "index_beneficiary_events",
@@ -38,9 +40,14 @@ NEVER_LISTED_URL_NAMES = {
     "new_event",
     "edit_pro_additional_information",
     "new_training_ambassador_request",
+    "new_discord_membership",
+    "new_discord_membership_modal",
+    "create_discord_membership",
+    "create_discord_terms_acceptance",
     "create_training_ambassador_request",
     "new_makeuse_project_submission",
     "create_makeuse_project_submission",
+    "new_training_ambassador_role",
     # Form submission endpoints (their GET page is the one listed)
     "create_manifeste_signature",
     "create_upcoming_feature_notification",
@@ -49,11 +56,14 @@ NEVER_LISTED_URL_NAMES = {
     "create_event_image_upload",
     "update_event",
     "update_pro_additional_information",
+    "create_training_ambassador_role",
     # Funnel steps (not entry points)
     "beneficiary_inscription_funnel",
     "new_beneficiary_inscription_funnel",
     "pro_inscription_funnel",
     "new_pro_inscription_funnel",
+    "training_ambassador_inscription_funnel",
+    "new_training_ambassador_inscription_funnel",
     "mentoring_funnel",
     "show_manifeste_signature",
     # Redirects
@@ -65,7 +75,7 @@ NEVER_LISTED_URL_NAMES = {
 def argument_free_url_names():
     return {
         pattern.name
-        for module in (urls_beneficiary, urls_coalition, urls_common)
+        for module in (urls_program, urls_coalition, urls_common)
         for pattern in module.urlpatterns
         if pattern.name and not pattern.pattern.converters
     }

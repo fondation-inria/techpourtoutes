@@ -167,3 +167,20 @@ def test_delete_latitudes_account_request_attaches_its_brevo_tags(pro):
         "interne",
         "suppression du compte",
     ]
+
+
+@pytest.mark.django_db
+def test_delete_account_speaks_to_a_training_ambassador_as_to_the_coalition(training_ambassador):
+    AccountMailer.deletion_confirmation(user=training_ambassador)
+
+    assert mail.outbox[0].subject == "Confirmation de suppression de votre compte"
+
+
+def test_delete_account_speaks_to_a_training_ambassador_who_is_a_beneficiary_as_to_one(
+    training_ambassador,
+):
+    training_ambassador.is_beneficiary = True
+
+    AccountMailer.deletion_confirmation(user=training_ambassador)
+
+    assert mail.outbox[0].subject == "Confirmation de suppression de ton compte"

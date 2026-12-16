@@ -22,7 +22,7 @@ def create_makeuse_project_submission(request):
     form = BeneficiaryMakeuseProjectSubmissionForm(data=request.POST)
     if not form.is_valid():
         return _render_makeuse_project_submission_form(request, form)
-    NotifyMakeuseProjectSubmission(beneficiary=request.user.beneficiary, **form.cleaned_data)
+    NotifyMakeuseProjectSubmission(beneficiary=request.user, **form.cleaned_data)
     messages.success(
         request,
         "La présentation de ton projet a bien été transmise à notre équipe, "
@@ -32,4 +32,4 @@ def create_makeuse_project_submission(request):
 
 
 def _render_makeuse_project_submission_form(request, form):
-    return render(request, "beneficiary/new_makeuse_project_submission.html", {"form": form})
+    return render(request, "program/new_makeuse_project_submission.html", {"form": form})

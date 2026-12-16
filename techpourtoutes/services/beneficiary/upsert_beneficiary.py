@@ -10,7 +10,7 @@ from .notify_makeuse_project_submission import NotifyMakeuseProjectSubmission
 from .sign_up_for_mentoring import SignUpForMentoring
 
 # Delay before the welcome email is sent, so it doesn't land before the login code.
-_WELCOME_EMAIL_DELAY_SECONDS = 5 * 60
+WELCOME_EMAIL_DELAY_SECONDS = 5 * 60
 
 
 class UpsertBeneficiary(BaseService):
@@ -79,6 +79,7 @@ class UpsertBeneficiary(BaseService):
         self.beneficiary.first_name = beneficiary_data["first_name"]
         self.beneficiary.last_name = beneficiary_data["last_name"]
         self.beneficiary.brevo_sync_enabled = beneficiary_data["newsletter_consent"]
+        self.beneficiary.phone = beneficiary_data.get("phone", self.beneficiary.phone)
 
     def _create_training_experience(self, training_experience_form):
         training_experience_form.save(self.beneficiary)
@@ -96,5 +97,5 @@ class UpsertBeneficiary(BaseService):
         AuthMailer.login_code(user=self.beneficiary, code=self.beneficiary.issue_login_code())
         send_beneficiary_welcome_email_task.apply_async(
             kwargs={"beneficiary_pk": str(self.beneficiary.pk)},
-            countdown=_WELCOME_EMAIL_DELAY_SECONDS,
+            countdown=WELCOME_EMAIL_DELAY_SECONDS,
         )
