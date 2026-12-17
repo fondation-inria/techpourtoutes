@@ -58,13 +58,19 @@ def manifeste_stats():
     since = timezone.now() - timedelta(days=STATS_PERIOD_DAYS)
     page = _stat("Signatures sur la page", ManifesteSignature.objects.all(), since)
     pros = _stat("Inscriptions pro", Pro.all_objects.all(), since)
+    training_ambassadors = _stat(
+        "Inscriptions ambassadrices étudiantes",
+        TrainingAmbassador.all_objects.filter(manifesto_signed_at__isnull=False),
+        since,
+    )
+    breakdown = [page, pros, training_ambassadors]
     return {
         "total": {
             "label": "Signatures du manifeste",
-            "total": page["total"] + pros["total"],
-            "recent": page["recent"] + pros["recent"],
+            "total": sum(stat["total"] for stat in breakdown),
+            "recent": sum(stat["recent"] for stat in breakdown),
         },
-        "breakdown": [page, pros],
+        "breakdown": breakdown,
     }
 
 
