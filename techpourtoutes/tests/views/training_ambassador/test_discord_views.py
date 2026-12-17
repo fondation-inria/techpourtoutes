@@ -16,6 +16,9 @@ REDIRECT_URI = f"https://techpourtoutes.test{CREATE_URL}"
 MODAL_URL = "/rejoindre-le-discord/modale/"
 ACCEPTANCE_URL = "/rejoindre-le-discord/conditions/"
 JOIN_SERVICE = "techpourtoutes.views.training_ambassador.discord_views.JoinDiscordServer"
+MEMBERSHIP_SERVICE = (
+    "techpourtoutes.views.training_ambassador.discord_views.CheckDiscordGuildMembership"
+)
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("discord_settings")]
 
@@ -178,16 +181,51 @@ def test_new_discord_membership_asks_discord_to_let_us_add_her_to_the_server(sig
     assert "prompt" not in query
 
 
-@pytest.mark.usefixtures("accepted_terms")
-def test_new_discord_membership_spares_the_consent_screen_to_one_already_linked(
-    signed_in, training_ambassador
-):
+@pytest.fixture
+def linked(training_ambassador):
     training_ambassador.discord_user_id = 1234
     training_ambassador.save()
 
-    response = signed_in.get(NEW_URL)
+
+@pytest.mark.usefixtures("accepted_terms", "linked")
+def test_new_discord_membership_opens_the_server_straight_to_a_member_with_her_role(signed_in):
+    with patch(MEMBERSHIP_SERVICE) as membership:
+        membership.return_value = MagicMock(success=True, member_with_role=True)
+        response = signed_in.get(NEW_URL)
+
+    membership.assert_called_once_with(user_id=1234)
+    assert response["Location"] == "https://discord.com/channels/42"
+    assert "discord_oauth_state" not in signed_in.session
+
+
+@pytest.mark.usefixtures("accepted_terms", "linked")
+def test_new_discord_membership_spares_the_consent_screen_to_one_linked_who_left(signed_in):
+    with patch(MEMBERSHIP_SERVICE) as membership:
+        membership.return_value = MagicMock(success=True, member_with_role=False)
+        response = signed_in.get(NEW_URL)
+
+    location = urlsplit(response["Location"])
+    assert location.netloc == "discord.com"
+    assert parse_qs(location.query)["prompt"] == ["none"]
+
+
+@pytest.mark.usefixtures("accepted_terms", "linked")
+def test_new_discord_membership_goes_through_discord_when_it_cannot_tell_her_membership(
+    signed_in,
+):
+    with patch(MEMBERSHIP_SERVICE) as membership:
+        membership.return_value = MagicMock(success=False, member_with_role=None)
+        response = signed_in.get(NEW_URL)
 
     assert parse_qs(urlsplit(response["Location"]).query)["prompt"] == ["none"]
+
+
+@pytest.mark.usefixtures("accepted_terms")
+def test_new_discord_membership_asks_nothing_of_the_bot_for_one_never_linked(signed_in):
+    with patch(MEMBERSHIP_SERVICE) as membership:
+        signed_in.get(NEW_URL)
+
+    membership.assert_not_called()
 
 
 @pytest.mark.usefixtures("accepted_terms")
