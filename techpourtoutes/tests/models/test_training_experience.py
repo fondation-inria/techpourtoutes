@@ -10,7 +10,11 @@ from techpourtoutes.utils.school_year import current_school_year_start_date
 @pytest.mark.django_db
 def test_training_experience_links_pro_and_school(pro, higher_ed_school):
     experience = TrainingExperience(
-        user=pro, school=higher_ed_school, out_of_scope_formation_name="Master Informatique"
+        user=pro,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Master Informatique",
+        start_date=date(2024, 9, 1),
+        end_date=date(2025, 8, 31),
     )
     experience.save()
 
@@ -62,6 +66,17 @@ def test_training_experience_str_names_the_beneficiary_and_both_labels(
     assert str(experience) == (
         f"{beneficiary.full_name} – {school.display_label} - {formation.name}"
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("missing", ["start_date", "end_date"])
+def test_training_experience_needs_its_dates(beneficiary, school, formation, missing):
+    dates = {"start_date": date(2024, 9, 1), "end_date": date(2025, 8, 31)}
+    del dates[missing]
+    experience = TrainingExperience(user=beneficiary, school=school, formation=formation, **dates)
+
+    with pytest.raises(ValidationError):
+        experience.save()
 
 
 @pytest.mark.django_db
