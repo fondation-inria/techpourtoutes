@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import logging
 from pathlib import Path
 
 import environ
@@ -345,11 +346,38 @@ if SENTRY_DSN:
     import sentry_sdk
     from sentry_sdk.integrations.celery import CeleryIntegration
     from sentry_sdk.integrations.django import DjangoIntegration
+    from sentry_sdk.integrations.logging import LoggingIntegration
+
+    from techpourtoutes.utils.sentry import mask_url_token
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
-        integrations=[DjangoIntegration(), CeleryIntegration()],
-        send_default_pii=False,
+        integrations=[
+            DjangoIntegration(),
+            CeleryIntegration(),
+            # The commands log their failure at ERROR for Sentry to see it. No other log is sent,
+            # neither on its own (`level`) nor along an event (`breadcrumb_level`).
+            LoggingIntegration(level=None, event_level=logging.ERROR, breadcrumb_level=None),
+        ],
+        before_send=mask_url_token,
+        attach_stacktrace=False,
+        # Sentry collects all of this by default, and part of our users are minors: it gets
+        # neither their identity, their cookies nor the forms they send. The local variables of
+        # a stack trace are cut too, as they hold the same data.
+        data_collection={
+            "user_info": False,
+            "cookies": {"mode": "off"},
+            "http_headers": {
+                "request": {
+                    "mode": "denylist",
+                    "terms": ["forwarded", "-ip", "remote-", "via", "-user", "referer"],
+                }
+            },
+            "http_bodies": [],
+            "database_query_data": False,
+            "queues": False,
+            "stack_frame_variables": False,
+        },
     )
 
 
