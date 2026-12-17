@@ -2,7 +2,15 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from techpourtoutes.models import Beneficiary, Formation, Pro, School, TrainingAmbassador, User
+from techpourtoutes.models import (
+    Beneficiary,
+    Formation,
+    ManifesteSignature,
+    Pro,
+    School,
+    TrainingAmbassador,
+    User,
+)
 
 STATS_PERIOD_DAYS = 30
 
@@ -43,6 +51,26 @@ def pro_stats():
                 since,
             ),
         ],
+    }
+
+
+def manifeste_stats():
+    since = timezone.now() - timedelta(days=STATS_PERIOD_DAYS)
+    page = _stat("Signatures sur la page", ManifesteSignature.objects.all(), since)
+    pros = _stat("Inscriptions pro", Pro.all_objects.all(), since)
+    training_ambassadors = _stat(
+        "Inscriptions ambassadrices étudiantes",
+        TrainingAmbassador.all_objects.filter(manifesto_signed_at__isnull=False),
+        since,
+    )
+    breakdown = [page, pros, training_ambassadors]
+    return {
+        "total": {
+            "label": "Signatures du manifeste",
+            "total": sum(stat["total"] for stat in breakdown),
+            "recent": sum(stat["recent"] for stat in breakdown),
+        },
+        "breakdown": breakdown,
     }
 
 

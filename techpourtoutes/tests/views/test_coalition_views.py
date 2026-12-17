@@ -4,7 +4,7 @@ import pytest
 from django.test import override_settings
 from django.urls import reverse
 
-from techpourtoutes.models import Level, TrainingExperience, User
+from techpourtoutes.models import Level, ManifesteSignature, TrainingExperience, User
 from techpourtoutes.templatetags.pro_engagements import REFUSAL_REASON
 from techpourtoutes.utils.school_year import (
     current_school_year_end_date,
@@ -281,12 +281,18 @@ def test_pages_link_new_structure_engagement(client, page):
     assert f'href="{reverse("new_structure_engagement")}"' in html
 
 
+@pytest.fixture
+def no_manifeste_signatures(db):
+    ManifesteSignature.objects.all().delete()
+
+
 def _signature_data(**overrides):
     return {
         "first_name": "Manon",
         "last_name": "Desbordes",
         "email": "manon@example.com",
         "structure_name": "Latitudes",
+        "newsletter_consent": "on",
         **overrides,
     }
 
@@ -298,7 +304,9 @@ def test_new_manifeste_signature_get(client):
 
 @pytest.mark.django_db
 @override_settings(BREVO_SYNC_ENABLED=True)
-def test_create_manifeste_signature_valid_pushes_brevo_contact_and_redirects(client):
+def test_create_manifeste_signature_valid_pushes_brevo_contact_and_redirects(
+    client, no_manifeste_signatures
+):
     with patch(
         "techpourtoutes.views.coalition_views.upsert_manifeste_signatory_task"
     ) as mock_task:
@@ -313,6 +321,7 @@ def test_create_manifeste_signature_valid_pushes_brevo_contact_and_redirects(cli
         structure_name="Latitudes",
     )
     assert not User.objects.filter(email="manon@example.com").exists()
+    assert ManifesteSignature.objects.count() == 1
 
 
 @pytest.mark.django_db
@@ -328,12 +337,31 @@ def test_create_manifeste_signature_skips_task_when_sync_disabled(client):
 
 
 @pytest.mark.django_db
-def test_create_manifeste_signature_invalid_rerenders_with_errors(client):
+@override_settings(BREVO_SYNC_ENABLED=True)
+def test_create_manifeste_signature_without_newsletter_consent_skips_task(
+    client, no_manifeste_signatures
+):
+    data = _signature_data()
+    del data["newsletter_consent"]
+    with patch(
+        "techpourtoutes.views.coalition_views.upsert_manifeste_signatory_task"
+    ) as mock_task:
+        response = client.post(reverse("create_manifeste_signature"), data=data)
+
+    assert response.status_code == 302
+    assert response["Location"] == reverse("show_manifeste_signature")
+    mock_task.delay.assert_not_called()
+    assert ManifesteSignature.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_create_manifeste_signature_invalid_rerenders_with_errors(client, no_manifeste_signatures):
     response = client.post(
         reverse("create_manifeste_signature"), data=_signature_data(email="not-an-email")
     )
     assert response.status_code == 200
     assert response.context["form"].errors
+    assert not ManifesteSignature.objects.exists()
 
 
 @pytest.mark.django_db
