@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from django.core import mail
 from django.test import override_settings
@@ -120,7 +122,11 @@ def test_training_ambassador_signed_up_includes_experience_in_body(
     formation = Formation(onisep_id="9701", name="Master IA")
     formation.save()
     experience = TrainingExperience.objects.create(
-        user=training_ambassador, school=higher_ed_school, formation=formation
+        user=training_ambassador,
+        school=higher_ed_school,
+        formation=formation,
+        start_date=date(2025, 9, 1),
+        end_date=date(2026, 8, 31),
     )
     ConsortiumMailer.training_ambassador_signed_up(
         training_ambassador=training_ambassador, training_experience=experience
@@ -138,7 +144,11 @@ def test_training_ambassador_signed_up_asks_the_team_to_decide_in_the_admin(
     training_ambassador, higher_ed_school
 ):
     experience = TrainingExperience.objects.create(
-        user=training_ambassador, school=higher_ed_school, out_of_scope_formation_name="Master IA"
+        user=training_ambassador,
+        school=higher_ed_school,
+        out_of_scope_formation_name="Master IA",
+        start_date=date(2025, 9, 1),
+        end_date=date(2026, 8, 31),
     )
 
     ConsortiumMailer.training_ambassador_signed_up(

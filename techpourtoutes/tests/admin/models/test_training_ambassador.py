@@ -65,7 +65,11 @@ def test_admin_training_ambassador_shows_her_school_and_her_training(
     verified_admin_client, training_ambassador, higher_ed_school, higher_ed_formation
 ):
     TrainingExperience.objects.create(
-        user=training_ambassador, school=higher_ed_school, formation=higher_ed_formation
+        user=training_ambassador,
+        school=higher_ed_school,
+        formation=higher_ed_formation,
+        start_date=date(2025, 9, 1),
+        end_date=date(2026, 8, 31),
     )
     url = reverse("admin:techpourtoutes_trainingambassador_change", args=[training_ambassador.pk])
 
@@ -355,7 +359,11 @@ def test_the_training_ambassador_team_sees_her_school_and_her_training(
     verified_training_ambassador_team_client, candidate, higher_ed_school, higher_ed_formation
 ):
     TrainingExperience.objects.create(
-        user=candidate, school=higher_ed_school, formation=higher_ed_formation
+        user=candidate,
+        school=higher_ed_school,
+        formation=higher_ed_formation,
+        start_date=date(2025, 9, 1),
+        end_date=date(2026, 8, 31),
     )
 
     content = verified_training_ambassador_team_client.get(_change_url(candidate)).content.decode()
