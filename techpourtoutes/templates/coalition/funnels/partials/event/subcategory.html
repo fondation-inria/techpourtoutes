@@ -7,8 +7,12 @@
                 hx-post="{{ funnel_url }}"
                 hx-target="#funnel-step"
                 hx-swap="outerHTML"
-                x-data="{ subcategory: '{{ form.subcategory.value|default:''|escapejs }}' }"
-                @select-change="subcategory = $event.detail.value">
+                x-data="{
+                    subcategory: '{{ form.subcategory.value|default:''|escapejs }}',
+                    audience: '{{ form.audience.value|default:''|escapejs }}'
+                }"
+                @select-change="subcategory = $event.detail.value"
+                @segmented-change="if ($event.detail.name === 'audience') audience = $event.detail.value">
                 {% include "coalition/funnels/partials/event/carried_answers.html" %}
                 <c-components.title title="{% if editing %}Modifier un événement{% else %}Proposer un événement{% endif %}" variant="h1" />
                 <p class="description-text-xxs">Tous les champs sont obligatoires</p>
@@ -16,6 +20,13 @@
                 <div x-show="subcategory == 'other'" x-cloak>
                     <c-components.form_fields.input field=form.subcategory_other autocomplete="off" description="Le type est limité à 22 caractères" />
                 </div>
+                {% if form.fields.audience %}
+                    <p class="font-medium mt-3">Uniquement pour le consortium</p>
+                    <c-components.form_fields.segmented field=form.audience :watchable=True />
+                    <div x-show="audience == 'targeted'" x-cloak>
+                        <c-components.form_fields.target_role_options :field=form.target_roles :groups=form.target_role_groups />
+                    </div>
+                {% endif %}
                 <div class="flex justify-center mt-4">
                     <c-components.button type="submit" name="action" value="subcategory" label="Continuer" />
                 </div>

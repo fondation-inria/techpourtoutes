@@ -53,6 +53,15 @@ def test_default_event_organizer_is_blank_for_an_event_moderator(moderator_pro):
 
 
 @pytest.mark.django_db
+def test_an_admin_and_a_chargee_de_mission_are_event_moderators(pro, moderator_pro):
+    assert moderator_pro.is_event_moderator
+    pro.groups.clear()
+    assert not pro.is_event_moderator
+    pro.is_superuser = True
+    assert pro.is_event_moderator
+
+
+@pytest.mark.django_db
 def test_default_event_organizer_is_blank_for_a_superuser(pro):
     pro.is_superuser = True
 

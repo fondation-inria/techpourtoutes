@@ -28,6 +28,7 @@ class BeneficiaryMailer(BaseMailer):
             context={
                 "event": event,
                 "beneficiary": beneficiary,
+                "may_join": event.is_open_to(beneficiary),
                 "event_url": f"{settings.SITE_URL}{reverse('show_event', args=[event.slug])}",
             },
             tags=["utilisateur", "beneficiaire", "événement modifié"],

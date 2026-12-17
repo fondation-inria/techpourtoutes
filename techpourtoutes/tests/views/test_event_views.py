@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from urllib.parse import urlencode
 
@@ -24,7 +25,7 @@ new_event_recipients = override_settings(
     COALITION_PUBLIC_INSTITUTION_RECIPIENTS=["agir@techpourtoutes.io"],
 )
 
-SUBCATEGORY = {"subcategory": Event.Subcategory.SALON}
+SUBCATEGORY = {"subcategory": Event.Subcategory.SALON, "audience": Event.Audience.EVERYONE}
 
 START = timezone.localdate() + timedelta(days=30)
 
@@ -50,6 +51,9 @@ LOCATION = {
     "access_type": Event.AccessType.OPEN,
     "pricing": "free",
 }
+
+
+TARGETED = {"audience": Event.Audience.TARGETED, "target_roles": ["beneficiary", "pro"]}
 
 
 # The client carries every answer collected so far in hidden inputs, so a step is always
@@ -225,6 +229,95 @@ def test_the_first_screen_asks_for_the_subcategory(client, pro):
 
     assert 'name="action" value="subcategory"' in content
     assert "voulez-vous proposer" in content
+
+
+@pytest.mark.django_db
+def test_the_first_screen_asks_an_event_moderator_only_whom_the_event_is_for(
+    client, pro, event_moderator_group
+):
+    client.force_login(pro)
+
+    assert 'name="audience"' not in client.get(NEW_EVENT_URL).content.decode()
+
+    pro.groups.add(event_moderator_group)
+    content = client.get(NEW_EVENT_URL).content.decode()
+
+    assert 'name="audience"' in content
+    assert re.search(r'name="target_roles"\s+value="approved_training_ambassador"', content)
+
+
+@pytest.mark.django_db
+def test_the_target_roles_travel_from_one_step_to_the_next(client, moderator_pro):
+    client.force_login(moderator_pro)
+
+    content = client.post(
+        CREATE_URL, {"action": "subcategory", **SUBCATEGORY, **TARGETED}
+    ).content.decode()
+
+    assert 'type="hidden" name="target_roles" value="beneficiary"' in content
+    assert 'type="hidden" name="target_roles" value="pro"' in content
+
+
+@pytest.mark.django_db
+def test_going_back_to_the_first_screen_keeps_every_target_role_ticked(client, moderator_pro):
+    client.force_login(moderator_pro)
+
+    content = client.post(
+        CREATE_URL, {"action": "back", "to": "details", **SUBCATEGORY, **TARGETED}
+    ).content.decode()
+
+    assert re.search(r'name="target_roles"\s+value="beneficiary"\s+checked', content)
+    assert re.search(r'name="target_roles"\s+value="pro"\s+checked', content)
+    assert not re.search(r'value="approved_training_ambassador"\s+checked', content)
+
+
+@pytest.mark.django_db
+@new_event_recipients
+def test_publishing_a_targeted_event_stores_the_roles_it_targets(client, moderator_pro):
+    client.force_login(moderator_pro)
+
+    client.post(CREATE_URL, {"action": "location", **answers(**TARGETED)})
+
+    event = Event.objects.get()
+    assert event.audience == Event.Audience.TARGETED
+    assert event.target_roles == ["beneficiary", "pro"]
+
+
+@pytest.mark.django_db
+def test_the_location_screen_asks_no_registration_link_of_a_targeted_event(client, moderator_pro):
+    client.force_login(moderator_pro)
+
+    content = client.post(
+        CREATE_URL, {"action": "details", **SUBCATEGORY, **TARGETED, **DETAILS}
+    ).content.decode()
+
+    assert 'name="access_type"' in content
+    assert 'name="registration_url"' not in content
+
+
+@pytest.mark.django_db
+@new_event_recipients
+def test_publishing_a_targeted_event_needs_no_registration_link(client, moderator_pro):
+    client.force_login(moderator_pro)
+
+    client.post(
+        CREATE_URL,
+        {"action": "location", **answers(**TARGETED, access_type=Event.AccessType.REGISTRATION)},
+    )
+
+    assert Event.objects.get().registration_url == ""
+
+
+@pytest.mark.django_db
+def test_a_pro_claiming_a_targeted_event_still_gives_its_registration_link(client, pro):
+    client.force_login(pro)
+
+    client.post(
+        CREATE_URL,
+        {"action": "location", **answers(**TARGETED, access_type=Event.AccessType.REGISTRATION)},
+    )
+
+    assert not Event.objects.exists()
 
 
 @pytest.mark.django_db
@@ -594,6 +687,19 @@ def test_edit_event_opens_the_funnel_on_the_answers_the_event_already_holds(clie
     assert f'name="event" value="{event.pk}"' in content
     assert f'name="title" value="{event.title}"' in content
     assert f'value="{event.subcategory}" selected' in content or event.subcategory in content
+
+
+@pytest.mark.django_db
+def test_edit_event_ticks_every_role_the_event_targets(client, moderator_pro, event):
+    event.audience = Event.Audience.TARGETED
+    event.target_roles = ["beneficiary", "pro"]
+    event.save()
+    client.force_login(moderator_pro)
+
+    content = client.get(edit_url(event)).content.decode()
+
+    assert re.search(r'name="target_roles"\s+value="beneficiary"\s+checked', content)
+    assert re.search(r'name="target_roles"\s+value="pro"\s+checked', content)
 
 
 @pytest.mark.django_db

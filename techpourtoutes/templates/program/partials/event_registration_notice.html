@@ -1,0 +1,8 @@
+{% load event_registration politeness %}
+{% registered_event_title as title %}
+{% if title %}
+    <br>
+    <p class="text-center text-sm">
+        {% politeness "Votre" "Ton" %} inscription à «&nbsp;{{ title }}&nbsp;» est bien enregistrée.
+    </p>
+{% endif %}

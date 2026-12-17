@@ -1,0 +1,7 @@
+{% load event_registration %}
+{% if request.user.is_authenticated %}
+    {% confirmed_event_registration as event %}
+    {% if event %}
+        {% include "program/partials/event_registration_confirmation_modal.html" %}
+    {% endif %}
+{% endif %}

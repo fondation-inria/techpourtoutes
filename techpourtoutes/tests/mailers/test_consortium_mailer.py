@@ -4,7 +4,7 @@ from django.test import override_settings
 
 from techpourtoutes.forms.pro_inscription import OTHER
 from techpourtoutes.mailers import ConsortiumMailer
-from techpourtoutes.models import Formation, Pro, TrainingExperience
+from techpourtoutes.models import Event, Formation, Pro, TrainingExperience
 from techpourtoutes.utils.time_zones import TimeZone
 
 
@@ -268,3 +268,15 @@ def test_event_updated_links_to_the_event_in_the_admin_through_the_user_login(ev
     message = mail.outbox[0]
     assert expected_url in message.body
     assert expected_url in message.alternatives[0][0]
+
+
+@pytest.mark.django_db
+def test_event_updated_gives_the_team_the_connection_link_whomever_it_is_for(event):
+    event.location_type = Event.LocationType.ONLINE
+    event.online_url = "https://meet.example.com/abc"
+    event.audience = Event.Audience.TARGETED
+    event.target_roles = [Event.TargetRole.BENEFICIARY]
+
+    ConsortiumMailer.event_updated(event=event)
+
+    assert "https://meet.example.com/abc" in mail.outbox[0].body

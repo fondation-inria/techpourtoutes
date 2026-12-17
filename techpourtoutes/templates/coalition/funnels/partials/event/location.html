@@ -48,22 +48,24 @@
                 <c-components.form_fields.segmented field=form.access_type :watchable=True />
 
                 {# One column, two labels: `<template x-if>` so only the active one is submitted. #}
-                <template x-if="accessType == 'registration'">
-                    <div>
-                        <c-components.form_fields.input
-                            field=form.registration_url autocomplete="off"
-                            label="Lien d'inscription*"
-                            description="La plateforme ne gère pas les inscriptions pour le moment, veuillez indiquer un lien externe." />
-                    </div>
-                </template>
-                <template x-if="accessType == 'candidacy'">
-                    <div>
-                        <c-components.form_fields.input
-                            field=form.registration_url autocomplete="off"
-                            label="Lien de candidature*"
-                            description="La plateforme ne gère pas les dossiers de candidature, veuillez indiquer un lien externe." />
-                    </div>
-                </template>
+                {% if not form.targeted %}
+                    <template x-if="accessType == 'registration'">
+                        <div>
+                            <c-components.form_fields.input
+                                field=form.registration_url autocomplete="off"
+                                label="Lien d'inscription*"
+                                description="La plateforme ne gère pas les inscriptions pour le moment, veuillez indiquer un lien externe." />
+                        </div>
+                    </template>
+                    <template x-if="accessType == 'candidacy'">
+                        <div>
+                            <c-components.form_fields.input
+                                field=form.registration_url autocomplete="off"
+                                label="Lien de candidature*"
+                                description="La plateforme ne gère pas les dossiers de candidature, veuillez indiquer un lien externe." />
+                        </div>
+                    </template>
+                {% endif %}
 
                 <c-components.form_fields.segmented field=form.pricing :watchable=True />
 

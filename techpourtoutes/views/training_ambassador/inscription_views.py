@@ -22,6 +22,7 @@ from ...utils.funnel import (
     validate_steps,
 )
 from ...utils.login_code import CODE_ERROR, log_in_with_code, send_login_code
+from ..program_views import register_pending_event_on_sign_up
 
 
 # Every way in from elsewhere on the site starts over, while the URL it redirects to resumes:
@@ -29,7 +30,9 @@ from ...utils.login_code import CODE_ERROR, log_in_with_code, send_login_code
 def new_training_ambassador_inscription_funnel(request):
     if request.user.is_authenticated:
         return redirect(reverse("show_account"))
-    _funnel(request).clear()
+    funnel = _funnel(request)
+    funnel.clear()
+    funnel.update(registered_event=request.GET.get("registered_event", ""))
     return redirect(reverse("training_ambassador_inscription_funnel"))
 
 
@@ -118,7 +121,12 @@ def _create_training_ambassador(request):
             messages.error(request, error)
         return _render_step(request, _FUNNEL.last(answers))
     _funnel(request).clear()
-    return _render_step(request, "code", email=result.training_ambassador.email)
+    return _render_step(
+        request,
+        "code",
+        email=result.training_ambassador.email,
+        registered_event=answers.get("registered_event", ""),
+    )
 
 
 # ------------------- school missing from the partners -------------------
@@ -160,7 +168,7 @@ def _handle_program(request):
     return render(
         request,
         "program/funnels/partials/inscription/steps/code.html",
-        {"email": identity["email"]},
+        {"email": identity["email"], "registered_event": answers.get("registered_event", "")},
     )
 
 
@@ -209,12 +217,14 @@ _RESEND_NOTICE = "Un nouveau code vous a été envoyé par mail."
 
 def _handle_code(request):
     email = request.POST.get("email", "")
+    registered_event = request.POST.get("registered_event", "")
     form = VerificationCodeForm(request.POST)
     if form.is_valid() and log_in_with_code(request, email, form.cleaned_data["code"]):
         request.session["show_welcome_modal"] = "training_ambassador"
+        register_pending_event_on_sign_up(request, registered_event)
         return HttpResponse(headers={"HX-Redirect": reverse("show_account")})
     messages.error(request, CODE_ERROR)
-    return _render_step(request, "code", email=email)
+    return _render_step(request, "code", email=email, registered_event=registered_event)
 
 
 @rate_limit("RATELIMIT_LOGIN", keys=("email",))
@@ -222,7 +232,12 @@ def _handle_resend(request):
     email = request.POST.get("email", "")
     send_login_code(email)
     messages.success(request, _RESEND_NOTICE)
-    return _render_step(request, "code", email=email)
+    return _render_step(
+        request,
+        "code",
+        email=email,
+        registered_event=request.POST.get("registered_event", ""),
+    )
 
 
 # ------------------- validation -------------------
@@ -244,6 +259,7 @@ def _login_redirect_for_existing_email(request):
     params = {
         "back": reverse("new_training_ambassador"),
         "next": reverse("new_training_ambassador_role"),
+        "registered_event": _funnel(request).answers.get("registered_event", ""),
     }
     _funnel(request).clear()
     return HttpResponse(headers={"HX-Redirect": f"{reverse('login_request')}?{urlencode(params)}"})

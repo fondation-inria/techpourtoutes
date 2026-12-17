@@ -7,7 +7,8 @@ import pytest
 from django.core import mail
 from django.urls import reverse
 
-from techpourtoutes.models import Pro
+from techpourtoutes.models import Event, Pro
+from techpourtoutes.tests.models.test_event import build_event
 from techpourtoutes.utils.funnel import FunnelSession
 
 FUNNEL_URL = "/coalition/inscription/"
@@ -464,3 +465,63 @@ def test_resend_sends_a_new_login_code(client, pro):
     response = client.post(FUNNEL_URL, {"action": "resend", "email": pro.email})
     assert response.context["step"] == "code"
     assert [m.to for m in mail.outbox] == [[pro.email]]
+
+
+# ------------------- event registration -------------------
+
+
+@pytest.fixture
+def targeted_salon(pro):
+    salon = build_event(
+        pro,
+        status=Event.Status.APPROVED,
+        audience=Event.Audience.TARGETED,
+        target_roles=[Event.TargetRole.PRO],
+    )
+    salon.save()
+    return salon
+
+
+def test_new_pro_inscription_funnel_records_the_event_she_registers_for(client, targeted_salon):
+    client.get(NEW_FUNNEL_URL, {"registered_event": str(targeted_salon.pk)})
+
+    assert _funnel(client).answers["registered_event"] == str(targeted_salon.pk)
+
+
+def test_existing_email_hands_the_registered_event_over_to_the_login(client, pro, targeted_salon):
+    client.get(NEW_FUNNEL_URL, {"registered_event": str(targeted_salon.pk)})
+
+    response = _post_step(client, "email", {"email": pro.email})
+
+    assert f"registered_event={targeted_salon.pk}" in response["HX-Redirect"]
+
+
+def test_the_code_screen_carries_the_registered_event(client, targeted_salon):
+    _seed_until_engagements(
+        client,
+        "sponsor",
+        current="additional_information",
+        values={"registered_event": str(targeted_salon.pk)},
+    )
+
+    response = _post_step(client, "additional_information", _ADDITIONAL_INFORMATION)
+
+    assert f'name="registered_event" value="{targeted_salon.pk}"' in response.content.decode()
+
+
+def test_a_valid_code_confirms_the_registration_she_signed_up_for(client, pro, targeted_salon):
+    response = client.post(
+        FUNNEL_URL,
+        {
+            "action": "code",
+            "email": pro.email,
+            "code": _code_for(pro),
+            "registered_event": str(targeted_salon.pk),
+        },
+    )
+
+    assert response["HX-Redirect"] == reverse("show_account")
+    content = client.get(reverse("show_account")).content.decode()
+    assert "Bienvenue dans la coalition" in content
+    assert "Votre inscription à «&nbsp;Portes ouvertes&nbsp;» est bien enregistrée" in content
+    assert list(targeted_salon.registrations.values_list("user", flat=True)) == [pro.pk]

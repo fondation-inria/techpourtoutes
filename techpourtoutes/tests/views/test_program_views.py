@@ -14,6 +14,7 @@ from django.utils import timezone
 from techpourtoutes.models import (
     ClickedJobPosting,
     Event,
+    EventRegistration,
     JobPosting,
     MakeuseProject,
     Pro,
@@ -2764,6 +2765,29 @@ def test_show_event_hides_the_city_tag_and_shows_online_for_an_online_event(clie
 
 
 @pytest.mark.django_db
+def test_show_event_gives_the_link_of_a_targeted_event_to_the_roles_it_targets_only(
+    client, pro, beneficiary, valid_pro_model_data
+):
+    targeted = approved_event(
+        pro,
+        location_type=Event.LocationType.ONLINE,
+        online_url="https://meet.example.com/abc",
+        audience=Event.Audience.TARGETED,
+        target_roles=[Event.TargetRole.BENEFICIARY],
+    )
+    targeted.save()
+    url = reverse("show_event", args=[targeted.slug])
+
+    assert "https://meet.example.com/abc" not in client.get(url).content.decode()
+    client.force_login(other_pro(valid_pro_model_data))
+    assert "https://meet.example.com/abc" not in client.get(url).content.decode()
+    client.force_login(beneficiary)
+    assert "https://meet.example.com/abc" in client.get(url).content.decode()
+    client.force_login(pro)
+    assert "https://meet.example.com/abc" in client.get(url).content.decode()
+
+
+@pytest.mark.django_db
 def test_show_event_shows_no_cta_for_an_open_event(client, pro):
     open_event = approved_event(pro, access_type=Event.AccessType.OPEN)
     open_event.save()
@@ -2830,6 +2854,257 @@ def test_show_event_shows_the_participation_cta_to_a_connected_pro(
     content = client.get(reverse("show_event", args=[registration.slug])).content
 
     assert reverse("show_participation_modal", args=[registration.pk]).encode() in content
+
+
+def targeted_event(pro, **overrides):
+    return approved_event(
+        pro,
+        **{
+            "access_type": Event.AccessType.REGISTRATION,
+            "audience": Event.Audience.TARGETED,
+            "target_roles": [Event.TargetRole.BENEFICIARY, Event.TargetRole.PRO],
+            **overrides,
+        },
+    )
+
+
+@pytest.mark.django_db
+def test_show_event_lets_a_targeted_visitor_register_on_the_platform(client, pro, beneficiary):
+    targeted = targeted_event(pro)
+    targeted.save()
+    client.force_login(beneficiary)
+
+    content = client.get(reverse("show_event", args=[targeted.slug])).content.decode()
+
+    assert "Participer" in content
+    assert f'hx-post="{reverse("create_event_registration", args=[targeted.pk])}"' in content
+    assert reverse("show_participation_modal", args=[targeted.pk]) not in content
+
+
+@pytest.mark.django_db
+def test_show_event_disables_the_cta_of_a_targeted_event_for_another_role(
+    client, pro, training_ambassador
+):
+    targeted = targeted_event(pro)
+    targeted.save()
+    client.force_login(training_ambassador)
+
+    content = client.get(reverse("show_event", args=[targeted.slug])).content.decode()
+
+    assert 'aria-disabled="true"' in content
+    assert "Cet événement est réservé aux bénéficiaires et aux membres de la coalition." in content
+    assert reverse("create_event_registration", args=[targeted.pk]) not in content
+
+
+@pytest.mark.django_db
+def test_show_event_invites_a_visitor_to_sign_up_for_a_targeted_event(client, pro):
+    targeted = targeted_event(pro)
+    targeted.save()
+
+    content = client.get(reverse("show_event", args=[targeted.slug])).content.decode()
+
+    assert reverse("create_event_registration_modal", args=[targeted.pk]) in content
+
+
+@pytest.mark.django_db
+def test_show_event_shows_no_cta_for_a_targeted_event_open_without_registration(
+    client, pro, beneficiary
+):
+    targeted = targeted_event(pro, access_type=Event.AccessType.OPEN)
+    targeted.save()
+    client.force_login(beneficiary)
+
+    content = client.get(reverse("show_event", args=[targeted.slug])).content.decode()
+
+    assert reverse("create_event_registration", args=[targeted.pk]) not in content
+
+
+@pytest.mark.django_db
+def test_create_event_registration_modal_offers_the_sign_up_of_each_targeted_role(client, pro):
+    targeted = targeted_event(pro)
+    targeted.save()
+
+    content = client.get(
+        reverse("create_event_registration_modal", args=[targeted.pk])
+    ).content.decode()
+
+    assert "Cet événement est réservé aux bénéficiaires et aux membres de la coalition" in content
+    for funnel, label in (
+        ("new_beneficiary_inscription_funnel", "Rejoindre le club TechPourToutes"),
+        ("new_pro_inscription_funnel", "Rejoindre la coalition"),
+        ("login_request", "Se connecter"),
+    ):
+        assert f"{reverse(funnel)}?registered_event={targeted.pk}" in content
+        assert label in content
+    assert reverse("new_training_ambassador_inscription_funnel") not in content
+
+
+@pytest.mark.django_db
+def test_create_event_registration_modal_offers_the_ambassadorship_once_for_both_statuses(
+    client, pro
+):
+    targeted = targeted_event(
+        pro,
+        target_roles=[
+            Event.TargetRole.APPROVED_TRAINING_AMBASSADOR,
+            Event.TargetRole.PENDING_TRAINING_AMBASSADOR,
+        ],
+    )
+    targeted.save()
+
+    content = client.get(
+        reverse("create_event_registration_modal", args=[targeted.pk])
+    ).content.decode()
+
+    assert content.count("Devenir ambassadrice étudiante") == 1
+
+
+@pytest.mark.django_db
+def test_create_event_registration_modal_ignores_an_event_for_everyone(client, salon):
+    response = client.get(reverse("create_event_registration_modal", args=[salon.pk]))
+
+    assert response.status_code == 404
+
+
+@pytest.mark.django_db
+def test_show_event_offers_to_unregister_once_registered(client, pro, beneficiary):
+    targeted = targeted_event(pro)
+    targeted.save()
+    EventRegistration(event=targeted, user=beneficiary).save()
+    client.force_login(beneficiary)
+
+    content = client.get(reverse("show_event", args=[targeted.slug])).content.decode()
+
+    assert "Se désinscrire" in content
+    assert f'hx-post="{reverse("destroy_event_registration", args=[targeted.pk])}"' in content
+    assert reverse("create_event_registration", args=[targeted.pk]) not in content
+
+
+@pytest.mark.django_db
+def test_create_event_registration_registers_her_and_confirms_it(client, pro, beneficiary):
+    targeted = targeted_event(pro)
+    targeted.save()
+    client.force_login(beneficiary)
+
+    response = client.post(reverse("create_event_registration", args=[targeted.pk]))
+
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "Ton inscription est confirmée" in content
+    assert "Se désinscrire" in content
+    assert list(targeted.registrations.values_list("user", flat=True)) == [beneficiary.pk]
+
+
+@pytest.mark.django_db
+def test_create_event_registration_registers_her_only_once(client, pro, beneficiary):
+    targeted = targeted_event(pro)
+    targeted.save()
+    client.force_login(beneficiary)
+
+    client.post(reverse("create_event_registration", args=[targeted.pk]))
+    client.post(reverse("create_event_registration", args=[targeted.pk]))
+
+    assert targeted.registrations.count() == 1
+
+
+@pytest.mark.django_db
+def test_create_event_registration_speaks_to_a_pro_with_vous(client, pro, valid_pro_model_data):
+    targeted = targeted_event(pro)
+    targeted.save()
+    client.force_login(other_pro(valid_pro_model_data))
+
+    response = client.post(reverse("create_event_registration", args=[targeted.pk]))
+
+    assert "Votre inscription est confirmée" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_create_event_registration_refuses_a_role_the_event_is_not_for(
+    client, pro, training_ambassador
+):
+    targeted = targeted_event(pro)
+    targeted.save()
+    client.force_login(training_ambassador)
+
+    response = client.post(reverse("create_event_registration", args=[targeted.pk]))
+
+    assert response.status_code == 403
+    assert not targeted.registrations.exists()
+
+
+@pytest.mark.django_db
+def test_create_event_registration_requires_a_login(client, pro):
+    targeted = targeted_event(pro)
+    targeted.save()
+
+    response = client.post(reverse("create_event_registration", args=[targeted.pk]))
+
+    assert response.status_code == 302
+
+
+@pytest.mark.django_db
+def test_create_event_registration_rejects_a_get(client, pro, beneficiary):
+    targeted = targeted_event(pro)
+    targeted.save()
+    client.force_login(beneficiary)
+
+    response = client.get(reverse("create_event_registration", args=[targeted.pk]))
+
+    assert response.status_code == 405
+
+
+@pytest.mark.django_db
+def test_destroy_event_registration_unregisters_her_and_offers_to_register_again(
+    client, pro, beneficiary
+):
+    targeted = targeted_event(pro)
+    targeted.save()
+    EventRegistration(event=targeted, user=beneficiary).save()
+    client.force_login(beneficiary)
+
+    response = client.post(reverse("destroy_event_registration", args=[targeted.pk]))
+
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert f'hx-post="{reverse("create_event_registration", args=[targeted.pk])}"' in content
+    assert "Se désinscrire" not in content
+    assert not targeted.registrations.exists()
+
+
+@pytest.mark.django_db
+def test_destroy_event_registration_leaves_the_others_registered(
+    client, pro, beneficiary, valid_pro_model_data
+):
+    targeted = targeted_event(pro)
+    targeted.save()
+    colleague = other_pro(valid_pro_model_data)
+    EventRegistration(event=targeted, user=colleague).save()
+    client.force_login(beneficiary)
+
+    client.post(reverse("destroy_event_registration", args=[targeted.pk]))
+
+    assert list(targeted.registrations.values_list("user", flat=True)) == [colleague.pk]
+
+
+@pytest.mark.django_db
+def test_destroy_event_registration_requires_a_login(client, pro):
+    targeted = targeted_event(pro)
+    targeted.save()
+
+    response = client.post(reverse("destroy_event_registration", args=[targeted.pk]))
+
+    assert response.status_code == 302
+
+
+@pytest.mark.django_db
+def test_destroy_event_registration_rejects_a_get(client, pro, beneficiary):
+    targeted = targeted_event(pro)
+    targeted.save()
+    client.force_login(beneficiary)
+
+    response = client.get(reverse("destroy_event_registration", args=[targeted.pk]))
+
+    assert response.status_code == 405
 
 
 @pytest.mark.django_db

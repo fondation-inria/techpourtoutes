@@ -58,10 +58,11 @@ class EventLocationForm(forms.Form):
         error_messages=PRICE_ERRORS,
     )
 
-    def __init__(self, *args, event=None, **kwargs):
+    def __init__(self, *args, event=None, targeted=False, **kwargs):
         if event is not None:
             kwargs.setdefault("initial", self._initial_from_event(event))
         super().__init__(*args, **kwargs)
+        self.targeted = targeted
 
     @property
     def event_fields(self):
@@ -104,7 +105,7 @@ class EventLocationForm(forms.Form):
         """A link that failed to parse is dropped from `cleaned_data`, so the field looks empty
         here: `has_error` is what tells a missing link from a malformed one, which has already
         said what is wrong with it."""
-        if cleaned_data.get("access_type") == Event.AccessType.OPEN:
+        if self.targeted or cleaned_data.get("access_type") == Event.AccessType.OPEN:
             cleaned_data["registration_url"] = ""
         elif cleaned_data.get("access_type") and not (
             cleaned_data.get("registration_url") or self.has_error("registration_url")

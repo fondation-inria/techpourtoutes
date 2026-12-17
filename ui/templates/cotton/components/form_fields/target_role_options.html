@@ -1,0 +1,39 @@
+<c-vars field=field :groups=[] />
+
+<fieldset x-data="{
+        cascade(input) {
+            const toggle = input.closest('[data-group]')?.querySelector('[data-group-toggle] input');
+            if (!toggle) return;
+            const members = [...toggle.closest('[data-group]').querySelectorAll('[data-group-member] input')];
+            if (input === toggle) members.forEach(member => member.checked = toggle.checked);
+            const checkedCount = members.filter(member => member.checked).length;
+            toggle.checked = checkedCount === members.length;
+            toggle.indeterminate = checkedCount > 0 && !toggle.checked;
+        },
+     }"
+     x-init="$root.querySelectorAll('[data-group-member]:first-child input').forEach(input => cascade(input))"
+     @change="cascade($event.target)"
+     class="flex flex-col gap-3">
+    <legend class="label-text-sm mb-2">{{ field.label }}</legend>
+    {% for group in groups %}
+        {% if group.roles|length > 1 %}
+            <fieldset data-group class="flex flex-col gap-3">
+                <legend data-group-toggle>
+                    <c-components.form_fields.checkbox field="" label_class="text-sm!" id="{{ field.auto_id }}_group_{{ forloop.counter }}" label="{{ group.label }}" />
+                </legend>
+                <div class="flex flex-col gap-3 pl-7 mt-2">
+                    {% for role in group.roles %}
+                        <div data-group-member>
+                            <c-components.form_fields.checkbox field="" label_class="text-sm!" name="{{ field.html_name }}" id="{{ field.auto_id }}_{{ role.value }}" value="{{ role.value }}" label="{{ role.label }}" checked="{% if role in field.value %}checked{% endif %}" />
+                        </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% else %}
+            {% with role=group.roles.0 %}
+                <c-components.form_fields.checkbox field="" label_class="text-sm!" name="{{ field.html_name }}" id="{{ field.auto_id }}_{{ role.value }}" value="{{ role.value }}" label="{{ role.label }}" checked="{% if role in field.value %}checked{% endif %}" />
+            {% endwith %}
+        {% endif %}
+    {% endfor %}
+    <c-components.form_fields.messages :field=field />
+</fieldset>
