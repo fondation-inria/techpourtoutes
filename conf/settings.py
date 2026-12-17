@@ -27,7 +27,7 @@ environ.Env.read_env(BASE_DIR / ".env")
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
 FAVICON_NAMEFILE = env("FAVICON_NAMEFILE", default="images/favicon-tpt")
-# Switches the favicon between favicon-tpt-coalition.svg and favicon-tpt-beneficiary.svg based
+# Switches the favicon between favicon-tpt-coalition.svg and favicon-tpt-program.svg based
 # on the sidebar shown, instead of the fixed FAVICON_NAMEFILE. Enable in prod only.
 FAVICON_DYNAMIC_ENABLED = env.bool("FAVICON_DYNAMIC_ENABLED", default=False)
 
@@ -221,6 +221,13 @@ JOBIRL_URL = env("JOBIRL_URL", default="")
 # MyFuture API
 MYFUTURE_API_KEY = env("MYFUTURE_API_KEY", default="")
 
+# Discord app (OAuth) and bot, the server the bot adds training ambassadors to, and their role
+DISCORD_CLIENT_ID = env("DISCORD_CLIENT_ID", default="")
+DISCORD_CLIENT_SECRET = env("DISCORD_CLIENT_SECRET", default="")
+DISCORD_BOT_TOKEN = env("DISCORD_BOT_TOKEN", default="")
+DISCORD_GUILD_ID = env("DISCORD_GUILD_ID", default="")
+DISCORD_TRAINING_AMBASSADOR_ROLE_ID = env("DISCORD_TRAINING_AMBASSADOR_ROLE_ID", default="")
+
 # Apec SFTP server
 APEC_SFTP_LOGIN = env("APEC_SFTP_LOGIN", default="")
 APEC_SFTP_PASSWORD = env("APEC_SFTP_PASSWORD", default="")
@@ -241,6 +248,7 @@ N8N_WORKSHOP_WEBHOOK_BASIC_AUTH_PASSWORD = env(
 # Brevo contacts API
 BREVO_PRO_LIST_ID = env.int("BREVO_PRO_LIST_ID", default=0)
 BREVO_BENEFICIARY_LIST_ID = env.int("BREVO_BENEFICIARY_LIST_ID", default=0)
+BREVO_TRAINING_AMBASSADOR_LIST_ID = env.int("BREVO_TRAINING_AMBASSADOR_LIST_ID", default=0)
 BREVO_MANIFESTE_LIST_ID = env.int("BREVO_MANIFESTE_LIST_ID", default=0)
 BREVO_EMAIL_NOTIFICATION_LIST_ID = env.int("BREVO_EMAIL_NOTIFICATION_LIST_ID", default=0)
 BREVO_SECONDE_INTERNSHIP_NOTIFICATION_LIST_ID = env.int(
@@ -259,6 +267,8 @@ COALITION_INTERNSHIPS_RECIPIENTS = env.list(
 COALITION_WORK_AMBASSADOR_RECIPIENTS = env.list(
     "COALITION_WORK_AMBASSADOR_RECIPIENTS", default=["bonjour@techpourtoutes.io"]
 )
+# The welcome webinar every training ambassador candidate signs up to.
+TRAINING_AMBASSADOR_WEBINAR_URL = env("TRAINING_AMBASSADOR_WEBINAR_URL")
 COALITION_TRAINING_AMBASSADOR_RECIPIENTS = env.list(
     "COALITION_TRAINING_AMBASSADOR_RECIPIENTS", default=["bonjour@techpourtoutes.io"]
 )

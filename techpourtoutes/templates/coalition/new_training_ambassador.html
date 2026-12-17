@@ -15,7 +15,11 @@
             Un engagement complémentaire avec vos engagements étudiants existants&nbsp;: égalité, Cordées de la réussite, vie étudiante, etc.
         </c-components.list>
         <div class="flex w-full items-center justify-center mt-5">
-            <c-patterns.pro_engagement_button engagement="training_ambassador" label="Je deviens ambassadrice" />
+            {% if cta_href %}
+                <c-components.button href="{{ cta_href }}" label="Je deviens ambassadrice" />
+            {% else %}
+                <c-patterns.disabled_button label="Je deviens ambassadrice" reason="{{ refusal_reason }}" />
+            {% endif %}
         </div>
     </c-components.card>
 
@@ -38,9 +42,6 @@
         <p class="mt-5">
             Vous êtes invitée à participer à des événements ambassadrices TechPourToutes, l'occasion de rencontrer d'autres étudiantes engagées et les partenaires du programme&nbsp;!
         </p>
-        <div class="flex w-full items-center justify-center mt-5">
-            <c-patterns.pro_engagement_button engagement="training_ambassador" label="Je deviens ambassadrice" />
-        </div>
     </c-components.card>
 
     <c-components.accordion title="Si vous souhaitez aller plus loin">
@@ -60,10 +61,6 @@
         </c-components.text>
         <c-components.button href="{% url "qui_sommes_nous" %}" label="Découvrir tous les membres du consortium TechPourToutes" variant="tertiary" />
     </c-components.accordion>
-
-    <c-slot name="mobile_cta">
-        <c-patterns.pro_engagement_button engagement="training_ambassador" label="Je deviens ambassadrice" />
-    </c-slot>
 
     <c-slot name="decorations">
         <c-components.codex-letter letter="A" row="6" col="24" class="text-purple-500" />

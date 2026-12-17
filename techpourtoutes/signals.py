@@ -3,10 +3,10 @@ from billiard.exceptions import WorkerLostError
 from celery.signals import task_failure
 from django.conf import settings
 from django.db import connections, transaction
-from django.db.models.signals import m2m_changed, post_migrate, post_save, pre_delete
+from django.db.models.signals import m2m_changed, post_migrate, post_save, pre_delete, pre_save
 from django.dispatch import Signal
 
-from techpourtoutes.services.brevo_api.mappings import brevo_list_id_for
+from techpourtoutes.services.brevo_api.mappings import brevo_list_ids_for, brevo_role_list_ids
 from techpourtoutes.tasks.create_mentoree import create_mentoree_task
 from techpourtoutes.tasks.delete_brevo_contact import delete_brevo_contact_task
 from techpourtoutes.tasks.upsert_brevo_contact import upsert_brevo_contact_task
@@ -17,8 +17,32 @@ from techpourtoutes.utils.updated_at_triggers import install_updated_at_triggers
 legal_representative_authorization_signed = Signal()
 
 
-def _on_user_saved(sender, instance, **kwargs):
-    if not settings.BREVO_SYNC_ENABLED:
+def _before_user_saved(sender, instance, update_fields=None, **kwargs):
+    # Once saved, an account that left the last list of her roles holds none, like one that
+    # never had any: what is on file tells them apart, read only when she holds none any more.
+    instance._leaves_her_last_brevo_list = (
+        settings.BREVO_SYNC_ENABLED
+        and not update_fields
+        and not instance._state.adding
+        and not brevo_list_ids_for(instance)
+        and _contact_was_previously_synced(instance)
+        and bool(_brevo_list_ids_on_file(instance))
+    )
+
+
+def _brevo_list_ids_on_file(instance):
+    on_file = type(instance)._base_manager.filter(pk=instance.pk).first()
+    return brevo_list_ids_for(on_file) if on_file else set()
+
+
+def _on_user_saved(sender, instance, update_fields=None, **kwargs):
+    # Saving a few chosen fields is bookkeeping (a login code, a login date) that Brevo does not
+    # hold; and only an account with a role has a contact there: losing the last one forgets it.
+    if not settings.BREVO_SYNC_ENABLED or update_fields:
+        return
+    if not brevo_list_ids_for(instance):
+        if instance._leaves_her_last_brevo_list:
+            _schedule_contact_deletion(instance)
         return
     if instance.brevo_sync_enabled:
         _schedule_contact_upsert(instance, sender)
@@ -40,12 +64,14 @@ def _schedule_contact_upsert(instance, sender):
     )
 
 
+# Every role's list, not only those she holds: her contact may still be in the list of a role she
+# left without Brevo being told, as the pros migration 0091 made training ambassadors.
 def _schedule_contact_deletion(instance):
-    list_id = brevo_list_id_for(instance)
-    if list_id is None:
+    list_ids = sorted(brevo_role_list_ids())
+    if not list_ids:
         return
     pk = str(instance.pk)
-    transaction.on_commit(lambda: delete_brevo_contact_task.delay(ext_id=pk, list_id=list_id))
+    transaction.on_commit(lambda: delete_brevo_contact_task.delay(ext_id=pk, list_ids=list_ids))
 
 
 def _remember_sync_state(instance):
@@ -57,11 +83,7 @@ def _remember_sync_state(instance):
 def _on_user_deleted(sender, instance, **kwargs):
     if not settings.BREVO_SYNC_ENABLED or not instance.brevo_sync_enabled:
         return
-    list_id = brevo_list_id_for(instance)
-    if list_id is None:
-        return
-    pk = str(instance.pk)
-    transaction.on_commit(lambda: delete_brevo_contact_task.delay(ext_id=pk, list_id=list_id))
+    _schedule_contact_deletion(instance)
 
 
 def _on_user_groups_changed(instance, action, reverse, **kwargs):
@@ -102,8 +124,10 @@ def connect_staff_flag_sync(model_cls):
 def connect_brevo_sync(model_cls):
     """Connect post_save (upsert) and pre_delete (delete) Brevo sync handlers for the given model.
 
-    Call this once from each user-subclass model file (e.g. at the bottom of pro.py).
+    A save or a delete is signalled under the class the instance was loaded as: call this for
+    `User` and for each of its proxies.
     """
+    pre_save.connect(_before_user_saved, sender=model_cls, weak=False)
     post_save.connect(_on_user_saved, sender=model_cls, weak=False)
     pre_delete.connect(_on_user_deleted, sender=model_cls, weak=False)
 

@@ -12,7 +12,7 @@ class SubscribeLegalRepresentativeToNewsletter(BaseService):
         if not settings.BREVO_LEGAL_REPRESENTATIVE_LIST_ID:
             return
         result = UpsertBrevoContact(
-            list_id=settings.BREVO_LEGAL_REPRESENTATIVE_LIST_ID,
+            list_ids=[settings.BREVO_LEGAL_REPRESENTATIVE_LIST_ID],
             attributes=brevo_attributes_for_legal_representative(email=email),
         )
         if result.failure:

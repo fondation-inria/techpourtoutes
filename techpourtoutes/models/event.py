@@ -24,8 +24,8 @@ from ..utils.text import strip_accents
 from ..utils.time_zones import TimeZone, time_zone_for
 from .base import BaseModel, BaseQuerySet
 from .mixins import SearchableQuerySetMixin, SlugFromTitleMixin
-from .pro import Pro
 from .school import School
+from .user import User
 
 # The instant an event ends: its end date and time, or the end of that day, read on its own clock.
 _ENDS_AT = models.Func(
@@ -219,15 +219,16 @@ class Event(SlugFromTitleMixin, BaseModel):
         REJECTED = "rejected", _("Refusé")
 
     created_by = models.ForeignKey(
-        Pro,
+        User,
         on_delete=models.CASCADE,
         null=True,
         blank=True,
+        limit_choices_to={"is_pro": True},
         related_name="events",
         verbose_name=_("pro"),
     )
     saved_by = models.ManyToManyField(
-        "Beneficiary",
+        "User",
         through="SavedEvent",
         related_name="saved_events",
         verbose_name=_("sauvegardé par"),

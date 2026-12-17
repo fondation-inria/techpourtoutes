@@ -8,6 +8,7 @@ from techpourtoutes.models import (
     ManifesteSignature,
     Pro,
     School,
+    TrainingAmbassador,
     User,
 )
 
@@ -21,6 +22,7 @@ def users_stats():
         "breakdown": [
             _stat("Bénéficiaires", Beneficiary.objects.all(), since),
             _stat("Pros", Pro.objects.all(), since),
+            _stat("Ambassadrices étudiantes", TrainingAmbassador.objects.all(), since),
         ],
     }
 
@@ -32,11 +34,6 @@ def pro_stats():
         "breakdown": [
             _stat(
                 "Mentors", Pro.objects.filter(engagements__contains=[Pro.Engagement.MENTOR]), since
-            ),
-            _stat(
-                "Ambassadrices étudiantes",
-                Pro.objects.filter(engagements__contains=[Pro.Engagement.TRAINING_AMBASSADOR]),
-                since,
             ),
             _stat(
                 "Proposition de mécénat",

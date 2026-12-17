@@ -5,7 +5,6 @@ from django.core import mail
 
 from techpourtoutes.forms import (
     ProAdditionalInformationForm,
-    ProTrainingAmbassadorForm,
     ProWorkshopRequestForm,
 )
 from techpourtoutes.models import Pro
@@ -21,7 +20,6 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def mail_recipients(settings):
     settings.COALITION_SPONSOR_RECIPIENTS = ["sponsor@example.com"]
-    settings.COALITION_TRAINING_AMBASSADOR_RECIPIENTS = ["training@example.com"]
 
 
 def _with_engagements(pro, *engagements):
@@ -56,9 +54,9 @@ def _sent_to(recipient):
 def test_add_pro_engagement_changes_nothing_she_is_not_eligible_for(pro):
     _with_engagements(pro, "mentor")
 
-    result = _add(pro, Pro.Engagement.TRAINING_AMBASSADOR)
+    result = _add(pro, Pro.Engagement.MENTOR)
 
-    assert "pas compatible" in result.errors[0]
+    assert "déjà pris cet engagement" in result.errors[0]
     pro.refresh_from_db()
     assert pro.engagements == ["mentor"]
     assert mail.outbox == []
@@ -130,22 +128,6 @@ def test_add_pro_engagement_saves_nothing_when_jobirl_refuses_the_mentor(pro):
     pro.refresh_from_db()
     assert pro.engagements == []
     assert mail.outbox == []
-
-
-def test_add_pro_engagement_makes_her_a_training_ambassador(
-    pro, higher_ed_school, higher_ed_formation
-):
-    form = ProTrainingAmbassadorForm(
-        data={"school_id": str(higher_ed_school.id), "formation_id": str(higher_ed_formation.pk)}
-    )
-    assert form.is_valid()
-
-    _add(pro, Pro.Engagement.TRAINING_AMBASSADOR, training_ambassador_form=form)
-
-    pro.refresh_from_db()
-    assert pro.engagements == ["training_ambassador"]
-    assert pro.training_experiences.get().school == higher_ed_school
-    assert len(_sent_to("training@example.com")) == 1
 
 
 # ------------------- workshop -------------------

@@ -2,8 +2,8 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from .base import BaseModel, BaseQuerySet
-from .beneficiary import Beneficiary
 from .event import Event
+from .user import User
 
 
 class SavedEventQuerySet(BaseQuerySet):
@@ -26,8 +26,9 @@ class SavedEvent(BaseModel):
         verbose_name=_("événement"),
     )
     beneficiary = models.ForeignKey(
-        Beneficiary,
+        User,
         on_delete=models.CASCADE,
+        limit_choices_to={"is_beneficiary": True},
         related_name="event_saves",
         verbose_name=_("bénéficiaire"),
     )

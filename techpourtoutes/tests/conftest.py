@@ -19,6 +19,7 @@ from techpourtoutes.models import (
     Level,
     Pro,
     School,
+    TrainingAmbassador,
     TrainingExperience,
     User,
 )
@@ -101,6 +102,22 @@ def pro(db):
     )
     pro.save()
     return pro
+
+
+@pytest.fixture
+def training_ambassador(db):
+    """A student of a partner school, whose request the team approved."""
+    ambassador = TrainingAmbassador(
+        username="lina@example.com",
+        civility=TrainingAmbassador.Civility.MADAME,
+        first_name="Lina",
+        last_name="Bernard",
+        email="lina@example.com",
+        brevo_sync_enabled=True,
+        training_ambassador_status=TrainingAmbassador.TrainingAmbassadorStatus.APPROVED,
+    )
+    ambassador.save()
+    return ambassador
 
 
 @pytest.fixture
@@ -468,3 +485,13 @@ def inactive_user(db):
         is_active=False,
     )
     return user
+
+
+@pytest.fixture
+def discord_settings(settings):
+    """The Discord app and server every Discord test talks to."""
+    settings.DISCORD_CLIENT_ID = "client-id"
+    settings.DISCORD_CLIENT_SECRET = "client-secret"
+    settings.DISCORD_BOT_TOKEN = "bot-token"
+    settings.DISCORD_GUILD_ID = "42"
+    settings.DISCORD_TRAINING_AMBASSADOR_ROLE_ID = "777"

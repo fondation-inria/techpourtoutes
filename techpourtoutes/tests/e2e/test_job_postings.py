@@ -9,7 +9,7 @@ from playwright.sync_api import expect
 
 from techpourtoutes.models import JobPosting
 
-from ..views.test_beneficiary_views import save_job_posting
+from ..views.test_program_views import save_job_posting
 
 # The filters only come alive once the page runs: a view test sees the checkboxes in the
 # markup, not that ticking one keeps the panel open, counts it and lists it below.
@@ -65,10 +65,14 @@ def test_resetting_unticks_every_filter_at_once(page, live_server):
     location = page.get_by_role("button", name="Région / Département")
     location.click()
     page.get_by_role("button", name="Départements de Bretagne").click()
-    page.get_by_text("Finistère (29)", exact=True).click()
+    # Each filter's answer is awaited: one landing while the reset is under way would put back
+    # the search it was sent with. Resetting while one loads is the next test's.
+    with page.expect_response("**/stages-alternances-emplois/?*"):
+        page.get_by_text("Finistère (29)", exact=True).click()
     domain = page.get_by_role("button", name="Domaine")
     domain.click()
-    page.get_by_text("Électronique", exact=True).click()
+    with page.expect_response("**/stages-alternances-emplois/?*"):
+        page.get_by_text("Électronique", exact=True).click()
     page.keyboard.press("Escape")
 
     page.get_by_role("button", name="Tout réinitialiser").click()

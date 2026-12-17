@@ -6,10 +6,9 @@ from django.urls import reverse
 from ...decorators import beneficiary_required
 from ...forms import BeneficiaryMentoringSignUpForm, BeneficiaryStudyStatusForm
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
-from ..beneficiary_views import (
+from ..program_views import (
     TRAINING_EXPERIENCE_FORMS,
     is_minor,
-    relay_errors,
     require_legal_representative,
     training_experience_context,
 )
@@ -20,7 +19,7 @@ from ..beneficiary_views import (
 
 @beneficiary_required
 def mentoring_funnel(request):
-    beneficiary = request.user.beneficiary
+    beneficiary = request.user
     if beneficiary.is_registered_for_mentoring:
         messages.info(request, "Tu es déjà inscrite au programme de mentorat.")
         return redirect(reverse("show_account"))
@@ -80,7 +79,8 @@ def _sign_up_for_mentoring(request, beneficiary, form):
     result = UpsertBeneficiary(beneficiary=beneficiary, mentoring_signup_data=form.cleaned_data)
     if result.failure:
         beneficiary.refresh_from_db()
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
         return False
     messages.success(
         request, "Ton inscription au programme de mentorat a bien été prise en compte."
@@ -112,10 +112,10 @@ def _asks_postal_code(beneficiary):
 
 def _render_mentoring_step(request, step, **context):
     # The shell carries the first screen; every later step is swapped in on its own.
-    step_template = f"beneficiary/funnels/partials/mentoring/steps/{step}.html"
+    step_template = f"program/funnels/partials/mentoring/steps/{step}.html"
     return render(
         request,
-        "beneficiary/funnels/mentoring_funnel.html" if request.method == "GET" else step_template,
+        "program/funnels/mentoring_funnel.html" if request.method == "GET" else step_template,
         {
             "step": step,
             "step_template": step_template,

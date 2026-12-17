@@ -1,0 +1,21 @@
+{% load politeness %}
+<c-components.modal title="Rejoindre la communauté sur Discord" closable=True>
+    <div class="mt-6 flex flex-col gap-4 text-center text-sm">
+        <p>
+            L'équipe TechPourToutes a créé un espace Discord qui {% politeness "vous " "t'" %}est dédié, pour que {% politeness "vous puissiez" "tu puisses" %} retrouver toutes les ambassadrices étudiantes, échanger avec elles, partager des bons plans ou vos expériences.
+        </p>
+        <p>
+            Discord est une plateforme de communication très répandue chez les adeptes de jeux vidéo et dans les communautés tech.
+        </p>
+    </div>
+    <c-patterns.form
+        url="{% url "create_discord_terms_acceptance" %}"
+        hx-post="{% url "create_discord_terms_acceptance" %}"
+        hx-target="#modal-container"
+        hx-swap="innerHTML"
+        outer_class="mt-6"
+        class="items-center gap-6">
+        <c-components.form_fields.checkbox field=form.accepted full_width=True label_class="text-sm!" />
+        <c-components.button label="Rejoindre le serveur Discord" type="submit" variant="primary" />
+    </c-patterns.form>
+</c-components.modal>

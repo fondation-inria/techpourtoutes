@@ -5,12 +5,11 @@ from django.views.decorators.http import require_POST
 from ...decorators import beneficiary_required
 from ...forms import BeneficiaryTrainingAmbassadorRequestForm
 from ...services.beneficiary.upsert_beneficiary import UpsertBeneficiary
-from ..beneficiary_views import relay_errors
 
 
 @beneficiary_required
 def new_training_ambassador_request(request):
-    if request.user.beneficiary.has_requested_training_ambassador:
+    if request.user.has_requested_training_ambassador:
         return _redirect_already_requested(request)
     return _render_training_ambassador_request_form(
         request, BeneficiaryTrainingAmbassadorRequestForm()
@@ -20,7 +19,7 @@ def new_training_ambassador_request(request):
 @require_POST
 @beneficiary_required
 def create_training_ambassador_request(request):
-    beneficiary = request.user.beneficiary
+    beneficiary = request.user
     if beneficiary.has_requested_training_ambassador:
         return _redirect_already_requested(request)
     form = BeneficiaryTrainingAmbassadorRequestForm(data=request.POST)
@@ -30,7 +29,8 @@ def create_training_ambassador_request(request):
         beneficiary=beneficiary, training_ambassador_request_data=form.cleaned_data
     )
     if result.failure:
-        relay_errors(request, result)
+        for error in result.errors:
+            messages.error(request, error)
         return _render_training_ambassador_request_form(request, form)
     messages.success(request, "Ta demande a bien été envoyée, nous revenons vers toi très vite.")
     return redirect("show_account")
@@ -42,4 +42,4 @@ def _redirect_already_requested(request):
 
 
 def _render_training_ambassador_request_form(request, form):
-    return render(request, "beneficiary/new_training_ambassador_request.html", {"form": form})
+    return render(request, "program/new_training_ambassador_request.html", {"form": form})
