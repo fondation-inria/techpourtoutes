@@ -12,6 +12,7 @@ from waffle.decorators import waffle_switch
 
 from ...decorators import approved_training_ambassador_required
 from ...forms import DiscordTermsForm
+from ...services.discord_api.check_guild_membership import CheckDiscordGuildMembership
 from ...services.training_ambassador.join_discord_server import JoinDiscordServer
 
 AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
@@ -40,13 +41,16 @@ def create_discord_terms_acceptance(request):
 @waffle_switch("discord")
 @approved_training_ambassador_required
 def new_discord_membership(request):
-    """Every way to the server goes through Discord, which adds her again should she have left
-    it. One who already linked her account is spared the consent screen."""
+    """One already on the server with her role goes straight to it: even spared the consent,
+    Discord shows its screen. Any other goes through Discord, which adds her again should she
+    have left it."""
     if request.user.discord_terms_accepted_at is None:
         messages.error(
             request, "Merci d'accepter les conditions avant de rejoindre le serveur Discord."
         )
         return redirect("show_account")
+    if _is_on_the_server_with_her_role(request.user):
+        return _open_the_server()
     request.session[STATE_SESSION_KEY] = state = secrets.token_urlsafe(32)
     query = {
         "client_id": settings.DISCORD_CLIENT_ID,
@@ -77,6 +81,17 @@ def create_discord_membership(request):
         for error in result.errors:
             messages.error(request, error)
         return redirect("show_account")
+    return _open_the_server()
+
+
+def _is_on_the_server_with_her_role(user):
+    if user.discord_user_id is None:
+        return False
+    membership = CheckDiscordGuildMembership(user_id=user.discord_user_id)
+    return membership.success and membership.member_with_role
+
+
+def _open_the_server():
     return redirect(f"https://discord.com/channels/{settings.DISCORD_GUILD_ID}")
 
 

@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from techpourtoutes.models import Beneficiary, Level, TrainingExperience
 from techpourtoutes.utils.school_year import (
+    current_school_year_end_date,
     current_school_year_start_date,
     next_school_year_start_date,
 )
@@ -217,6 +218,7 @@ def test_show_user_lists_the_training_path_of_a_training_ambassador(
         school=higher_ed_school,
         out_of_scope_formation_name="Licence",
         start_date=current_school_year_start_date(),
+        end_date=current_school_year_end_date(),
     )
     client.force_login(training_ambassador)
 

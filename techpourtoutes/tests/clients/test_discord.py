@@ -73,3 +73,11 @@ def test_fetch_guild_ban_reads_her_ban_as_the_bot(httpx_mock):
     DiscordClient().fetch_guild_ban(user_id=1234)
 
     assert httpx_mock.get_request().headers["Authorization"] == "Bot bot-token"
+
+
+def test_fetch_guild_member_reads_her_membership_as_the_bot(httpx_mock):
+    httpx_mock.add_response(url=MEMBER_URL, method="GET", json={"roles": []})
+
+    DiscordClient().fetch_guild_member(user_id=1234)
+
+    assert httpx_mock.get_request().headers["Authorization"] == "Bot bot-token"

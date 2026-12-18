@@ -51,8 +51,8 @@ class TrainingExperience(BaseModel):
         related_name="training_experiences",
         verbose_name=_("formation"),
     )
-    start_date = models.DateField(null=True, blank=True, verbose_name=_("date de début"))
-    end_date = models.DateField(null=True, blank=True, verbose_name=_("date de fin"))
+    start_date = models.DateField(verbose_name=_("date de début"))
+    end_date = models.DateField(verbose_name=_("date de fin"))
     out_of_scope_school_name = models.CharField(
         max_length=350, blank=True, verbose_name=_("nom de l'établissement hors catalogue")
     )
