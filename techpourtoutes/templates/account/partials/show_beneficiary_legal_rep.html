@@ -1,11 +1,10 @@
 {% load phone_filters %}
 <div id="account-info-legal-rep-card" class="w-full">
     <c-components.card title="Personne responsable légale">
-        <c-components.text class="font-light">
-            Prénom Nom : <span class="font-medium">{{ user.legal_representative_authorization.legal_representative_name }}</span>
-
-            Adresse mail : <span class="font-medium">{{ user.legal_representative_authorization.legal_representative_email }}</span>
-        </c-components.text>
+        <c-components.description-list class="pt-[1lh]">
+            <c-components.description-item label="Prénom Nom">{{ user.legal_representative_authorization.legal_representative_name }}</c-components.description-item>
+            <c-components.description-item label="Adresse mail">{{ user.legal_representative_authorization.legal_representative_email }}</c-components.description-item>
+        </c-components.description-list>
         {% if user.legal_representative_authorization.status == "pending" %}
             <div class="flex mt-3 justify-end">
                 <c-components.button label="Modifier" variant="secondary" aria-label="Modifier la personne responsable légale" autofocus="{{ request.META.HTTP_HX_REQUEST }}"

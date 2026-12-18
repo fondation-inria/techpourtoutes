@@ -868,14 +868,14 @@ def test_the_funnel_page_renders_one_messages_block(client, pro):
 
 @pytest.mark.django_db
 def test_a_step_answering_alone_carries_the_messages_out_of_band(client, pro):
-    """It replaces the block the layout holds instead of adding one of its own."""
     client.force_login(pro)
 
     response = client.post(CREATE_URL, SUBCATEGORY)
 
     content = response.content.decode()
-    assert content.count('id="messages"') == 1
-    assert 'hx-swap-oob="true"' in content
+    assert 'id="messages"' not in content
+    assert '<div id="messages-status" hx-swap-oob="innerHTML">' in content
+    assert '<div id="messages-alert" hx-swap-oob="innerHTML">' in content
 
 
 @pytest.mark.django_db

@@ -19,10 +19,14 @@
         {% endif %}
     {% endif %}
     {% if description %}
-        <p class="description-text-xxs">{{ description }}</p>
+        <p id="{{ id|default:field.auto_id }}_description" class="description-text-xxs">{{ description }}</p>
     {% endif %}
 
     {{ slot }}
 
-    <c-components.form_fields.messages :field=field :errors=errors :message=message message_class=message_class />
+    {% if field.errors or errors or message %}
+        <div id="{{ id|default:field.auto_id }}_message" class="flex flex-col gap-2">
+            <c-components.form_fields.messages :field=field :errors=errors :message=message message_class=message_class />
+        </div>
+    {% endif %}
 </div>

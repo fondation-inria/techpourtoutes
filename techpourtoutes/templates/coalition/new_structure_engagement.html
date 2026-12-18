@@ -2,12 +2,7 @@
 
 <c-layout.base title="Engager ma structure – TechPourToutes" description="Mentorat, événements, ambassadorat, mécénat : découvrez comment votre structure peut s'engager avec TechPourToutes pour féminiser les métiers du numérique.">
     <c-components.title title="Engager ma structure" title_bg="yellow" />
-    <div class="flex flex-wrap gap-2 md:gap-4">
-        <c-components.badge label="Long terme" />
-        <c-components.badge label="Ponctuel" />
-        <c-components.badge label="À distance" />
-        <c-components.badge label="En présentiel" />
-    </div>
+    <c-components.badge-list :labels="['Long terme', 'Ponctuel', 'À distance', 'En présentiel']" />
 
     <c-components.card title="Incitez vos équipes à transmettre leur passion et leur métier">
         <p class="mt-5">

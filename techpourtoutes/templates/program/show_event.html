@@ -21,12 +21,12 @@
 
     <div class="w-full flex flex-wrap items-center justify-between gap-4 mt-1">
         <div class="flex flex-wrap w-full justify-between items-center gap-2">
-            <div class="flex flex-wrap items-center gap-2 flex-1">
-                <c-components.badge label="{{ event.subcategory_label }}" background_color="bg-{{ event.category_color }}-500" />
+            <ul class="flex flex-wrap items-center gap-2 flex-1">
+                <li><c-components.badge label="{{ event.subcategory_label }}" background_color="bg-{{ event.category_color }}-500" /></li>
                 {% if event.location_type == "physical" %}
-                    <c-components.badge label="{{ event.city }}" background_color="bg-neutral-0" />
+                    <li><c-components.badge label="{{ event.city }}" background_color="bg-neutral-0" /></li>
                 {% endif %}
-            </div>
+            </ul>
             {% if is_organizer %}
                 {% if not event.has_ended %}
                     <div class="flex flex-wrap items-center gap-3 -mt-1.5">
