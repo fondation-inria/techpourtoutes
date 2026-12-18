@@ -14,6 +14,15 @@ from techpourtoutes.utils.school_year import (
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("home, cards", [("program_home", 4), ("coalition_home", 6)])
+def test_the_homes_list_their_cards(client, home, cards):
+    content = client.get(reverse(home)).content.decode()
+
+    card_list = re.search(r'<ul class="grid[^>]*>(.*?)</ul>', content, re.DOTALL)[1]
+    assert card_list.count("<li") == card_list.count("<h2") == cards
+
+
+@pytest.mark.django_db
 def test_new_mentor_get(client):
     assert client.get(reverse("new_mentor")).status_code == 200
 
@@ -108,7 +117,25 @@ def test_new_workshop_request_get(client):
     response = client.get(reverse("new_workshop_request"))
 
     assert response.status_code == 200
-    assert 'chiche-workshop.webp" alt=""' in response.content.decode()
+    content = response.content.decode()
+    images = re.findall(r"<img[^>]*static/images/(?:atelier|chiche|carte)[^>]*>", content)
+    assert len(images) == 6
+    assert all('alt=""' in image for image in images)
+    assert re.search(r"<li[^>]*>\s*<div[^>]*>\s*<div[^>]*>\s*Ponctuel", content)
+    assert re.search(r"<h3[^>]*>Future of Tech</h3>", content)
+    assert 'menée par<span class="sr-only"> (ateliers Latitudes)</span>' in content
+    assert 'menée par<span class="sr-only"> (programme Chiche)</span>' in content
+
+
+@pytest.mark.django_db
+def test_new_workshop_request_gives_the_size_of_each_file_to_download(client):
+    content = client.get(reverse("new_workshop_request")).content.decode()
+
+    links = re.findall(r'href="[^"]*/downloads/([^"]+)".*?\(PDF, ([^)]+)\)', content, re.DOTALL)
+    assert links == [
+        ("carte-emancipation-chut-tpt-261019.pdf", "25,5&nbsp;Mo"),
+        ("fiche-pedago-emancipation-tpt-v3.pdf", "400&nbsp;Ko"),
+    ]
 
 
 @pytest.mark.django_db

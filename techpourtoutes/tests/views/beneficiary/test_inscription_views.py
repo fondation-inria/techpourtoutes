@@ -520,9 +520,10 @@ def test_study_status_step_asks_a_graduate_about_her_last_diploma(client):
     response = _post_step(client, "study_status", {"study_status": "finished"})
     content = response.content.decode()
 
-    assert "En quelle année était-ce ?" in content
+    year = content.index("Quelle était ta dernière année d&#x27;étude ?")
+    level = content.index("Quel était ton niveau d&#x27;étude cette année-là ?")
     # The level decides which establishment list is offered, so it is asked before it.
-    assert "Quelle est la dernière année d&#x27;études que tu as validée ?" in content
+    assert year < level < content.index("Dans quel établissement étais-tu scolarisée ?")
     # A diploma can't be obtained in a school year that hasn't started yet.
     next_start_year = next_school_year_start_date().year
     assert current_school_year_label() in content
@@ -1348,6 +1349,8 @@ def test_progress_ignores_the_mentoring_screen_when_it_is_not_part_of_the_funnel
     # Three counted steps — the email screen takes no share — plus the final segment reserved
     # for the success screen.
     assert b"width: 75%" in response.content
+    assert b'role="progressbar" aria-label="Progression" aria-valuenow="75"' in response.content
+    assert b"75&nbsp;%" in response.content
 
 
 @pytest.mark.django_db

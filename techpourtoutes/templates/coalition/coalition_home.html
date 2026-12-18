@@ -2,10 +2,10 @@
 
 <c-layout.base title="TechPourToutes – la coalition pour une tech inclusive" description="TechPourToutes est un programme national pour attirer et soutenir les femmes dans la tech. Rejoignez la coalition en devenant mentor, ambassadrice ou mécène.">
     <c-slot name="banner">
-        <a href="{% url 'program_home' %}" class="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black">
-            <div class="flex h-full items-center justify-center gap-x-3 px-3 border-b">
+        <a href="{% url 'program_home' %}" class="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black">
+            <div class="flex min-h-(--grid-cell) items-center justify-center gap-x-3 px-3 border-b">
                 <p class="max-[420px]:text-xs text-sm pr-2">Tu es intéressée par le numérique et tu as entre 15 et 25 ans, découvre&nbsp;:</p>
-                <img src="{% static 'images/techpourtoutes-logo-new-program.png' %}" alt="Accueil TechPourToutes Programme" class=" h-8 lg:h-12 w-auto {{ class }}" width="173" height="48" decoding="async" />
+                <img src="{% static 'images/techpourtoutes-logo-new-program.png' %}" alt="Accueil TechPourToutes Programme" class="h-8 lg:h-12 w-auto min-w-0 object-contain {{ class }}" width="173" height="48" decoding="async" />
             </div>
         </a>
     </c-slot>
@@ -37,7 +37,7 @@
 
     <c-components.card title="Comment contribuer&nbsp;?" title_bg="" style="serif" />
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+    <ul class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
         <c-components.card-link color="yellow" title="Mentorat" button="Découvrir le mentorat" href="{% url "new_mentor" %}">
             TechPourToutes recherche des mentors pour accompagner les jeunes femmes pendant 6&nbsp;mois à distance, pour avoir un impact sur leur avenir.
         </c-components.card-link>
@@ -61,7 +61,7 @@
         <c-components.card-link color="blue" title="Mécénat" button="Découvrir le mécénat" href="{% url "new_structure_engagement" %}">
             Agissez à nos côtés au service de la féminisation des métiers du numérique, via des bourses, des dons de matériel ou du mécénat de compétence.
         </c-components.card-link>
-    </div>
+    </ul>
 
     <div class="flex justify-center w-full mt-4">
         <c-components.title variant="tagline">

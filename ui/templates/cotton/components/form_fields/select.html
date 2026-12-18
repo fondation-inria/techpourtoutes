@@ -13,7 +13,8 @@
     autofocus=""
 />
 
-<c-components.form-fields.base label=label description=description message=message class=class>
+{% load form_fields %}
+<c-components.form-fields.base id=id label=label description=description message=message class=class>
     <div x-data="{ open: false, selected: '{{ field.value|default:value|escapejs }}' }"
          {% if watchable %}x-init="$watch('selected', val => $el.dispatchEvent(new CustomEvent('select-change', { bubbles: true, detail: { value: val } })))"{% endif %}
          @click.outside="open = false"
@@ -29,6 +30,7 @@
             :aria-expanded="open"
             {% if variant == "disabled" %}disabled aria-disabled="true"{% endif %}
             {% if field.errors or errors or variant == "error" %}aria-invalid="true"{% endif %}
+            {% described_by field id=id description=description errors=errors message=message %}
             class="field-base text-left flex items-center justify-between gap-2 {% if variant == "disabled" %}field-disabled{% elif field.errors or errors or variant == "error" %}field-error{% elif variant == "valid" %}field-valid{% else %}field-default{% endif %}"
         >
             <span class="truncate" :class="selected ? 'text-neutral-950' : 'text-disabled'">

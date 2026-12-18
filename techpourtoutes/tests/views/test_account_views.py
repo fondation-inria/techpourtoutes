@@ -43,6 +43,18 @@ def test_show_account_renders_when_authenticated(client, pro):
 
 
 @pytest.mark.django_db
+def test_show_account_lists_its_cards_and_marks_itself_current_in_the_menu(client, pro):
+    client.force_login(pro)
+
+    content = client.get(reverse("show_account")).content.decode()
+
+    cards = re.search(r'<ul class="grid[^>]*>(.*?)</ul>', content, re.DOTALL)[1]
+    assert cards.count("<li") == cards.count("<h2") > 1
+    current = re.findall(r'<a href="([^"]*)"\s+aria-current="([^"]*)"', content)
+    assert current == [(reverse("show_account"), "page")]
+
+
+@pytest.mark.django_db
 def test_show_account_shows_discord_link_to_a_training_ambassador(
     client, settings, training_ambassador
 ):
@@ -58,7 +70,9 @@ def test_show_account_shows_discord_link_to_a_training_ambassador(
 
 
 def _discord_button(content):
-    return re.search(r"<(a|button)\b[^>]*>\s*<div[^>]*>\s*Accéder au serveur Discord", content)
+    return re.search(
+        r"<(a|button)\b[^>]*>\s*<(?:div|span)[^>]*>\s*Accéder au serveur Discord", content
+    )
 
 
 @pytest.mark.django_db
@@ -166,7 +180,7 @@ def test_show_account_speaks_to_a_training_ambassador_who_is_a_beneficiary_as_to
     assert "Mes événements" in content
     assert "Accéder au serveur Discord" in content
     assert "Devenir ambassadrice" not in content
-    assert "Échanger avec une ambassadrice" not in content
+    assert "Parler à une ambassadrice" not in content
 
 
 @pytest.mark.django_db
@@ -237,7 +251,7 @@ def test_show_account_sends_a_candidate_to_the_webinar_in_a_new_tab(
     )
     assert "Accéder au serveur Discord" not in content
     assert "Devenir ambassadrice" not in content
-    assert "Échanger avec une ambassadrice" not in content
+    assert "Parler à une ambassadrice" not in content
 
 
 @pytest.mark.django_db
@@ -267,7 +281,7 @@ def test_show_account_offers_a_rejected_student_of_a_partner_school_to_apply_aga
     assert "Je souhaite soumettre une nouvelle demande" in content
     assert reverse("new_training_ambassador_role") in content
     assert "Accéder au serveur Discord" not in content
-    assert "Échanger avec une ambassadrice" in content
+    assert "Parler à une ambassadrice" in content
 
 
 @pytest.mark.django_db
@@ -893,6 +907,9 @@ def test_edit_user_email_get_renders_inline_form(client, pro):
     assert "form" in response.context
     assert 'id="account-email-section"' in response.content.decode()
     assert re.search(r'<input\s+type="email"[^>]*name="email"', response.content.decode())
+    assert "Nouvelle adresse mail*" in response.content.decode()
+    assert "Les champs suivis d'un astérisque (*) sont obligatoires." in response.content.decode()
+    assert 'aria-required="true"' in response.content.decode()
 
 
 @pytest.mark.django_db

@@ -12,6 +12,8 @@
     unique_id=""
 />
 
+{% load form_fields %}
+{# A search in error opens its list on typing, not on focus: the list would hide the error. #}
 <div x-data="{
         open: false,
         notFound: '{{ not_found_field.value|default:""|escapejs }}' !== '',
@@ -90,10 +92,12 @@
                            x-ref="searchInput"
                            id="{{ name_field.id_for_label }}"
                            x-model="query"
-                           @focus="open = true"
+                           {% if not name_field.errors and not id_field.errors %}@focus="open = true"{% endif %}
                            @input="open = true"
                            name="q"
                            autocomplete="off"
+                           {% if name_field.errors or id_field.errors %}aria-invalid="true"{% endif %}
+                           {% described_by name_field description=description errors=id_field.errors %}
                            placeholder="Rechercher un établissement…"
                            hx-get="{% url 'search_schools' %}?scope={{ scope }}&unique_id={{ unique_id }}"
                            hx-trigger="focus, input changed delay:300ms"
@@ -108,7 +112,7 @@
                                 icon="close"
                                 icon_size_class="w-3 h-3"
                                 class="shrink-0 text-black p-1 rounded-sm"
-                                aria-label="Effacer la sélection" />
+                                aria-label="Effacer l'établissement" />
                     </div>
                     <ul x-show="open && !selected" x-cloak
                         id="school-results{% if unique_id %}-{{ unique_id }}{% endif %}"
@@ -122,6 +126,8 @@
                            id="{{ name_field.id_for_label }}"
                            x-model="structureName"
                            autocomplete="off"
+                           {% if name_field.errors or id_field.errors %}aria-invalid="true"{% endif %}
+                           {% described_by name_field description=description errors=id_field.errors %}
                            placeholder="Saisir le nom de l'établissement"
                            class="field-base {% if name_field.errors %}field-error{% else %}field-default{% endif %}" />
                 </div>

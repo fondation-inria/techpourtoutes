@@ -12,8 +12,9 @@
 
 {# Radios rendered as a row of buttons. Unlike `radio.html` it can announce a change, the way #}
 {# `select.html` does, because the fields it drives are revealed client-side. #}
+{% load form_fields %}
 <c-components.form-fields.base label=label description=description message=message class=class span_label=True>
-    <div role="radiogroup" class="inline-flex flex-wrap">
+    <div role="radiogroup" {% described_by field description=description errors=errors message=message %} class="inline-flex flex-wrap">
         {% for opt_value, opt_label in field.field.choices %}
             <label class="cursor-pointer">
                 <input

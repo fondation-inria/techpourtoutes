@@ -1,9 +1,6 @@
 <c-layout.base title="Devenir mentor – TechPourToutes" description="Accompagnez une lycéenne ou étudiante dans son orientation vers les métiers du numérique et donnez de votre temps en rejoignant la communauté TechPourToutes de mentors.">
     <c-components.title title="Mentorer" title_bg="yellow" />
-    <div class="flex flex-wrap gap-2 md:gap-4">
-        <c-components.badge label="2 heures / mois" />
-        <c-components.badge label="6 mois" />
-    </div>
+    <c-components.badge-list :labels="['2 heures / mois', '6 mois']" />
 
     <c-components.card title="Aidez une jeune à construire son projet professionnel">
         <c-components.text>

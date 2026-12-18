@@ -104,8 +104,8 @@ curl -sI https://tpt-staging-public.s3.gra.io.cloud.ovh.net/downloads/ma-cle-v1.
 On doit obtenir `200`, `Content-Type: application/pdf` et le bon `Content-Disposition`. Un `403`
 veut dire que l'ACL `public-read` n'a pas été posée.
 
-Une nouvelle version se dépose sous une **nouvelle clé** (`-v4`…), et le template est mis à jour :
-aucun cache ne peut alors servir l'ancienne version sous l'ancienne URL.
+Une nouvelle version se dépose sous une **nouvelle clé** (`-v4`…), et le template est mis à jour,
+clé et taille affichée (un test lie les deux) : aucun cache ne peut alors servir l'ancienne version sous l'ancienne URL.
 
 ## Changer de fournisseur
 

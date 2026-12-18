@@ -1,20 +1,20 @@
 {% load phone_filters %}
 <div id="account-info-card" class="w-full">
     <c-components.card title="Informations personnelles">
-        <dl class="font-light pt-[1lh] space-y-[1lh]">
-            <div><dt class="inline">Prénom&nbsp;:</dt> <dd class="inline font-medium">{{ user.first_name }}</dd></div>
-            <div><dt class="inline">Nom&nbsp;:</dt> <dd class="inline font-medium">{{ user.last_name }}</dd></div>
-            <div><dt class="inline">Numéro de téléphone&nbsp;:</dt> <dd class="inline font-medium">{{ user.phone|phone_national }}</dd></div>
+        <c-components.description-list class="pt-[1lh]">
+            <c-components.description-item label="Prénom">{{ user.first_name }}</c-components.description-item>
+            <c-components.description-item label="Nom">{{ user.last_name }}</c-components.description-item>
+            <c-components.description-item label="Numéro de téléphone">{{ user.phone|phone_national }}</c-components.description-item>
             {% if is_beneficiary or is_training_ambassador %}
-                <div><dt class="inline">Date de naissance&nbsp;:</dt> <dd class="inline font-medium">{{ user.birth_date|date:"d/m/Y" }}</dd></div>
+                <c-components.description-item label="Date de naissance">{{ user.birth_date|date:"d/m/Y" }}</c-components.description-item>
             {% endif %}
-            <div><dt class="inline">Code postal&nbsp;:</dt> <dd class="inline font-medium">{{ user.postal_code }}</dd></div>
+            <c-components.description-item label="Code postal">{{ user.postal_code }}</c-components.description-item>
             {% if is_pro %}
-                <div><dt class="inline">Type de structure&nbsp;:</dt> <dd class="inline font-medium">{{ user.get_structure_type_display }}</dd></div>
-                <div><dt class="inline">Structure&nbsp;:</dt> <dd class="inline font-medium">{{ user.structure_name }}</dd></div>
-                <div><dt class="inline">Métier&nbsp;:</dt> <dd class="inline font-medium">{{ user.job_title }}</dd></div>
+                <c-components.description-item label="Type de structure">{{ user.get_structure_type_display }}</c-components.description-item>
+                <c-components.description-item label="Structure">{{ user.structure_name }}</c-components.description-item>
+                <c-components.description-item label="Métier">{{ user.job_title }}</c-components.description-item>
             {% endif %}
-        </dl>
+        </c-components.description-list>
         <div class="flex mt-3 justify-end">
             <c-components.button label="Modifier" variant="secondary" aria-label="Modifier les informations personnelles" autofocus="{{ request.META.HTTP_HX_REQUEST }}"
                 hx-get="{% url 'edit_user' %}"

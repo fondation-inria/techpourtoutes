@@ -1,10 +1,6 @@
 <c-layout.base title="Devenir ambassadrice étudiante – TechPourToutes" description="Devenir ambassadrice étudiante TechPourToutes, c'est s'engager concrètement pour l'égalité de genre dans la tech et développer des compétences clés pour la suite de son parcours.">
     <c-components.title title="Ambassadrice étudiante" title_bg="yellow" />
-    <div class="flex flex-wrap gap-2 md:gap-4">
-        <c-components.badge label="1 an" />
-        <c-components.badge label="En présentiel" />
-        <c-components.badge label="À distance" />
-    </div>
+    <c-components.badge-list :labels="['1 an', 'En présentiel', 'À distance']" />
 
     <c-components.card>
         <p class="mb-3">Vous êtes étudiante et vous souhaitez vous engager concrètement pour l'égalité de genre dans l'enseignement supérieur et le monde professionnel&nbsp;? Devenez ambassadrice étudiante TechPourToutes&nbsp;!</p>

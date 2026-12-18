@@ -1,16 +1,18 @@
 {% load politeness %}
+<li id="training-experience-{{ form.dom_id }}">
 <c-patterns.form
-    id="training-experience-{{ form.dom_id }}"
     outer_class="w-full mt-4 pb-4 relative"
     hx-post="{% if experience %}{% url 'update_training_experience' experience.pk %}{% else %}{% url 'create_training_experience' %}{% if form.current_year %}?current_year=true{% endif %}{% endif %}"
-    hx-target="this"
+    hx-target="closest li"
     hx-swap="outerHTML">
+    <fieldset class="flex flex-col gap-4 min-w-0">
+        <legend class="sr-only">Formation – {% if experience %}{{ experience.period_label_display }}{% elif form.current_year %}Année scolaire en cours{% else %}nouvelle année{% endif %}</legend>
         {% if experience and not experience.is_current_school_year %}
             <c-components.button type="button" variant="icon"
                 icon="trash"
                 icon_size_class="w-6 h-6"
                 class="absolute top-0 right-0 p-1 text-black bg-secondary/20 rounded-sm"
-                aria-label="Supprimer cette année"
+                aria-label="Supprimer la formation – {{ experience.period_label_display }}"
                 autofocus="true"
                 hx-post="{% url 'destroy_training_experience' experience.pk %}"
                 hx-target="#training-experience-{{ experience.pk }}"
@@ -107,4 +109,6 @@
             {% endif %}
             <c-components.button type="submit" label="Sauvegarder" aria-label="Sauvegarder ma formation – {% if experience %}{{ experience.period_label_display }}{% elif form.current_year %}Année scolaire en cours{% else %}nouvelle année{% endif %}" />
         </div>
-    </c-patterns.form>
+    </fieldset>
+</c-patterns.form>
+</li>

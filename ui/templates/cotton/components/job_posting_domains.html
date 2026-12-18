@@ -14,16 +14,12 @@
                 </button>
             </div>
             <div x-show="unfolded" x-cloak class="contents">
-                {% for domain in domains %}
-                    <c-components.badge label="{{ domain }}" background_color="bg-neutral-0" />
-                {% endfor %}
+                <c-components.badge-list :labels="domains" background_color="bg-neutral-0" class="contents" />
                 <c-components.button variant="link" label="Réduire" class="text-sm!" aria-expanded="true" x-ref="fold"
                                      x-on:click="unfolded = false; $nextTick(() => $refs.stack.focus())" />
             </div>
         {% else %}
-            {% for domain in domains %}
-                <c-components.badge label="{{ domain }}" background_color="bg-neutral-0" />
-            {% endfor %}
+            <c-components.badge-list :labels="domains" background_color="bg-neutral-0" class="contents" />
         {% endif %}
     </div>
 {% endwith %}
