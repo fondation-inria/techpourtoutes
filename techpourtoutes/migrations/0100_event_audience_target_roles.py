@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('techpourtoutes', '0097_user_discord_terms_accepted_at'),
+        ('techpourtoutes', '0099_training_experience_dates_required'),
     ]
 
     operations = [

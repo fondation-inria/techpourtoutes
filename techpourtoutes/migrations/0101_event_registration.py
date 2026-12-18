@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('techpourtoutes', '0098_event_audience_target_roles'),
+        ('techpourtoutes', '0100_event_audience_target_roles'),
     ]
 
     operations = [
