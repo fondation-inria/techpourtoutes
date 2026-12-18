@@ -418,6 +418,14 @@ class Event(SlugFromTitleMixin, BaseModel):
             return names[0]
         return f"{', '.join(names[:-1])} et {names[-1]}"
 
+    @property
+    def takes_registrations(self):
+        return (
+            self.audience == self.Audience.TARGETED
+            and self.access_type != self.AccessType.OPEN
+            and not self.has_ended
+        )
+
     def is_open_to(self, user):
         if self.audience == self.Audience.EVERYONE:
             return True

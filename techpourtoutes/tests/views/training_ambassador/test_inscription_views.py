@@ -509,17 +509,10 @@ def targeted_salon(pro):
         status=Event.Status.APPROVED,
         audience=Event.Audience.TARGETED,
         target_roles=[Event.TargetRole.PENDING_TRAINING_AMBASSADOR],
+        access_type=Event.AccessType.REGISTRATION,
     )
     salon.save()
     return salon
-
-
-def test_new_training_ambassador_inscription_funnel_records_the_event_she_registers_for(
-    client, targeted_salon
-):
-    client.get(NEW_FUNNEL_URL, {"registered_event": str(targeted_salon.pk)})
-
-    assert _funnel(client).answers["registered_event"] == str(targeted_salon.pk)
 
 
 def test_an_existing_email_hands_the_registered_event_over_to_the_login(

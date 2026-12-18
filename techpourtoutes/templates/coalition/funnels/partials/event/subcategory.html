@@ -21,11 +21,13 @@
                     <c-components.form_fields.input field=form.subcategory_other autocomplete="off" description="Le type est limité à 22 caractères" />
                 </div>
                 {% if form.fields.audience %}
-                    <p class="font-medium mt-3">Uniquement pour le consortium</p>
-                    <c-components.form_fields.segmented field=form.audience :watchable=True />
-                    <div x-show="audience == 'targeted'" x-cloak>
-                        <c-components.form_fields.target_role_options :field=form.target_roles :groups=form.target_role_groups />
-                    </div>
+                    <fieldset class="flex flex-col gap-4">
+                        <legend class="font-medium mt-3 mb-4">Uniquement pour le consortium</legend>
+                        <c-components.form_fields.segmented field=form.audience :watchable=True />
+                        <div x-show="audience == 'targeted'" x-cloak>
+                            <c-components.form_fields.target_role_options :field=form.target_roles :groups=form.target_role_groups />
+                        </div>
+                    </fieldset>
                 {% endif %}
                 <div class="flex justify-center mt-4">
                     <c-components.button type="submit" name="action" value="subcategory" label="Continuer" />

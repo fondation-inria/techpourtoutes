@@ -3002,8 +3002,9 @@ def test_create_event_registration_registers_her_only_once(client, pro, benefici
     client.force_login(beneficiary)
 
     client.post(reverse("create_event_registration", args=[targeted.pk]))
-    client.post(reverse("create_event_registration", args=[targeted.pk]))
+    response = client.post(reverse("create_event_registration", args=[targeted.pk]))
 
+    assert response.status_code == 200
     assert targeted.registrations.count() == 1
 
 
@@ -3030,6 +3031,20 @@ def test_create_event_registration_refuses_a_role_the_event_is_not_for(
 
     assert response.status_code == 403
     assert not targeted.registrations.exists()
+
+
+@pytest.mark.django_db
+def test_create_event_registration_ignores_an_event_taking_no_registrations(
+    client, pro, beneficiary
+):
+    event = targeted_event(pro, audience=Event.Audience.EVERYONE, target_roles=[])
+    event.save()
+    client.force_login(beneficiary)
+
+    response = client.post(reverse("create_event_registration", args=[event.pk]))
+
+    assert response.status_code == 404
+    assert not event.registrations.exists()
 
 
 @pytest.mark.django_db

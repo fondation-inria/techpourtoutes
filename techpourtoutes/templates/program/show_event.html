@@ -33,7 +33,7 @@
                         <c-components.button label="Modifier" href="{% url "edit_event" event.pk %}?back={{ back_url|urlencode }}" />
                     </div>
                 {% endif %}
-            {% elif not event.has_ended and event.audience == "targeted" and event.access_type != "open" %}
+            {% elif event.takes_registrations %}
                 {% include "program/partials/destroy_event_registration.html" %}
             {% elif not event.has_ended and event.registration_url %}
                 <div class="flex flex-wrap items-center gap-3 -mt-1.5">

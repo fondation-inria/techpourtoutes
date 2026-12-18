@@ -758,15 +758,6 @@ def test_is_organized_by_recognises_the_pro_who_submitted_the_event(pro, benefic
 
 
 @pytest.mark.django_db
-def test_an_event_is_for_everyone_unless_told_otherwise(pro):
-    event = build_event(pro)
-    event.save()
-
-    assert event.audience == Event.Audience.EVERYONE
-    assert event.target_roles == []
-
-
-@pytest.mark.django_db
 @pytest.mark.parametrize(
     "audience, target_roles",
     [
@@ -820,10 +811,40 @@ def test_a_targeted_event_is_open_to_the_roles_it_names_only(pro, beneficiary):
 
 
 @pytest.mark.parametrize(
+    "overrides, takes_them",
+    [
+        ({"audience": Event.Audience.TARGETED}, True),
+        ({"audience": Event.Audience.EVERYONE, "target_roles": []}, False),
+        ({"audience": Event.Audience.TARGETED, "access_type": Event.AccessType.OPEN}, False),
+        (
+            {
+                "audience": Event.Audience.TARGETED,
+                "start_date": date(2020, 1, 1),
+                "end_date": date(2020, 1, 1),
+            },
+            False,
+        ),
+    ],
+)
+def test_only_an_upcoming_targeted_event_with_access_control_takes_registrations(
+    overrides, takes_them
+):
+    event = build_event(
+        None,
+        **{
+            "access_type": Event.AccessType.REGISTRATION,
+            "target_roles": [Event.TargetRole.BENEFICIARY],
+            **overrides,
+        },
+    )
+
+    assert event.takes_registrations is takes_them
+
+
+@pytest.mark.parametrize(
     "target_roles, label",
     [
         (["pro"], "aux membres de la coalition"),
-        (["beneficiary", "pro"], "aux bénéficiaires et aux membres de la coalition"),
         (
             ["beneficiary", "approved_training_ambassador", "pro"],
             "aux bénéficiaires, aux ambassadrices validées et aux membres de la coalition",

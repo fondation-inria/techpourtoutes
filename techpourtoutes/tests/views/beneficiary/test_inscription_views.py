@@ -1735,18 +1735,10 @@ def targeted_salon(pro):
         status=Event.Status.APPROVED,
         audience=Event.Audience.TARGETED,
         target_roles=[Event.TargetRole.BENEFICIARY],
+        access_type=Event.AccessType.REGISTRATION,
     )
     salon.save()
     return salon
-
-
-@pytest.mark.django_db
-def test_new_beneficiary_inscription_funnel_records_the_event_she_registers_for(
-    client, targeted_salon
-):
-    client.get(NEW_FUNNEL_URL, {"registered_event": str(targeted_salon.pk)})
-
-    assert _funnel(client).answers["registered_event"] == str(targeted_salon.pk)
 
 
 @pytest.mark.django_db

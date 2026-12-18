@@ -231,6 +231,8 @@ def create_event_registration_modal(request, pk):
 @login_required
 def create_event_registration(request, pk):
     event = get_object_or_404(Event.objects.approved(), pk=pk)
+    if not event.takes_registrations:
+        raise Http404
     if not event.is_open_to(request.user):
         raise PermissionDenied
     EventRegistration.objects.get_or_create(event=event, user=request.user)
@@ -620,7 +622,7 @@ def register_pending_event(request, event_pk):
         event = Event.objects.approved().get(pk=event_pk)
     except Event.DoesNotExist, ValidationError:
         return None
-    if not event.is_open_to(request.user):
+    if not (event.takes_registrations and event.is_open_to(request.user)):
         return None
     EventRegistration.objects.get_or_create(event=event, user=request.user)
     return event
