@@ -1,4 +1,4 @@
-<div id="event-registration-{{ event.pk }}" class="flex flex-wrap items-center gap-3 -mt-1.5"{% if oob %} hx-swap-oob="true"{% endif %}>
+<div id="event-registration-{{ event.pk }}" class="flex flex-wrap items-center gap-3 -mt-1.5"{% if registered %} data-registered{% endif %}{% if oob %} hx-swap-oob="true"{% endif %}>
     {% if registered %}
         <c-components.button
             variant="secondary"

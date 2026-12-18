@@ -5,6 +5,11 @@ from ..models import Event
 register = template.Library()
 
 
+@register.filter
+def is_open_to(event, user):
+    return event.is_open_to(user)
+
+
 @register.simple_tag(takes_context=True)
 def registered_event_title(context):
     """The event she registered for on her way in: told once, in the welcome modal."""

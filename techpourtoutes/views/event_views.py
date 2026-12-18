@@ -2,6 +2,8 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404, HttpResponse, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,11 +17,12 @@ from ..forms import (
     ProAdditionalInformationForm,
 )
 from ..forms.event.details_form import IMAGE_CONTENT_TYPES, IMAGE_MAX_SIZE, IMAGE_PREFIX
-from ..models import Event
+from ..models import Event, EventRegistration, SavedEvent
 from ..services.event.create_event import CreateEvent
 from ..services.event.update_event import UpdateEvent
 from ..services.storage.create_presigned_upload import TOO_LARGE, CreatePresignedUpload
 from ..utils.urls import safe_url
+from .program_views import EVENTS_PER_PAGE
 
 # The funnel steps in order — the single source of truth navigation is derived from.
 _STEPS = ("subcategory", "details", "location")
@@ -36,6 +39,8 @@ _CONTROL_FIELDS = {"action", "to", "csrfmiddlewaretoken", "q", "confirmed"}
 # Answers holding several values: every other one is read as a single value.
 _MULTIPLE_ANSWERS = {"target_roles"}
 
+_BENEFICIARY_STATUSES = {"registered": "Je participe", "saved": "Enregistré"}
+
 _ADDITIONAL_INFORMATION_STEP = (
     "coalition/funnels/partials/pro_inscription/steps/additional_information.html"
 )
@@ -43,13 +48,34 @@ _ADDITIONAL_INFORMATION_STEP = (
 
 @beneficiary_required
 def index_beneficiary_events(request):
-    events = request.user.saved_events
+    ticked_statuses = [
+        status for status in request.GET.getlist("status") if status in _BENEFICIARY_STATUSES
+    ]
+    events = (
+        Event.objects.approved()
+        .upcoming()
+        .annotate(
+            registered=Exists(
+                EventRegistration.objects.filter(event=OuterRef("pk"), user=request.user)
+            ),
+            saved=Exists(
+                SavedEvent.objects.filter(event=OuterRef("pk"), beneficiary=request.user)
+            ),
+        )
+    )
+    query = request.GET.copy()
+    query.pop("page", None)
     return render(
         request,
         "program/index_beneficiary_events.html",
         {
-            "upcoming_events": events.approved().upcoming(),
-            "past_events": events.approved().past().order_by("-start_date", "-start_time"),
+            "events": Paginator(
+                events.filter(_having_statuses(ticked_statuses or _BENEFICIARY_STATUSES)),
+                EVENTS_PER_PAGE,
+            ).get_page(request.GET.get("page")),
+            "statuses": _BENEFICIARY_STATUSES.items(),
+            "ticked_statuses": ticked_statuses,
+            "query": query.urlencode(),
             "show_welcome_modal": request.session.pop("show_welcome_modal", False),
         },
     )
@@ -157,6 +183,14 @@ def create_event_image_upload(request):
 
 
 # ------------------- private -------------------
+
+
+def _having_statuses(statuses):
+    """Each status names an annotation: an event holding any of the ticked ones is kept."""
+    match = Q()
+    for status in statuses:
+        match |= Q(**{status: True})
+    return match
 
 
 def _complete_profile_first(request):

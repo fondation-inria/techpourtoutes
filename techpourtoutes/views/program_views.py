@@ -204,6 +204,7 @@ def update_saved_event(request, pk):
             "saved": saved,
             "bookmark_action": "toggle",
             "label": label,
+            "rosette": request.POST.get("rosette") == "true",
             "oob": True,
         },
     )

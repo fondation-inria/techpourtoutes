@@ -6,11 +6,13 @@ import pytest
 from django.core import mail
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
+from django.db import connection
 from django.test import override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
-from techpourtoutes.models import Event, Pro, SavedEvent
+from techpourtoutes.models import Event, EventRegistration, Pro, SavedEvent
 
 from ..models.test_event import build_event
 
@@ -668,6 +670,154 @@ def test_index_pro_events_illustrates_the_empty_state(client, pro):
     content = client.get(MY_EVENTS_URL).content.decode()
 
     assert "Vous n'avez aucun événement validé en cours ou à venir." in content
+    assert "empty-event-bg" in content
+
+
+# ------------------- the beneficiary's own listing -------------------
+
+BENEFICIARY_EVENTS_URL = reverse_lazy("index_beneficiary_events")
+
+
+def targeted_event(pro, **overrides):
+    return approved_event(
+        pro,
+        audience=Event.Audience.TARGETED,
+        target_roles=[Event.TargetRole.BENEFICIARY],
+        access_type=Event.AccessType.REGISTRATION,
+        **overrides,
+    )
+
+
+def saved(event, beneficiary):
+    event.save()
+    SavedEvent(event=event, beneficiary=beneficiary).save()
+    return event
+
+
+def registered(event, beneficiary):
+    event.save()
+    EventRegistration(event=event, user=beneficiary).save()
+    return event
+
+
+@pytest.mark.django_db
+def test_index_beneficiary_events_lists_her_saved_and_registered_events_once_each(
+    client, pro, beneficiary
+):
+    saved(approved_event(pro, title="Salon enregistré"), beneficiary)
+    registered(targeted_event(pro, title="Atelier suivi"), beneficiary)
+    both = registered(targeted_event(pro, title="Hackathon doublé"), beneficiary)
+    SavedEvent(event=both, beneficiary=beneficiary).save()
+    approved_event(pro, title="Forum ignoré").save()
+    client.force_login(beneficiary)
+
+    content = client.get(BENEFICIARY_EVENTS_URL).content.decode()
+
+    assert "Salon enregistré" in content
+    assert "Atelier suivi" in content
+    assert content.count("Hackathon doublé</h2>") == 1
+    assert "Forum ignoré" not in content
+    assert "3&nbsp;événements" in content
+
+
+@pytest.mark.django_db
+def test_index_beneficiary_events_lists_from_the_nearest_to_the_furthest(client, pro, beneficiary):
+    today = timezone.localdate()
+    far, near = today + timedelta(days=60), today + timedelta(days=5)
+    registered(
+        targeted_event(pro, title="Dans deux mois", start_date=far, end_date=far), beneficiary
+    )
+    saved(
+        approved_event(pro, title="Dans cinq jours", start_date=near, end_date=near), beneficiary
+    )
+    client.force_login(beneficiary)
+
+    content = client.get(BENEFICIARY_EVENTS_URL).content.decode()
+
+    assert content.index("Dans cinq jours") < content.index("Dans deux mois")
+
+
+@pytest.mark.django_db
+def test_index_beneficiary_events_leaves_out_the_past_events(client, pro, beneficiary):
+    today = timezone.localdate()
+    saved(
+        approved_event(
+            pro,
+            title="Hackathon de l'an dernier",
+            start_date=today - timedelta(days=3),
+            end_date=today - timedelta(days=1),
+        ),
+        beneficiary,
+    )
+    client.force_login(beneficiary)
+
+    assert "an dernier" not in client.get(BENEFICIARY_EVENTS_URL).content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("status", "listed", "left_out"),
+    [
+        ("registered", "Atelier suivi", "Salon enregistré"),
+        ("saved", "Salon enregistré", "Atelier suivi"),
+    ],
+)
+def test_index_beneficiary_events_keeps_the_events_of_the_ticked_status(
+    client, pro, beneficiary, status, listed, left_out
+):
+    saved(approved_event(pro, title="Salon enregistré"), beneficiary)
+    registered(targeted_event(pro, title="Atelier suivi"), beneficiary)
+    client.force_login(beneficiary)
+
+    content = client.get(BENEFICIARY_EVENTS_URL, {"status": status}).content.decode()
+
+    assert listed in content
+    assert left_out not in content
+
+
+@pytest.mark.django_db
+def test_index_beneficiary_events_tells_the_registered_event_from_the_saved_one(
+    client, pro, beneficiary
+):
+    atelier = registered(targeted_event(pro, title="Atelier suivi"), beneficiary)
+    salon = saved(targeted_event(pro, title="Salon enregistré"), beneficiary)
+    client.force_login(beneficiary)
+
+    content = client.get(BENEFICIARY_EVENTS_URL).content.decode()
+
+    assert reverse("destroy_event_registration", args=[atelier.pk]) in content
+    assert reverse("create_event_registration", args=[salon.pk]) in content
+    assert reverse("update_saved_event", args=[atelier.pk]) in content
+    assert reverse("update_saved_event", args=[salon.pk]) in content
+    assert "bookmark_rosette" in content
+    assert reverse("show_event", args=[salon.slug]) in content
+
+
+@pytest.mark.django_db
+def test_index_beneficiary_events_costs_the_same_queries_whatever_the_number_of_events(
+    client, pro, beneficiary
+):
+    def queries():
+        with CaptureQueriesContext(connection) as captured:
+            client.get(BENEFICIARY_EVENTS_URL)
+        return len(captured)
+
+    saved(approved_event(pro, title="Premier"), beneficiary)
+    client.force_login(beneficiary)
+    one = queries()
+    registered(targeted_event(pro, title="Deuxième"), beneficiary)
+    saved(targeted_event(pro, title="Troisième"), beneficiary)
+
+    assert queries() == one
+
+
+@pytest.mark.django_db
+def test_index_beneficiary_events_illustrates_the_empty_state(client, beneficiary):
+    client.force_login(beneficiary)
+
+    content = client.get(BENEFICIARY_EVENTS_URL).content.decode()
+
+    assert "Tu n'as aucun événement à venir." in content
     assert "empty-event-bg" in content
 
 

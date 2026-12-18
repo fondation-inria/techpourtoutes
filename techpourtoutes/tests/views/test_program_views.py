@@ -2430,6 +2430,16 @@ def test_update_saved_event_twice_leaves_the_bookmark_transparent(client, benefi
 
 
 @pytest.mark.django_db
+def test_update_saved_event_keeps_the_rosette_the_list_asked_for(client, beneficiary, salon):
+    client.force_login(beneficiary)
+
+    response = client.post(reverse("update_saved_event", args=[salon.pk]), {"rosette": "true"})
+
+    assert b"bookmark_rosette" in response.content
+    assert b'"rosette": "true"' in response.content
+
+
+@pytest.mark.django_db
 def test_update_saved_event_rejects_a_get(client, beneficiary, salon):
     client.force_login(beneficiary)
 

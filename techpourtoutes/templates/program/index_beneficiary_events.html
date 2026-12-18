@@ -1,24 +1,39 @@
+{% load humanize %}
 <c-layout.base title="Mes événements – TechPourToutes">
-    <div class="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between">
-        <c-components.title title="Mes événements enregistrés" title_bg="blue" />
-        <div class="mt-8 lg:m-0">
-            <c-components.button label="Voir d'autres événements" href="{% url "index_events" %}" class="shrink-0" />
+    <c-components.title title="Mes événements" title_bg="blue" />
+
+    <c-components.card title="Envie de découvertes, de challenges ou de rencontres&nbsp;?" title_bg="black" class="mt-9 sm:mt-12">
+        <div class="mt-4">
+            <c-components.button label="Voir tous les événements" href="{% url "index_events" %}" class="shrink-0" />
         </div>
-    </div>
+    </c-components.card>
 
-    <c-components.card title="Événements en cours ou à venir" title_bg="black" class="mt-9 sm:mt-12" />
-    {% if upcoming_events %}
-        {% include "coalition/partials/event_cards.html" with events=upcoming_events %}
-    {% else %}
-        <c-components.event-empty-state>Tu n'as aucun événement enregistré en cours ou à venir.</c-components.event-empty-state>
-    {% endif %}
-
-    {% if past_events %}
-        <c-components.card title="Événements passés" title_bg="black" />
-        {% include "coalition/partials/event_cards.html" with events=past_events %}
-    {% endif %}
+    <c-components.card title="Tes prochains rendez-vous" title_bg="black">
+        <p class="mt-4">Retrouve ici les événements auxquels tu participes et ceux que tu as enregistrés.</p>
+        <form id="beneficiary_event_filters" action="{% url "index_beneficiary_events" %}" novalidate
+              hx-get="{% url "index_beneficiary_events" %}" hx-trigger="change"
+              hx-select="#beneficiary_event_results" hx-target="#beneficiary_event_results" hx-swap="outerHTML"
+              hx-push-url="true" hx-history="false"
+              class="flex flex-wrap gap-4 mt-4">
+            <c-components.form_fields.filter_select label="Statut" name="status" id="beneficiary_event_status" :options="statuses" :ticked="ticked_statuses" selection_target="#beneficiary_event_selected_filters" />
+        </form>
+        <c-components.selected_filters id="beneficiary_event_selected_filters" class="mt-4" />
+        <div id="beneficiary_event_results" class="flex flex-col gap-4 mt-3">
+            {% with event_count=events.paginator.count %}
+                <p aria-live="polite">{{ event_count|intcomma }}&nbsp;événement{% if event_count > 1 %}s{% endif %}</p>
+            {% endwith %}
+            {% for event in events %}
+                <c-components.event-list-item :event="event" />
+            {% empty %}
+                <c-components.event-empty-state>Tu n'as aucun événement à venir.</c-components.event-empty-state>
+            {% endfor %}
+            <c-components.pagination :page="events" query="{{ query }}" class="self-center" />
+        </div>
+    </c-components.card>
 
     {% if show_welcome_modal %}
         {% include "program/partials/welcome_modal.html" %}
     {% endif %}
+
+    <div id="modal-container"></div>
 </c-layout.base>
