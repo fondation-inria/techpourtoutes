@@ -15,7 +15,7 @@ from ..services.jobirl_api.refresh_access_token import RefreshAccessToken
 from ..utils.login_code import CODE_ERROR, log_in_with_code, send_login_code
 from ..utils.text import mask_email
 from ..utils.urls import safe_url
-from .program_views import save_pending_event, save_pending_job_posting
+from .program_views import register_pending_event, save_pending_event, save_pending_job_posting
 
 
 @rate_limit("RATELIMIT_LOGIN", keys=("email",))
@@ -35,6 +35,7 @@ def login_request(request):
             request.session["login_next"] = next_url
             request.session["login_saved_event"] = request.POST.get("saved_event", "")
             request.session["login_saved_job_posting"] = request.POST.get("saved_job_posting", "")
+            request.session["login_registered_event"] = request.POST.get("registered_event", "")
 
             url = reverse("login_code")
             if back_url:
@@ -60,6 +61,7 @@ def login_request(request):
             "back": back_url,
             "saved_event": request.GET.get("saved_event", ""),
             "saved_job_posting": request.GET.get("saved_job_posting", ""),
+            "registered_event": request.GET.get("registered_event", ""),
         },
     )
 
@@ -81,7 +83,12 @@ def login_code(request):
             request.session.pop("login_next", None)
             saved_event = request.session.pop("login_saved_event", "")
             saved_job_posting = request.session.pop("login_saved_job_posting", "")
+            registered = register_pending_event(
+                request, request.session.pop("login_registered_event", "")
+            )
             messages.success(request, f"Bienvenue sur le compte {user.email} !")
+            if registered is not None:
+                request.session["registered_event"] = str(registered.pk)
             if save_pending_event(request, saved_event):
                 return redirect(reverse("index_beneficiary_events"))
             job_posting = save_pending_job_posting(request, saved_job_posting)

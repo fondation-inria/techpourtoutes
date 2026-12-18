@@ -1,0 +1,7 @@
+{% load politeness %}
+<c-components.modal title="{% politeness 'Votre inscription est confirmée' 'Ton inscription est confirmée' %}" closable=True>
+    <br>
+    <p class="text-center text-sm">
+        {% politeness "Vous êtes inscrite à" "Tu es inscrite à" %} «&nbsp;{{ event.title }}&nbsp;», {{ event.date_range_label }}.
+    </p>
+</c-components.modal>

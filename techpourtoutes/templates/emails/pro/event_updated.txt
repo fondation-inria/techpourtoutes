@@ -2,7 +2,7 @@
 
 L'événement {{ event.title }} a bien été modifié. Voici un récapitulatif des informations :
 
-{% include "emails/partials/event_recap.txt" %}
+{% include "emails/partials/event_recap.txt" with shows_online_url=True %}
 
 Bonne journée,
 L'équipe TechPourToutes{% endautoescape %}

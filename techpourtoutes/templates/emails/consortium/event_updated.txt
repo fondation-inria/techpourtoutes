@@ -4,7 +4,7 @@ L'événement {{ event.title }} a été modifié par {{ event.created_by.full_na
 
 Voici un récapitulatif des informations :
 
-{% include "emails/partials/event_recap.txt" %}
+{% include "emails/partials/event_recap.txt" with shows_online_url=True %}
 
 Voir l'événement : {{ admin_url }}
 

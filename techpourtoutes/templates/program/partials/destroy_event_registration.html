@@ -1,0 +1,32 @@
+<div id="event-registration-{{ event.pk }}" class="flex flex-wrap items-center gap-3 -mt-1.5"{% if registered %} data-registered{% endif %}{% if oob %} hx-swap-oob="true"{% endif %}>
+    {% if registered %}
+        <c-components.button
+            variant="secondary"
+            label="Se désinscrire"
+            hx-post="{% url "destroy_event_registration" event.pk %}"
+            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            hx-target="#event-registration-{{ event.pk }}"
+            hx-swap="outerHTML"
+            hx-disabled-elt="this"
+        />
+    {% elif is_open_to_visitor %}
+        <c-components.button
+            label="{% if event.access_type == "candidacy" %}Candidater{% else %}Participer{% endif %}"
+            hx-post="{% url "create_event_registration" event.pk %}"
+            hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+            hx-target="#modal-container"
+            hx-swap="innerHTML"
+        />
+    {% elif user.is_authenticated %}
+        <c-patterns.disabled_button
+            label="{% if event.access_type == "candidacy" %}Candidater{% else %}Participer{% endif %}"
+            reason="Cet événement est réservé {{ event.reserved_to_label }}." />
+    {% else %}
+        <c-components.button
+            label="{% if event.access_type == "candidacy" %}Candidater{% else %}Participer{% endif %}"
+            hx-get="{% url "create_event_registration_modal" event.pk %}"
+            hx-target="#modal-container"
+            hx-swap="innerHTML"
+        />
+    {% endif %}
+</div>

@@ -4,7 +4,7 @@ from urllib.parse import urlencode, urlparse
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Exists, OuterRef, Value
 from django.http import Http404, HttpResponse
@@ -24,6 +24,7 @@ from ..forms import (
 from ..models import (
     ClickedJobPosting,
     Event,
+    EventRegistration,
     JobPosting,
     MakeuseProject,
     SavedEvent,
@@ -180,6 +181,9 @@ def show_event(request, slug):
             "back_url": back_url,
             "page_url": _with_way_back(request.path, back_url),
             "is_organizer": event.is_organized_by(request.user),
+            "is_open_to_visitor": event.is_open_to(request.user),
+            "registered": request.user.is_authenticated
+            and event.registrations.filter(user=request.user).exists(),
         },
     )
 
@@ -200,6 +204,7 @@ def update_saved_event(request, pk):
             "saved": saved,
             "bookmark_action": "toggle",
             "label": label,
+            "rosette": request.POST.get("rosette") == "true",
             "oob": True,
         },
     )
@@ -211,6 +216,47 @@ def create_saved_event_modal(request, pk):
         request,
         "program/partials/create_saved_event_modal.html",
         {"event": event, "way_back": _way_back(request, reverse("show_event", args=[event.slug]))},
+    )
+
+
+def create_event_registration_modal(request, pk):
+    event = get_object_or_404(
+        Event.objects.approved().filter(audience=Event.Audience.TARGETED), pk=pk
+    )
+    return render(
+        request, "program/partials/create_event_registration_modal.html", {"event": event}
+    )
+
+
+@require_POST
+@login_required
+def create_event_registration(request, pk):
+    event = get_object_or_404(Event.objects.approved(), pk=pk)
+    if not event.takes_registrations:
+        raise Http404
+    if not event.is_open_to(request.user):
+        raise PermissionDenied
+    EventRegistration.objects.get_or_create(event=event, user=request.user)
+    return render(
+        request,
+        "program/partials/create_event_registration.html",
+        {"event": event, "registered": True, "is_open_to_visitor": True},
+    )
+
+
+@require_POST
+@login_required
+def destroy_event_registration(request, pk):
+    event = get_object_or_404(Event.objects.approved(), pk=pk)
+    event.registrations.filter(user=request.user).delete()
+    return render(
+        request,
+        "program/partials/destroy_event_registration.html",
+        {
+            "event": event,
+            "registered": False,
+            "is_open_to_visitor": event.is_open_to(request.user),
+        },
     )
 
 
@@ -568,6 +614,26 @@ def save_pending_event(request, event_pk):
     SavedEvent.objects.get_or_create(event=event, beneficiary=beneficiary)
     messages.success(request, "Événement enregistré")
     return True
+
+
+def register_pending_event(request, event_pk):
+    """Register her, once logged in, for the event that sent her to the login or the signup
+    screen. Returns the event, or None when she may not take part in it."""
+    try:
+        event = Event.objects.approved().get(pk=event_pk)
+    except Event.DoesNotExist, ValidationError:
+        return None
+    if not (event.takes_registrations and event.is_open_to(request.user)):
+        return None
+    EventRegistration.objects.get_or_create(event=event, user=request.user)
+    return event
+
+
+def register_pending_event_on_sign_up(request, event_pk):
+    """A new account lands on its welcome modal, which then says she is registered too."""
+    event = register_pending_event(request, event_pk)
+    if event is not None:
+        request.session["registered_event_title"] = event.title
 
 
 def save_pending_job_posting(request, job_posting_pk):

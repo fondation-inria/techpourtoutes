@@ -33,16 +33,8 @@
                         <c-components.button label="Modifier" href="{% url "edit_event" event.pk %}?back={{ back_url|urlencode }}" />
                     </div>
                 {% endif %}
-            {% elif not event.has_ended and event.registration_url %}
-                <div class="flex flex-wrap items-center gap-3 -mt-1.5">
-                    <c-components.button
-                        label="{% if event.access_type == "candidacy" %}Candidater{% else %}Participer{% endif %}"
-                        icon="external-link"
-                        hx-get="{% url "show_participation_modal" event.pk %}"
-                        hx-target="#modal-container"
-                        hx-swap="innerHTML"
-                    />
-                </div>
+            {% else %}
+                {% include "program/partials/event_participation.html" %}
             {% endif %}
         </div>
     </div>
@@ -63,7 +55,7 @@
                     <div class="min-w-0">
                         {% if event.location_type == "online" %}
                             <p class="font-bold text-lg">En ligne</p>
-                            {% if event.online_url %}
+                            {% if event.online_url and is_organizer or event.online_url and is_open_to_visitor %}
                                 <c-components.inline-link href="{{ event.online_url }}" label="{{ event.online_url }}" class="break-all" target="_blank" icon="external-link" rel="noopener noreferrer" />
                             {% endif %}
                         {% else %}

@@ -13,6 +13,7 @@ from techpourtoutes.services.event.moderate_event import ModerateEvent
 from techpourtoutes.services.geoplateforme_api.search_addresses import SearchAddresses
 
 from ..fields import AddressSearchWidget, SubcategoryField
+from .event_registration import EventRegistrationInline
 from .saved_event import EventSavedByInline
 
 # The submit buttons the moderation panel adds to the change form, and what each decides.
@@ -78,6 +79,12 @@ class EventAdminForm(forms.ModelForm):
         help_text=_("Sélectionnez un résultat pour renseigner les champs ci-dessous."),
         widget=AddressSearchWidget,
     )
+    target_roles = forms.MultipleChoiceField(
+        choices=Event.TargetRole.choices,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label=_("Rôles ciblés"),
+    )
 
     class Meta:
         model = Event
@@ -88,6 +95,8 @@ class EventAdminForm(forms.ModelForm):
             "description",
             "subcategory",
             "status",
+            "audience",
+            "target_roles",
             "access_type",
             "registration_url",
             "price",
@@ -151,7 +160,7 @@ class EventAdminForm(forms.ModelForm):
 @admin.register(Event)
 class EventAdmin(SimpleHistoryAdmin):
     form = EventAdminForm
-    inlines = [EventSavedByInline]
+    inlines = [EventRegistrationInline, EventSavedByInline]
     readonly_fields = ("image_preview", "created_at", "updated_at")
     fieldsets = (
         (
@@ -164,6 +173,8 @@ class EventAdmin(SimpleHistoryAdmin):
                     "description",
                     "subcategory",
                     "status",
+                    "audience",
+                    "target_roles",
                     "access_type",
                     "registration_url",
                     "price",
@@ -233,6 +244,10 @@ class EventAdmin(SimpleHistoryAdmin):
     def subcategory_label(self, obj):
         return obj.subcategory_label
 
+    @admin.display(description=_("rôles ciblés"))
+    def target_roles_label(self, obj):
+        return ", ".join(str(Event.TargetRole(role).label) for role in obj.target_roles) or "—"
+
     @admin.display(description=_("visuel"))
     def image_preview(self, obj):
         return format_html('<img src="{}" alt="" style="max-height: 600px;">', obj.image_url)
@@ -240,7 +255,11 @@ class EventAdmin(SimpleHistoryAdmin):
     def get_fieldsets(self, request, obj=None):
         """While an event is pending, its status only ever moves through Publier/Refuser"""
         dropped = {"status"} if obj is not None and obj.status == Event.Status.PENDING else set()
-        renamed = {} if request.user.is_superuser else {"subcategory": "subcategory_label"}
+        renamed = (
+            {}
+            if request.user.is_superuser
+            else {"subcategory": "subcategory_label", "target_roles": "target_roles_label"}
+        )
         return tuple(
             (
                 title,
@@ -265,7 +284,9 @@ class EventAdmin(SimpleHistoryAdmin):
             }
             locked_fields = (f for f in EventAdminForm.Meta.fields if f not in editable)
             readonly_fields = tuple(
-                dict.fromkeys((*readonly_fields, *locked_fields, "subcategory_label"))
+                dict.fromkeys(
+                    (*readonly_fields, *locked_fields, "subcategory_label", "target_roles_label")
+                )
             )
         return readonly_fields
 

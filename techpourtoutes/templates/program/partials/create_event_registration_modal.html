@@ -1,0 +1,27 @@
+<c-components.modal title="Inscription réservée aux membres" closable=True>
+    <br>
+    <p class="text-center text-sm">
+        Cet événement est réservé {{ event.reserved_to_label }}.
+        L'inscription se fait depuis un compte TechPourToutes.
+    </p>
+    <br>
+    <div class="mx-auto flex max-w-xs flex-col gap-6">
+        <c-components.button label="Se connecter" variant="primary" class="w-full" href="{% url "login_request" %}?registered_event={{ event.pk }}" />
+        <div class="flex items-center gap-3">
+            <span aria-hidden="true" class="h-px flex-1 bg-neutral-900"></span>
+            <h3 class="text-sm font-medium">Pas encore de compte&nbsp;?</h3>
+            <span aria-hidden="true" class="h-px flex-1 bg-neutral-900"></span>
+        </div>
+        <div class="flex flex-col gap-4">
+            {% if "beneficiary" in event.target_roles %}
+                <c-components.button label="Rejoindre le club TechPourToutes" variant="secondary" class="w-full" href="{% url "new_beneficiary_inscription_funnel" %}?registered_event={{ event.pk }}" />
+            {% endif %}
+            {% if "approved_training_ambassador" in event.target_roles or "pending_training_ambassador" in event.target_roles %}
+                <c-components.button label="Devenir ambassadrice étudiante" variant="secondary" class="w-full" href="{% url "new_training_ambassador_inscription_funnel" %}?registered_event={{ event.pk }}" />
+            {% endif %}
+            {% if "pro" in event.target_roles %}
+                <c-components.button label="Rejoindre la coalition" variant="secondary" class="w-full" href="{% url "new_pro_inscription_funnel" %}?registered_event={{ event.pk }}" />
+            {% endif %}
+        </div>
+    </div>
+</c-components.modal>

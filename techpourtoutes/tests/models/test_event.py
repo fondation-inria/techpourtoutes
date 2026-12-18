@@ -693,6 +693,16 @@ def test_moderated_by_gives_a_moderator_the_events_of_the_teams_she_belongs_to(s
 
 
 @pytest.mark.django_db
+def test_moderated_by_gives_a_moderator_the_events_she_created(moderator_pro):
+    """Whatever her type of structure: no team may follow it."""
+    own_event = build_event(moderator_pro)
+    own_event.save()
+    build_event(_author(Pro.StructureType.COMPANY)).save()
+
+    assert list(Event.objects.moderated_by(moderator_pro)) == [own_event]
+
+
+@pytest.mark.django_db
 def test_only_a_pro_proposes_an_event(training_ambassador):
     with pytest.raises(ValidationError) as error:
         build_event(training_ambassador).save()
@@ -745,6 +755,110 @@ def test_is_organized_by_recognises_the_pro_who_submitted_the_event(pro, benefic
     assert event.is_organized_by(pro)
     assert not event.is_organized_by(beneficiary)
     assert not event.is_organized_by(AnonymousUser())
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "audience, target_roles",
+    [
+        (Event.Audience.TARGETED, []),
+        (Event.Audience.EVERYONE, [Event.TargetRole.PRO]),
+    ],
+)
+def test_only_a_targeted_event_names_its_target_roles(pro, audience, target_roles):
+    with pytest.raises(ValidationError):
+        build_event(pro, audience=audience, target_roles=target_roles).save()
+
+
+@pytest.mark.django_db
+def test_an_event_for_everyone_is_open_to_anyone(pro):
+    assert build_event(pro).is_open_to(AnonymousUser())
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "target_role, status, open_to",
+    [
+        (Event.TargetRole.APPROVED_TRAINING_AMBASSADOR, "approved", True),
+        (Event.TargetRole.APPROVED_TRAINING_AMBASSADOR, "pending", False),
+        (Event.TargetRole.PENDING_TRAINING_AMBASSADOR, "pending", True),
+        (Event.TargetRole.PENDING_TRAINING_AMBASSADOR, "rejected", False),
+    ],
+)
+def test_a_targeted_event_tells_the_training_ambassadors_apart_by_their_status(
+    pro, training_ambassador, target_role, status, open_to
+):
+    training_ambassador.training_ambassador_status = status
+    event = build_event(pro, audience=Event.Audience.TARGETED, target_roles=[target_role])
+
+    assert event.is_open_to(training_ambassador) is open_to
+
+
+@pytest.mark.django_db
+def test_a_targeted_event_is_open_to_the_roles_it_names_only(pro, beneficiary):
+    event = build_event(
+        pro, audience=Event.Audience.TARGETED, target_roles=[Event.TargetRole.BENEFICIARY]
+    )
+
+    assert event.is_open_to(beneficiary)
+    assert not event.is_open_to(pro)
+    assert not event.is_open_to(AnonymousUser())
+
+    event.target_roles = [Event.TargetRole.PRO]
+
+    assert event.is_open_to(pro)
+    assert not event.is_open_to(beneficiary)
+
+
+@pytest.mark.parametrize(
+    "overrides, takes_them",
+    [
+        ({"audience": Event.Audience.TARGETED}, True),
+        ({"audience": Event.Audience.EVERYONE, "target_roles": []}, False),
+        ({"audience": Event.Audience.TARGETED, "access_type": Event.AccessType.OPEN}, False),
+        (
+            {
+                "audience": Event.Audience.TARGETED,
+                "start_date": date(2020, 1, 1),
+                "end_date": date(2020, 1, 1),
+            },
+            False,
+        ),
+    ],
+)
+def test_only_an_upcoming_targeted_event_with_access_control_takes_registrations(
+    overrides, takes_them
+):
+    event = build_event(
+        None,
+        **{
+            "access_type": Event.AccessType.REGISTRATION,
+            "target_roles": [Event.TargetRole.BENEFICIARY],
+            **overrides,
+        },
+    )
+
+    assert event.takes_registrations is takes_them
+
+
+@pytest.mark.parametrize(
+    "target_roles, label",
+    [
+        (["pro"], "aux membres de la coalition"),
+        (
+            ["beneficiary", "approved_training_ambassador", "pro"],
+            "aux bénéficiaires, aux ambassadrices validées et aux membres de la coalition",
+        ),
+        (
+            ["approved_training_ambassador", "pending_training_ambassador"],
+            "aux ambassadrices étudiantes",
+        ),
+    ],
+)
+def test_reserved_to_label_names_the_roles_a_targeted_event_is_for(target_roles, label):
+    event = Event(audience=Event.Audience.TARGETED, target_roles=target_roles)
+
+    assert event.reserved_to_label == label
 
 
 @pytest.mark.django_db

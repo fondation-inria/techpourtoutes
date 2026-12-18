@@ -17,6 +17,7 @@
                 Pour {% if beneficiary.is_registered_for_mentoring %}le mentorat{% else %}échanger avec une ambassadrice{% endif %}, tu seras contactée prochainement par notre équipe.
             </p>
         {% endif %}
+        {% include "program/partials/event_registration_notice.html" %}
         <br>
         <div class="flex justify-center">
             <c-components.button label="Découvrir le club" hx-on:click="this.closest('dialog').close()" />

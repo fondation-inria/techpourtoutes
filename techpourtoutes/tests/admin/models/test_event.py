@@ -4,8 +4,9 @@ import pytest
 from django.core import mail
 from django.urls import reverse
 
+from techpourtoutes.admin.models.event_registration import EventRegistrationInline
 from techpourtoutes.admin.models.saved_event import EventSavedByInline
-from techpourtoutes.models import Event, Pro, SavedEvent
+from techpourtoutes.models import Event, EventRegistration, Pro, SavedEvent
 from techpourtoutes.tests.models.test_event import build_event
 
 CHANGELIST = "admin:techpourtoutes_event_changelist"
@@ -32,15 +33,20 @@ def _change_url(event):
 def _change_form_data(event, **overrides):
     """Everything the change form posts back, so a decision travels with real field values."""
     saves_total = event.saves.count()
+    registrations_total = event.registrations.count()
     return {
         "saves-TOTAL_FORMS": str(saves_total),
         "saves-INITIAL_FORMS": str(saves_total),
+        "registrations-TOTAL_FORMS": str(registrations_total),
+        "registrations-INITIAL_FORMS": str(registrations_total),
         "created_by": event.created_by_id or "",
         "title": event.title,
         "organizer": event.organizer,
         "description": event.description,
         "subcategory_0": event.subcategory,
         "subcategory_1": "",
+        "audience": event.audience,
+        "target_roles": event.target_roles,
         "access_type": event.access_type,
         "registration_url": event.registration_url,
         "price": str(event.price),
@@ -345,6 +351,39 @@ def test_event_page_lists_the_beneficiaries_who_saved_it(
 
     assert "Jade" in content
     assert "Événements sauvegardés" in content
+
+
+@pytest.mark.django_db
+def test_event_page_lists_the_people_registered_for_it(verified_admin_client, event, beneficiary):
+    event.audience = Event.Audience.TARGETED
+    event.target_roles = [Event.TargetRole.BENEFICIARY, Event.TargetRole.PRO]
+    event.save()
+    registration = EventRegistration(event=event, user=beneficiary)
+    registration.save()
+
+    response = verified_admin_client.get(_change_url(event))
+
+    content = response.content.decode()
+    assert "Inscriptions" in content
+    assert "Jade PETIT" in content
+    assert beneficiary.email in content
+    inline = next(
+        formset.opts
+        for formset in response.context["inline_admin_formsets"]
+        if isinstance(formset.opts, EventRegistrationInline)
+    )
+    assert inline.roles(registration) == "Bénéficiaires"
+
+
+@pytest.mark.django_db
+def test_a_moderator_sees_who_registered_for_her_event(
+    verified_moderator_client, event, beneficiary
+):
+    EventRegistration(event=event, user=beneficiary).save()
+
+    content = verified_moderator_client.get(_change_url(event)).content.decode()
+
+    assert beneficiary.email in content
 
 
 @pytest.mark.django_db

@@ -11,6 +11,7 @@
     <p class="text-center text-sm">
         Nous prendrons contact avec {% politeness "vous" "toi" %} sous 48&nbsp;heures pour {% politeness "vous accompagner" "t'accompagner" %} dans le programme.
     </p>
+    {% include "program/partials/event_registration_notice.html" %}
     <br>
     <div class="flex justify-center">
         <c-components.button label="Découvrir mon compte" hx-on:click="this.closest('dialog').close()" />

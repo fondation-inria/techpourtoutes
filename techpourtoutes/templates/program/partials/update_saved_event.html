@@ -29,6 +29,18 @@
             hx-target="#modal-container"
             hx-swap="innerHTML"
         />
+    {% elif rosette %}
+        <button type="button"
+                class="flex cursor-pointer"
+                aria-pressed="{{ saved|yesno:"true,false" }}"
+                aria-label="Enregistrer l'événement {{ event.title }}"
+                hx-post="{% url "update_saved_event" event.pk %}"
+                hx-vals='{"rosette": "true"}'
+                hx-swap="none"
+                hx-disabled-elt="this"
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+            <c-components.icon name="bookmark_rosette" class="w-10 h-10 {% if saved %}text-blue-500{% else %}text-neutral-0{% endif %}" />
+        </button>
     {% else %}
         <button type="button"
                 class="relative flex items-center justify-center cursor-pointer"

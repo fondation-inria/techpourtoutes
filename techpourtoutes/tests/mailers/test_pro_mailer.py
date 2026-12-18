@@ -2,7 +2,7 @@ import pytest
 from django.core import mail
 
 from techpourtoutes.mailers import ProMailer
-from techpourtoutes.models import Pro
+from techpourtoutes.models import Event, Pro
 from techpourtoutes.utils.time_zones import TimeZone
 
 
@@ -157,3 +157,15 @@ def test_event_modification_requested_links_to_the_edit_funnel(event):
     assert f"evenements%2F{event.pk}%2Fmodifier%2F" in message.body
     event.created_by.refresh_from_db()
     assert event.created_by.login_token_hash
+
+
+@pytest.mark.django_db
+def test_event_updated_gives_its_organizer_the_connection_link_whomever_it_is_for(event):
+    event.location_type = Event.LocationType.ONLINE
+    event.online_url = "https://meet.example.com/abc"
+    event.audience = Event.Audience.TARGETED
+    event.target_roles = [Event.TargetRole.BENEFICIARY]
+
+    ProMailer.event_updated(event=event)
+
+    assert "https://meet.example.com/abc" in mail.outbox[0].body

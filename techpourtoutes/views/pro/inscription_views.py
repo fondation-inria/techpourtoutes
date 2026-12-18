@@ -24,6 +24,7 @@ from ...utils.funnel import (
     validate_steps,
 )
 from ...utils.login_code import CODE_ERROR, log_in_with_code, send_login_code
+from ..program_views import register_pending_event_on_sign_up
 
 
 # Every way in from elsewhere on the site starts over, while the URL it redirects to resumes:
@@ -33,7 +34,10 @@ def new_pro_inscription_funnel(request):
         return redirect(reverse("show_account"))
     funnel = _funnel(request)
     funnel.clear()
-    funnel.update(preselected_engagement=_preselected_engagement(request.GET.get("engagement")))
+    funnel.update(
+        preselected_engagement=_preselected_engagement(request.GET.get("engagement")),
+        registered_event=request.GET.get("registered_event", ""),
+    )
     return redirect(reverse("pro_inscription_funnel"))
 
 
@@ -124,6 +128,7 @@ def _create_pro(request):
         "code",
         email=result.pro.email,
         events_only=answers["engagements"] == [EVENTS],
+        registered_event=answers.get("registered_event", ""),
     )
 
 
@@ -155,13 +160,17 @@ _RESEND_NOTICE = "Un nouveau code vous a été envoyé par mail."
 def _handle_code(request):
     email = request.POST.get("email", "")
     events_only = request.POST.get("events_only") == "1"
+    registered_event = request.POST.get("registered_event", "")
     form = VerificationCodeForm(request.POST)
     if form.is_valid() and log_in_with_code(request, email, form.cleaned_data["code"]):
         request.session["show_welcome_modal"] = True
+        register_pending_event_on_sign_up(request, registered_event)
         landing = "index_pro_events" if events_only else "show_account"
         return HttpResponse(headers={"HX-Redirect": reverse(landing)})
     messages.error(request, CODE_ERROR)
-    return _render_step(request, "code", email=email, events_only=events_only)
+    return _render_step(
+        request, "code", email=email, events_only=events_only, registered_event=registered_event
+    )
 
 
 @rate_limit("RATELIMIT_LOGIN", keys=("email",))
@@ -170,7 +179,11 @@ def _handle_resend(request):
     send_login_code(email)
     messages.success(request, _RESEND_NOTICE)
     return _render_step(
-        request, "code", email=email, events_only=request.POST.get("events_only") == "1"
+        request,
+        "code",
+        email=email,
+        events_only=request.POST.get("events_only") == "1",
+        registered_event=request.POST.get("registered_event", ""),
     )
 
 
@@ -189,7 +202,11 @@ def _validate_email(request, answers):
 
 def _login_redirect_for_existing_email(request, user):
     messages.error(request, "Un compte existe déjà avec cette adresse mail.")
-    params = {"back": reverse("coalition_home"), "next": _after_login(request, user)}
+    params = {
+        "back": reverse("coalition_home"),
+        "next": _after_login(request, user),
+        "registered_event": _funnel(request).answers.get("registered_event", ""),
+    }
     _funnel(request).clear()
     return HttpResponse(headers={"HX-Redirect": f"{reverse('login_request')}?{urlencode(params)}"})
 
