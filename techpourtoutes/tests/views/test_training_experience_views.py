@@ -576,7 +576,8 @@ def test_edit_training_experience_form_targets_itself_via_htmx(
         client.get(reverse("edit_training_experience", args=[beneficiary_experience.pk])),
     ):
         content = response.content.decode()
-        assert re.search(r'<form[^>]*hx-target="this"[^>]*>', content) is not None
+        assert content.strip().startswith('<li id="training-experience-')
+        assert content.count("<form") == content.count('hx-target="closest li"') == 1
 
 
 @pytest.mark.django_db
@@ -721,7 +722,9 @@ def test_a_parcours_without_a_linked_formation_shows_the_name_she_typed(
 
     content = client.get(reverse("show_user")).content.decode()
 
-    assert 'Formation : <span class="font-medium">Spécialité mathématiques</span>' in content
+    assert re.search(
+        r"<dt[^>]*>Formation&nbsp;:</dt>\s*<dd[^>]*>Spécialité mathématiques</dd>", content
+    )
 
 
 @pytest.mark.django_db
@@ -737,3 +740,52 @@ def test_edit_training_experience_empties_the_searches_of_a_level_her_school_is_
     content = response.content.decode()
     assert content.count("if ('True' !== 'True')") == 2
     assert content.count("if ('' !== 'True')") == 2
+
+
+@pytest.mark.django_db
+def test_show_user_lists_the_training_experiences_as_one_list(
+    client, beneficiary, beneficiary_experience
+):
+    client.force_login(beneficiary)
+
+    content = client.get(reverse("show_user")).content.decode()
+
+    assert '<ul id="training-experiences"' in content
+    assert f'<li id="training-experience-{beneficiary_experience.pk}"' in content
+    assert re.search(r"<dt[^>]*>Établissement&nbsp;:</dt>", content)
+
+
+@pytest.mark.django_db
+def test_training_experience_forms_are_grouped_under_their_year(
+    client, beneficiary, beneficiary_experience
+):
+    client.force_login(beneficiary)
+
+    def legend_of(url, **params):
+        content = client.get(url, params).content.decode()
+        return re.search(r"<fieldset[^>]*>\s*<legend[^>]*>([^<]*)</legend>", content)[1]
+
+    assert (
+        legend_of(reverse("edit_training_experience", args=[beneficiary_experience.pk]))
+        == "Formation – 2023-2024"
+    )
+    assert (
+        legend_of(reverse("new_training_experience"), current_year="true")
+        == "Formation – Année scolaire en cours"
+    )
+    assert legend_of(reverse("new_training_experience")) == "Formation – nouvelle année"
+
+
+@pytest.mark.django_db
+def test_edit_training_experience_names_what_each_button_clears_or_deletes(
+    client, beneficiary, beneficiary_experience
+):
+    client.force_login(beneficiary)
+
+    content = client.get(
+        reverse("edit_training_experience", args=[beneficiary_experience.pk])
+    ).content.decode()
+
+    assert 'aria-label="Effacer l\'établissement"' in content
+    assert 'aria-label="Effacer la formation"' in content
+    assert 'aria-label="Supprimer la formation – 2023-2024"' in content

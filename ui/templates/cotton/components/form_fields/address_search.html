@@ -13,6 +13,7 @@
     class=""
 />
 
+{% load form_fields %}
 {# Unlike the school and formation searches, this one queries a live API. When it answers, the #}
 {# geocoded values are carried by hidden inputs; when it does not, the three inputs the user #}
 {# can fill by hand take over — the event is then created ungeocoded, and cannot be approved #}
@@ -95,6 +96,8 @@
                        @input="open = true"
                        name="q"
                        autocomplete="off"
+                       {% if address_field.errors %}aria-invalid="true"{% endif %}
+                       {% described_by address_field description=description %}
                        placeholder="Rechercher une adresse ou un lieu…"
                        hx-get="{% url 'search_addresses' %}"
                        hx-trigger="input changed delay:300ms"
@@ -129,16 +132,19 @@
                 <c-components.form-fields.base :field=address_field label="Adresse*">
                     <input type="text" name="{{ address_field.html_name }}" x-model="address"
                            autocomplete="off" id="{{ address_field.id_for_label }}"
+                           {% if address_field.errors %}aria-invalid="true"{% endif %} {% described_by address_field %}
                            class="field-base {% if address_field.errors %}field-error{% else %}field-default{% endif %}" />
                 </c-components.form-fields.base>
                 <c-components.form-fields.base :field=postal_code_field label="Code postal*">
                     <input type="text" name="{{ postal_code_field.html_name }}" x-model="postalCode"
                            autocomplete="off" id="{{ postal_code_field.id_for_label }}"
+                           {% if postal_code_field.errors %}aria-invalid="true"{% endif %} {% described_by postal_code_field %}
                            class="field-base {% if postal_code_field.errors %}field-error{% else %}field-default{% endif %}" />
                 </c-components.form-fields.base>
                 <c-components.form-fields.base :field=city_field label="Ville*">
                     <input type="text" name="{{ city_field.html_name }}" x-model="city"
                            autocomplete="off" id="{{ city_field.id_for_label }}"
+                           {% if city_field.errors %}aria-invalid="true"{% endif %} {% described_by city_field %}
                            class="field-base {% if city_field.errors %}field-error{% else %}field-default{% endif %}" />
                 </c-components.form-fields.base>
             </div>

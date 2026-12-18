@@ -3,8 +3,12 @@
 {% is_coalition_page as is_coalition_page %}
 
 <body class="min-h-screen font-sans text-neutral-900 drawer xl:drawer-open"
-      x-data="{ menuOpen: false }"
-      @keydown.escape.window="if (menuOpen) { menuOpen = false; $refs.burger.focus() }"
+      x-data="{
+          menuOpen: false,
+          openMenu() { this.menuOpen = true; this.$nextTick(() => this.$refs.closeMenu.focus()) },
+          closeMenu() { this.menuOpen = false; this.$nextTick(() => this.$refs.burger.focus()) },
+      }"
+      @keydown.escape.window="if (menuOpen) closeMenu()"
       @resize.window="if (matchMedia('(min-width: 80rem)').matches) menuOpen = false">
     <div :inert="menuOpen" class="contents">
         <c-layout.partials.skip_link />
@@ -14,22 +18,25 @@
         <c-layout.partials.messages />
         <c-layout.partials.training_ambassador_missing_information />
     </div>
-    <input id="sidebar-drawer" type="checkbox" class="drawer-toggle" aria-label="Menu" x-ref="burger" x-model="menuOpen" />
-    <div class="drawer-side z-40">
-        <label for="sidebar-drawer" class="drawer-overlay xl:hidden"></label>
+    {# Only there for DaisyUI, whose drawer opens on a ticked box: the buttons drive it. #}
+    <input type="checkbox" class="drawer-toggle" hidden x-model="menuOpen" />
+    <button type="button" x-ref="closeMenu" x-show="menuOpen" x-cloak @click="closeMenu()" aria-label="Fermer le menu"
+            class="fixed right-4 top-4 z-[110] cursor-pointer p-1 text-neutral-900 text-xl leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black">&times;</button>
+    <div id="sidebar" class="drawer-side z-40">
+        <div class="drawer-overlay xl:hidden" @click="closeMenu()"></div>
         <c-layout.partials.sidebars.sidebar-base />
     </div>
-    <label for="sidebar-drawer" class="outline-black [body:has(#sidebar-drawer:focus-visible)_&]:outline-2 [body:has(#sidebar-drawer:focus-visible)_&]:outline-offset-2 hidden [body:has(#sidebar-drawer:checked)_&]:block fixed right-4 top-4 z-[110] cursor-pointer p-1 text-neutral-900 text-xl leading-none">&times;</label>
     <div class="drawer-content flex flex-col min-h-screen @container" :inert="menuOpen">
-        <header hidden="until-found" class="xl:hidden flex [content-visibility:visible] h-(--grid-cell) items-center justify-between px-4 bg-neutral-0 border-b z-100 [@media(max-height:600px)]:z-0">
-            <label for="sidebar-drawer" class="drawer-button outline-black [body:has(#sidebar-drawer:checked)_&]:invisible cursor-pointer p-1">
+        <header hidden="until-found" class="xl:hidden flex [content-visibility:visible] min-h-(--grid-cell) items-center justify-between px-4 bg-neutral-0 border-b z-100 [@media(max-height:600px)]:z-0">
+            <button type="button" x-ref="burger" @click="openMenu()" aria-label="Menu" aria-expanded="false" :aria-expanded="menuOpen" aria-controls="sidebar"
+                    class="cursor-pointer p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" :class="menuOpen && 'invisible'">
                 <c-components.icon name="menu-burger-{% if is_coalition_page %}coalition{% else %}program{% endif %}" class="w-6 h-6" />
-            </label>
+            </button>
             <c-components.brand-mark />
-            <div />
+            <div></div>
         </header>
         {% if banner %}
-            <div class="h-(--grid-cell) w-full bg-neutral-0">{{ banner }}</div>
+            <div class="w-full bg-neutral-0">{{ banner }}</div>
         {% endif %}
         <div class="flex flex-col justify-between items-center w-full flex-1 {% if mobile_cta %}pb-20 md:pb-0{% endif %}">
             <main id="contenu" tabindex="-1" class="focus:outline-none flex flex-1 max-w-6xl w-full flex-col md:flex-row md:justify-around">

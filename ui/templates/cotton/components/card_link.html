@@ -25,7 +25,7 @@
     size=""
 />
 
-<div {% if id %}id="{{ id }}"{% endif %}
+<li {% if id %}id="{{ id }}"{% endif %}
      class="
         {{ base_class }}
         {% if size == "sm" %}{{ margin_class_sm }}{% else %}{{ margin_class }} {% endif %}
@@ -52,4 +52,4 @@
     {% if button %}
         <c-components.button variant="{{ button_variant }}" label="{{ button }}" href="{{ href }}" target="{{ target }}" class="{{ button_class }} {% if button_variant == "link" %}self-start{% else %}self-center{% endif %}" :disabled="disabled" :attrs="attrs" />
     {% endif %}
-</div>
+</li>

@@ -1,9 +1,9 @@
 <c-components.card title="Formation">
-    <div id="training-experiences" class="divide-y divide-neutral-200 mt-4">
+    <ul id="training-experiences" class="divide-y divide-neutral-200 mt-4">
         {% for experience in training_experience_slots %}
             {% include "account/partials/show_training_experience.html" %}
         {% endfor %}
-    </div>
+    </ul>
     <div class="flex mt-3 justify-start">
         <c-components.button id="add-training-experience" label="Ajouter une année" variant="tertiary" icon-position="start" icon="plus-light"
             hx-get="{% url 'new_training_experience' %}"

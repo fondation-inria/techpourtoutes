@@ -101,3 +101,10 @@ def test_html_sitemap_is_linked_from_the_footer(client):
     assert (
         f'href="{reverse("html_sitemap")}"' in client.get(reverse("program_home")).content.decode()
     )
+
+
+@pytest.mark.django_db
+def test_the_pages_under_a_propos_mark_it_current_in_the_menu(client):
+    content = client.get(reverse("contact")).content.decode()
+
+    assert re.search(rf'<a href="{reverse("a_propos")}"\s+aria-current="true"', content)

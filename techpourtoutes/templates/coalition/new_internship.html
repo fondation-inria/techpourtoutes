@@ -2,11 +2,7 @@
 
 <c-layout.base title="Accueillir une stagiaire – TechPourToutes" description="De la troisième au stage de fin d'études, offrez une expérience professionnelle à des filles motivées et talentueuses et contribuez à la diversité dans le numérique en postant une annonce.">
     <c-components.title title="Accueillir une stagiaire" title_bg="yellow" />
-    <div class="flex flex-wrap gap-2 md:gap-4">
-        <c-components.badge label="Ponctuel" />
-        <c-components.badge label="Long terme" />
-        <c-components.badge label="En présentiel" />
-    </div>
+    <c-components.badge-list :labels="['Ponctuel', 'Long terme', 'En présentiel']" />
 
     <c-components.card title="Ouvrez vos portes aux futurs talents du numérique">
         <c-components.text>

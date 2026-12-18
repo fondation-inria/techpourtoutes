@@ -1,11 +1,7 @@
 {% load links %}
 <c-layout.base title="Organiser un atelier – TechPourToutes" description="Vous êtes professeur? Prenez le temps d'aborder le numérique autrement à l'école et faites découvrir les enjeux et métiers de la tech à vos élèves grâce aux ateliers gratuits TechPourToutes.">
     <c-components.title title="Organiser un atelier" title_bg="yellow" />
-    <div class="flex flex-wrap gap-2 md:gap-4">
-        <c-components.badge label="Ponctuel" />
-        <c-components.badge label="2 heures" />
-        <c-components.badge label="En présentiel" />
-    </div>
+    <c-components.badge-list :labels="['Ponctuel', '2 heures', 'En présentiel']" />
 
     <c-components.card>
             Prenez le temps d'aborder le numérique autrement à l'école&nbsp;: TechPourToutes propose deux formats d'atelier à destination des lycées.
@@ -18,7 +14,7 @@
     </c-components.card>
 
     <c-components.card>
-        <div class="grid grid-cols-1 sm:grid-cols-2 w-full gap-5 lg:gap-10 max-w-2xl mx-auto">
+        <ul class="grid grid-cols-1 sm:grid-cols-2 w-full gap-5 lg:gap-10 max-w-2xl mx-auto">
             <c-components.card-workshop title="L'enquête TechPourToutes" variant="bg-purple-500" icon_name="atelier-latitudes-tech-pour-toutes" description="Découvrir l’enjeu de la diversité de genre et la place des femmes dans le secteur du numérique." />
 
             <c-components.card-workshop title="Future of Tech" variant="bg-yellow-500" icon_name="atelier-latitudes-future-of-tech" description="Découvrir les métiers du numérique et ses impacts sociaux et environnementaux." />
@@ -26,13 +22,13 @@
             <c-components.card-workshop title="Future of IA" variant="bg-orange-500" icon_name="atelier-latitudes-future-of-ia" description="Découvrir les enjeux et métiers de l'IA." />
 
             <c-components.card-workshop title="Future of Cyber" variant="bg-blue-500" text_color="text-neutral-0" icon_name="atelier-latitudes-future-of-cyber" description="Découvrir l'univers de la cybersécurité et ses enjeux." />
-        </div>
+        </ul>
         <div class="flex w-full items-center justify-center mt-5">
             <c-patterns.pro_engagement_button engagement="workshops" label="Je demande un atelier Latitudes" />
         </div>
     </c-components.card>
 
-    <c-components.accordion title="Cette action est menée par" class="mb-5">
+    <c-components.accordion title="Cette action est menée par" sr_title="(ateliers Latitudes)" class="mb-5">
         <c-components.text>
             Latitudes, une communauté d'acteurs et d'actrices de la tech qui agissent pour créer une technologie engagée et responsable.
 
@@ -56,7 +52,7 @@
         {% endif %}
     </c-components.card>
 
-    <c-components.accordion title="Cette action est menée par">
+    <c-components.accordion title="Cette action est menée par" sr_title="(programme Chiche)">
         <c-components.text>
             Inria, l'Institut national de recherche en sciences et technologies du numérique.
 
@@ -71,7 +67,7 @@
 
      <c-components.card title="3. Des ressources clés en main à télécharger">
         <div class="flex flex-col sm:flex-row gap-6 items-start">
-            <c-components.icon name="carte-emancipation" variant="image" class="h-50 w-50 mt-5 self-center sm:self-start" />
+            <c-components.icon name="carte-emancipation" variant="image" alt="" class="h-50 w-50 mt-5 self-center sm:self-start" />
             <div>
                 <p class="mt-3">
                     TechPourToutes a développé en partenariat avec le média Chut! la <strong>carte de l'émancipation numérique</strong> pour mener un atelier d'une heure avec vos élèves. 
@@ -87,8 +83,8 @@
             </div>
         </div>
         <div class="flex flex-col items-end gap-4 mt-4">
-            <c-components.button label="Télécharger la carte" href="{% download_url 'carte-emancipation-chut-tpt-261019.pdf' %}" icon="download" icon_position="start" icon_size_class="w-4 h-4" variant="link" />
-            <c-components.button label="Télécharger la fiche pédagogique" href="{% download_url 'fiche-pedago-emancipation-tpt-v3.pdf' %}" icon="download" icon_position="start" icon_size_class="w-4 h-4" variant="link" />
+            <c-components.button label="Télécharger la carte (PDF, 25,5&nbsp;Mo)" href="{% download_url 'carte-emancipation-chut-tpt-261019.pdf' %}" icon="download" icon_position="start" icon_size_class="w-4 h-4" variant="link" />
+            <c-components.button label="Télécharger la fiche pédagogique (PDF, 400&nbsp;Ko)" href="{% download_url 'fiche-pedago-emancipation-tpt-v3.pdf' %}" icon="download" icon_position="start" icon_size_class="w-4 h-4" variant="link" />
         </div>
     </c-components.card>
 

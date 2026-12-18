@@ -1,14 +1,14 @@
-<c-vars title="" class="" open=False  />
+<c-vars title="" sr_title="" class="" open=False  />
 
-<div x-data={% if open %}"{ open: true }"{% else %}"{ open: false }"{% endif %} class="w-full {{ class }}">
-    <button @click="open = !open" type="button" :aria-expanded="open"
+<div x-data={% if open %}"{ open: true }"{% else %}"{ open: false }"{% endif %} x-id="['accordion']" class="w-full {{ class }}">
+    <button @click="open = !open" type="button" :aria-expanded="open" :aria-controls="$id('accordion')"
             class="relative z-10 flex items-center max-w-[90%] text-lg text-left gap-2 px-4 py-3 w-fit cursor-pointer shadow-box font-semibold bg-green-500 border border-black focus:outline-black focus:outline-offset-3">
-        {{ title|safe }}
+        <span>{{ title|safe }}{% if sr_title %}<span class="sr-only"> {{ sr_title }}</span>{% endif %}</span>
         <span class="w-4 h-4 block transition-transform duration-200 min-w-4" :class="{ 'rotate-180': open }">
             <c-components.icon name="chevron-down" class="w-full h-full text-black" />
         </span>
     </button>
-    <div x-show="open" x-transition
+    <div x-show="open" x-transition :id="$id('accordion')"
          class="-mt-px w-full px-4 pb-4 space-y-[1lh] border border-black shadow-box bg-neutral-0">
         {{ slot }}
     </div>

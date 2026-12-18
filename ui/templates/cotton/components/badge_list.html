@@ -1,0 +1,7 @@
+<c-vars :labels=[] background_color="bg-green-500" class="flex flex-wrap gap-2 md:gap-4" />
+
+<ul class="{{ class }}" {{ attrs }}>
+    {% for label in labels %}
+        <li><c-components.badge label="{{ label }}" background_color="{{ background_color }}" /></li>
+    {% endfor %}
+</ul>
