@@ -1,6 +1,6 @@
 {% load humanize %}
 <c-layout.base title="Stages, alternances et 1er emploi - TechPourToutes" description="Trouve un stage de 3e ou de 2de, un stage dans le supérieur, une alternance ou un premier emploi dans le numérique, parmi les offres de nos partenaires.">
-    <c-components.title title="Stages, alternances et 1er emploi" title_bg="yellow" class="md:whitespace-nowrap" />
+    <c-components.title title="Stages, alternances et 1er emploi" title_bg="yellow" />
     <c-components.card>
         <p>Envie de découvrir les métiers du numérique&nbsp;? Avec TechPourToutes, vis tes premières immersions en entreprise dès la 3e ou la 2de&nbsp;! Et pour la suite&nbsp;? Stage, alternance ou premier emploi&nbsp;: découvre les opportunités pour passer à l’action&nbsp;!</p>
         <p class="mt-3">Retrouve les offres de nos partenaires l’Apec et My Future.</p>
@@ -75,17 +75,19 @@
                         <div id="job_posting_sort" class="empty:hidden">{% if searching %}<c-components.sort_select id="job_posting_sort" :sort_by_date="sort_by_date" form="job_posting_filters" />{% endif %}</div>
                     </div>
                     <div id="job_posting_results">
-                        <div class="grid gap-4">
-                            {% for job_posting in job_postings %}
-                                <c-components.job-posting-card :job_posting="job_posting" bookmark_action="{{ bookmark_action }}"/>
-                            {% empty %}
-                                <div class="flex flex-col gap-3 border border-black p-2">
-                                    <c-components.title title="Aucune offre ne correspond à ta recherche" variant="h3" style="serif"/>
-                                    <p>Essaie de retirer un filtre ou d'élargir ta recherche.</p>
-                                    <c-components.inline-link label="Réinitialiser la recherche" href="?category={{ category }}" @click.prevent="resetAll()" />
-                                </div>
-                            {% endfor %}
-                        </div>
+                        {% if job_postings %}
+                            <ul class="grid gap-4">
+                                {% for job_posting in job_postings %}
+                                    <c-components.job-posting-card :job_posting="job_posting" bookmark_action="{{ bookmark_action }}"/>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <div class="flex flex-col gap-3 border border-black p-2">
+                                <c-components.title title="Aucune offre ne correspond à ta recherche" variant="h3" style="serif"/>
+                                <p>Essaie de retirer un filtre ou d'élargir ta recherche.</p>
+                                <c-components.inline-link label="Réinitialiser la recherche" href="?category={{ category }}" @click.prevent="resetAll()" />
+                            </div>
+                        {% endif %}
                         <div class="mt-4 flex justify-center">
                             <c-components.pagination :page="job_postings" query="{{ query }}" />
                         </div>

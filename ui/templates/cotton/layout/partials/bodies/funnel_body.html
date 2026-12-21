@@ -20,7 +20,7 @@
                   @htmx:after-settle.document="
                       if (!['funnel-step', 'mentoring-step'].includes($event.detail.target.id)) return;
                       const step = document.getElementById($event.detail.target.id);
-                      const destination = step.querySelector('[aria-invalid=true]') || step.querySelector('h1') || step;
+                      const destination = step.querySelector('[aria-invalid=true]:not(div), [aria-invalid=true] input') || step.querySelector('h1') || step;
                       if (!destination.matches('input, select, textarea, button')) {
                           destination.setAttribute('tabindex', '-1');
                           destination.classList.add('focus:outline-none');

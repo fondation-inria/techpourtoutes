@@ -14,7 +14,7 @@
          class="flex flex-col gap-y-4">
         <c-components.form_fields.checkbox_group field=form.engagements description="Vous pouvez sélectionner plusieurs actions." />
         <div x-show="checked.includes('other')" x-cloak>
-            <c-components.form_fields.textarea field=form.message rows="3" maxlength="{{ form.message.field.max_length }}" description="1 000 caractères maximum" grow />
+            <c-components.form_fields.textarea field=form.message rows="3" maxlength="{{ form.message.field.max_length }}" description="1 000 caractères maximum" grow :required="True" />
         </div>
     </div>
 </c-patterns.funnel_step>

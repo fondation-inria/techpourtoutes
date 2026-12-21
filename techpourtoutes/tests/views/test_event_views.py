@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from urllib.parse import urlencode
 
@@ -225,6 +226,7 @@ def test_the_first_screen_asks_for_the_subcategory(client, pro):
 
     assert 'name="action" value="subcategory"' in content
     assert "voulez-vous proposer" in content
+    assert 'aria-required="true"' in _controls_named(content, "subcategory_other")[0]
 
 
 @pytest.mark.django_db
@@ -288,6 +290,10 @@ def test_a_valid_details_screen_leads_to_the_location_screen(client, pro):
 
     assert 'name="action" value="location"' in content
     assert "Où se déroule" in content
+    for name in ("address", "postal_code", "city", "registration_url", "price"):
+        controls = [c for c in _controls_named(content, name) if 'type="hidden"' not in c]
+        assert controls, name
+        assert all('aria-required="true"' in control for control in controls), name
 
 
 @pytest.mark.django_db
@@ -936,3 +942,7 @@ def test_create_event_image_upload_rejects_a_get(client, pro):
     client.force_login(pro)
 
     assert client.get(IMAGE_UPLOAD_URL).status_code == 405
+
+
+def _controls_named(content, name):
+    return re.findall(rf'<(?:input|textarea)\b[^>]*\bname="{name}"[^>]*>', content)

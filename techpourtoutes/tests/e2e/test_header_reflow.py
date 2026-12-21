@@ -47,3 +47,16 @@ def test_the_lines_of_a_title_stay_readable_once_the_text_is_doubled(
     assert tagline.evaluate_all(
         "lines => lines.every(l => l.clientHeight > parseFloat(getComputedStyle(l).fontSize))"
     )
+
+
+@pytest.mark.parametrize(
+    "url_name",
+    ["new_mentor", "new_mentoree", "index_job_postings", "new_training_ambassador_beneficiary"],
+)
+def test_the_page_fits_the_window_once_the_text_is_doubled(page, live_server, url_name):
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.goto(f"{live_server.url}{reverse(url_name)}")
+    page.add_style_tag(content=DOUBLED_TEXT)
+
+    for block in (page.locator("main > div").first, page.locator("h1 span")):
+        assert block.evaluate("block => block.getBoundingClientRect().right <= innerWidth")

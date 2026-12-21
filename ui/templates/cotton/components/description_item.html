@@ -1,3 +1,10 @@
-<c-vars label="" />
+<c-vars label="" icon="" />
 
-<div><dt class="inline">{{ label }}&nbsp;:</dt> <dd class="inline font-medium wrap-anywhere">{{ slot }}</dd></div>
+{% if icon %}
+    <div class="relative pl-9">
+        <dt class="font-bold text-lg"><c-components.icon name="{{ icon }}" class="absolute left-0 top-0 w-6 h-6" />{{ label }}</dt>
+        <dd>{{ slot }}</dd>
+    </div>
+{% else %}
+    <div><dt class="inline">{{ label }}&nbsp;:</dt> <dd class="inline font-medium wrap-anywhere">{{ slot }}</dd></div>
+{% endif %}

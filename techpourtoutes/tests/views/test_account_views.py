@@ -566,6 +566,10 @@ def test_edit_user_get_renders_form(client, pro):
     assert re.search(r"<form [^>]*novalidate", response.content.decode())
     assert re.search(r'name="first_name"\s+autocomplete="given-name"', response.content.decode())
     assert 'autocomplete="first_name"' not in response.content.decode()
+    structure_name = re.search(
+        r'<input(?![^>]*hidden)[^>]*name="structure_name"[^>]*>', response.content.decode()
+    )
+    assert 'aria-required="true"' in structure_name[0]
 
 
 @pytest.mark.django_db

@@ -37,6 +37,18 @@ def _complete_email_and_identity(page):
     expect(page.get_by_role("heading", name="Choisissez vos engagements")).to_be_focused()
 
 
+def test_a_step_focuses_the_first_choice_of_a_group_left_empty(page, new_funnel_url):
+    page.goto(new_funnel_url)
+    page.fill('input[name="email"]', "hedy@example.com")
+    page.get_by_role("button", name="Continuer").click()
+    expect(_current_step(page)).to_have_value("identity")
+    expect(page.get_by_role("heading", name="Rejoignez la coalition")).to_be_focused()
+
+    page.get_by_role("button", name="Continuer").click()
+
+    expect(page.get_by_role("radio", name="Madame")).to_be_focused()
+
+
 def test_retired_sponsor_joins_with_a_message_for_the_team(page, new_funnel_url):
     page.goto(f"{new_funnel_url}?engagement=sponsor")
     _complete_email_and_identity(page)

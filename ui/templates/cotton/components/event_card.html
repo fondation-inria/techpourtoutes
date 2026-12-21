@@ -1,6 +1,6 @@
 <c-vars event="" bookmark_action="" category_color="bg-orange-500" heading_level="h3" />
 
-<div id="evenement-{{ event.slug }}" class="relative flex flex-col scroll-mt-4 bg-neutral-0 border border-black shadow-box">
+<li id="evenement-{{ event.slug }}" class="relative flex flex-col scroll-mt-4 bg-neutral-0 border border-black shadow-box">
     <div class="flex flex-col gap-4 text-black {{ category_color }}">
         <div data-event-image="card" class="relative self-center w-50 h-50 {% if event.image %}{{ category_color }}{% endif %}">
             <img src="{{ event.image_url }}" alt="{{ event.image_alt }}" width="200" height="200" loading="lazy"
@@ -33,4 +33,4 @@
     <a href="{% url "show_event" event.slug %}"
        aria-label="Voir l'événement {{ event.title }}"
        class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-black focus-visible:after:outline-offset-2"></a>
-</div>
+</li>

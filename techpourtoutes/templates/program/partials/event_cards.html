@@ -1,18 +1,18 @@
-<div id="events-grid" class="w-full{% if events %} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6{% endif %}">
-    {% for event in events %}
-        <c-components.event-card
-            :event="event"
-            bookmark_action="{{ bookmark_action }}"
-            category_color="bg-{{ event.category_color }}-500"
-            heading_level="h2"
-        />
-    {% empty %}
-        {% if not filtering %}
-            <c-components.event-empty-state title="Reviens bientôt&nbsp;!">
-                <c-components.text>
-                    Aucun événement n'est programmé pour le moment.
-                </c-components.text>
-            </c-components.event-empty-state>
-        {% endif %}
-    {% endfor %}
-</div>
+{% if events %}
+    <ul id="events-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for event in events %}
+            <c-components.event-card
+                :event="event"
+                bookmark_action="{{ bookmark_action }}"
+                category_color="bg-{{ event.category_color }}-500"
+                heading_level="h2"
+            />
+        {% endfor %}
+    </ul>
+{% elif not filtering %}
+    <c-components.event-empty-state title="Reviens bientôt&nbsp;!">
+        <c-components.text>
+            Aucun événement n'est programmé pour le moment.
+        </c-components.text>
+    </c-components.event-empty-state>
+{% endif %}

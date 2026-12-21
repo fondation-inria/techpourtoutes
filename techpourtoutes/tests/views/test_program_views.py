@@ -796,6 +796,50 @@ def test_show_job_posting_leaves_out_the_position_status(client, category):
 
 
 @pytest.mark.django_db
+def test_the_listings_put_their_cards_in_lists(client, beneficiary, event, job_posting):
+    event.status = Event.Status.APPROVED
+    event.save()
+    build_makeuse_project(title="Robot").save()
+    SavedEvent.objects.create(event=event, beneficiary=beneficiary)
+    SavedJobPosting.objects.create(job_posting=job_posting, beneficiary=beneficiary)
+    ClickedJobPosting.objects.create(job_posting=job_posting, beneficiary=beneficiary)
+    client.force_login(beneficiary)
+
+    def cards_of(url):
+        return re.findall(
+            r'<ul[^>]*class="[^"]*grid[^"]*"[^>]*>\s*<li(?: id="([^"]*)")?',
+            client.get(url).content.decode(),
+        )
+
+    pk = job_posting.pk
+    assert cards_of(reverse("index_events")) == [f"evenement-{event.slug}"]
+    assert cards_of(reverse("index_beneficiary_events")) == [f"evenement-{event.slug}"]
+    assert cards_of(f"{reverse('index_job_postings')}?category=apprenticeship") == [f"offre-{pk}"]
+    assert cards_of(reverse("index_beneficiary_job_postings")) == [
+        f"candidature-{pk}",
+        f"enregistree-{pk}",
+    ]
+    assert cards_of(reverse("index_makeuses")) == [""]
+
+
+@pytest.mark.django_db
+def test_show_event_pairs_each_information_with_its_label(client, event):
+    event.status = Event.Status.APPROVED
+    event.save()
+
+    content = client.get(reverse("show_event", args=[event.slug])).content.decode()
+
+    labels = [label.strip() for label in re.findall(r"</svg>([^<]*)</dt>", content)]
+    assert labels == [
+        "Organisateur",
+        "Adresse",
+        "Date et heure",
+        "Tarif",
+        "Conditions de participation",
+    ]
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("count", [2, 3])
 def test_show_job_posting_lists_its_domains(client, job_posting, count):
     job_posting.domains = list(JobPosting.Domain)[:count]
@@ -2702,7 +2746,7 @@ def test_show_event_gives_only_the_date_of_an_event_without_hours(client, pro):
     assert event.date_range_label in content
     assert "entre" not in content
     assert "Date et heure" not in content
-    assert ">Date<" in content
+    assert re.search(r">\s*Date</dt>", content)
 
 
 @pytest.mark.django_db

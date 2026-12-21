@@ -96,6 +96,7 @@
                            @input="open = true"
                            name="q"
                            autocomplete="off"
+                           aria-required="true"
                            {% if name_field.errors or id_field.errors %}aria-invalid="true"{% endif %}
                            {% described_by name_field description=description errors=id_field.errors %}
                            placeholder="Rechercher un établissement…"
@@ -126,6 +127,7 @@
                            id="{{ name_field.id_for_label }}"
                            x-model="structureName"
                            autocomplete="off"
+                           aria-required="true"
                            {% if name_field.errors or id_field.errors %}aria-invalid="true"{% endif %}
                            {% described_by name_field description=description errors=id_field.errors %}
                            placeholder="Saisir le nom de l'établissement"

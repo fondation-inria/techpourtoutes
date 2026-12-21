@@ -9,11 +9,16 @@
     value=""
     variant="default"
     class=""
+    labelledby=""
 />
 
 {% load form_fields %}
 <c-components.form-fields.base label=label description=description message=message class=class span_label=True>
-    <div role="radiogroup" {% described_by field description=description errors=errors message=message %} class="flex flex-wrap gap-3">
+    <div role="radiogroup" aria-labelledby="{% firstof labelledby field.auto_id|add:"_label" %}"
+         {% if field.field.required %}aria-required="true"{% endif %}
+         {% if field.errors or errors or variant == "error" %}aria-invalid="true"{% endif %}
+         {% described_by field description=description errors=errors message=message %}
+         class="flex flex-wrap gap-3">
         {% for opt_value, opt_label in field.field.choices %}
             <label class="inline-flex items-center gap-3 cursor-pointer">
                 <span class="inline-flex items-center justify-center">

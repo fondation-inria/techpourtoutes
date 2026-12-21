@@ -140,7 +140,14 @@ def test_new_workshop_request_gives_the_size_of_each_file_to_download(client):
 
 @pytest.mark.django_db
 def test_new_structure_engagement_get(client):
-    assert client.get(reverse("new_structure_engagement")).status_code == 200
+    response = client.get(reverse("new_structure_engagement"))
+
+    assert response.status_code == 200
+    logos = re.findall(
+        r"<li>.*?<img[^>]*static/images/logo-[^>]*>", response.content.decode(), re.DOTALL
+    )
+    assert len(logos) == 3
+    assert all('alt=""' in logo for logo in logos)
 
 
 @pytest.mark.django_db

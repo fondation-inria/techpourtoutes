@@ -912,6 +912,9 @@ def test_mentoring_signup_step_blocks_a_minor_without_legal_representative_field
     assert b"Saisis le code" not in response.content
     assert b"Ce champ est obligatoire." in response.content
     assert not Beneficiary.objects.exists()
+    for name in ("legal_representative_name", "legal_representative_email"):
+        control = re.search(rf'<input[^>]*name="{name}"[^>]*>', response.content.decode())[0]
+        assert 'aria-required="true"' in control
 
 
 @pytest.mark.django_db
@@ -1351,6 +1354,28 @@ def test_progress_ignores_the_mentoring_screen_when_it_is_not_part_of_the_funnel
     assert b"width: 75%" in response.content
     assert b'role="progressbar" aria-label="Progression" aria-valuenow="75"' in response.content
     assert b"75&nbsp;%" in response.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("study_status", ["high_school", "higher_education", "finished"])
+def test_training_step_marks_the_postal_code_of_a_school_not_found_required(client, study_status):
+    _seed_until_training(client, study_status)
+
+    content = client.get(FUNNEL_URL).content.decode()
+
+    postal_codes = re.findall(r'<input[^>]*name="postal_code"[^>]*>', content)
+    assert postal_codes
+    assert all('aria-required="true"' in postal_code for postal_code in postal_codes)
+
+
+@pytest.mark.django_db
+def test_study_status_step_names_its_choices_after_the_question(client):
+    _seed_funnel(client, current="study_status", email=_EMAIL, identity=_IDENTITY)
+
+    content = client.get(FUNNEL_URL).content.decode()
+
+    assert '<p id="study-status-question">Où en es-tu dans tes études ?</p>' in content
+    assert 'role="radiogroup" aria-labelledby="study-status-question"' in content
 
 
 @pytest.mark.django_db

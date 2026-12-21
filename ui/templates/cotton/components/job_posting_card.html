@@ -9,7 +9,7 @@
 />
 {% load date_filters %}
 
-<div id="{{ anchor_prefix }}-{{ job_posting.pk }}" class="relative flex w-full wrap-anywhere scroll-mt-4 bg-neutral-0 border border-black shadow-box hover:shadow-bottom-and-right hover:shadow-{{ job_posting.category_color }}-500 {{ class }}">
+<li id="{{ anchor_prefix }}-{{ job_posting.pk }}" class="relative flex w-full wrap-anywhere scroll-mt-4 bg-neutral-0 border border-black shadow-box hover:shadow-bottom-and-right hover:shadow-{{ job_posting.category_color }}-500 {{ class }}">
     <div class="flex-1 min-w-0 p-4">
         <div class="flex items-center gap-4">
             <c-components.job-posting-logo :job_posting="job_posting" class="{{ logo_class }}" size="65" />
@@ -54,4 +54,4 @@
             <c-components.icon name="arrow-right-circle" class="w-6 h-6 shrink-0" />
         </div>
     </div>
-</div>
+</li>

@@ -2,7 +2,7 @@
 
 {# On after-settle, not after-swap: htmx applies `autofocus` in between. #}
 <form method="POST" action="{{ url }}" class="{{ outer_class }}" novalidate
-      @htmx:after-settle.window="if ($event.target.contains($el)) $el.querySelector('[aria-invalid=true]')?.focus()" {{ attrs }}>
+      @htmx:after-settle.window="if ($event.target.contains($el)) $el.querySelector('[aria-invalid=true]:not(div), [aria-invalid=true] input')?.focus()" {{ attrs }}>
     {% csrf_token %}
     <div class="flex flex-col gap-4 {{ class }}">
         {{ slot }}

@@ -148,6 +148,21 @@ def test_identity_step_requires_the_manifeste(client):
     assert "identity" not in _funnel(client).answered
 
 
+def test_identity_step_names_the_civility_group_and_says_it_is_invalid(client):
+    _seed_funnel(client, current="identity", email=_EMAIL)
+    content = _post_step(client, "identity", {**_IDENTITY, "civility": ""}).content.decode()
+
+    assert '<span id="id_civility_label" class="label-text-sm">Civilité*</span>' in content
+    group = re.search(r'<div role="radiogroup"[^>]*>', content)[0]
+    assert 'aria-labelledby="id_civility_label"' in group
+    assert 'aria-required="true"' in group
+    assert 'aria-invalid="true"' in group
+    manifeste = re.search(r'<input[^>]*name="manifeste_accepted"[^>]*>', content)[0]
+    assert 'aria-required="true"' in manifeste
+    newsletter = re.search(r'<input[^>]*name="newsletter_consent"[^>]*>', content)[0]
+    assert "aria-required" not in newsletter
+
+
 def test_identity_step_advances_to_engagements(client):
     _seed_funnel(client, current="identity", email=_EMAIL)
     response = _post_step(client, "identity", _IDENTITY)
@@ -199,6 +214,12 @@ def test_engagements_step_requires_an_engagement(client):
     _seed_funnel(client, current="engagements", email=_EMAIL, identity=_IDENTITY)
     response = _post_step(client, "engagements", {})
     assert response.context["step"] == "engagements"
+    content = response.content.decode()
+    assert re.search(r'<div role="group"\s+aria-labelledby="id_engagements_label"', content)
+    choices = re.findall(r'<input[^>]*name="engagements"[^>]*>', content)
+    assert len(choices) == 8
+    assert all('aria-invalid="true"' in choice for choice in choices)
+    assert 'aria-required="true"' in re.search(r'<textarea[^>]*name="message"[^>]*>', content)[0]
 
 
 @pytest.mark.parametrize(

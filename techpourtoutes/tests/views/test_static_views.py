@@ -1,7 +1,9 @@
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
+from django.contrib.staticfiles import finders
 from django.urls import resolve, reverse
 
 from techpourtoutes.tests.sitemap_exclusions import NEVER_LISTED_URL_NAMES, argument_free_url_names
@@ -108,3 +110,21 @@ def test_the_pages_under_a_propos_mark_it_current_in_the_menu(client):
     content = client.get(reverse("contact")).content.decode()
 
     assert re.search(rf'<a href="{reverse("a_propos")}"\s+aria-current="true"', content)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("url_name", ["notre_manifeste", "new_manifeste_signature"])
+def test_the_manifesto_to_download_gives_its_format_and_size(client, url_name):
+    size = Path(finders.find("pdf/manifeste_techpourtoutes.pdf")).stat().st_size
+
+    content = client.get(reverse(url_name)).content.decode()
+
+    assert f"Télécharger le manifeste (PDF, {size / 1000:.0f}&nbsp;Ko)" in content
+
+
+@pytest.mark.django_db
+def test_qui_sommes_nous_names_the_site_of_each_member(client):
+    content = client.get(reverse("qui_sommes_nous")).content.decode()
+
+    labels = re.findall(r"Découvrir le site[^<]*", content)
+    assert len(labels) == len(set(labels)) == 10
