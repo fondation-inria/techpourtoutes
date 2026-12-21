@@ -13,18 +13,17 @@
     />
     <div class="flex min-h-screen flex-col">
             {# Once a whole step is swapped in, the button just pressed is gone and the focus with it: #}
-            {# it moves to the first invalid field, else the step's title, else the step itself. #}
-            {# Autocompletes and modals swap their own content and keep their own focus. #}
+            {# it moves to the step's title, else the step itself, unless `patterns.form` gives it #}
+            {# to an invalid field. Autocompletes and modals swap their own content and keep their own focus. #}
             <main id="contenu" tabindex="-1"
                   x-data
                   @htmx:after-settle.document="
                       if (!['funnel-step', 'mentoring-step'].includes($event.detail.target.id)) return;
                       const step = document.getElementById($event.detail.target.id);
-                      const destination = step.querySelector('[aria-invalid=true]:not(div), [aria-invalid=true] input') || step.querySelector('h1') || step;
-                      if (!destination.matches('input, select, textarea, button')) {
-                          destination.setAttribute('tabindex', '-1');
-                          destination.classList.add('focus:outline-none');
-                      }
+                      if (step.querySelector('[aria-invalid=true]')) return;
+                      const destination = step.querySelector('h1') || step;
+                      destination.setAttribute('tabindex', '-1');
+                      destination.classList.add('focus:outline-none');
                       destination.focus();
                   "
                   class="focus:outline-none flex flex-1 px-4 {% if not right and not hero %}items-center justify-center{% endif %}">

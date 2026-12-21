@@ -29,9 +29,7 @@
                 {% if field.value or checked %}checked{% endif %}
                 {% if variant == "disabled" %}disabled{% endif %}
                 {% if autofocus %}autofocus{% endif %}
-                {% if field.field.required %}aria-required="true"{% endif %}
-                {% if field.errors or errors or variant == "error" %}aria-invalid="true"{% endif %}
-                {% described_by field id=id description=description errors=errors message=message %}
+                {% field_aria field id=id description=description errors=errors message=message variant=variant %}
                 class="peer sr-only"
             />
             {% if switch %}

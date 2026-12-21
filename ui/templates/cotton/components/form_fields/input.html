@@ -28,9 +28,8 @@
         {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
         {% if variant == "disabled" %}disabled aria-disabled="true"{% endif %}
-        {% if field.errors or errors or variant == "error" %}aria-invalid="true"{% endif %}
-        {% if required or field.field.required %}aria-required="true"{% endif %}
-        {% described_by field id=id description=description errors=errors message=message %}
+        {% field_aria field id=id description=description errors=errors message=message variant=variant required=required|default:None %}
+        {{ attrs }}
         class="field-base {% if variant == "disabled" %}field-disabled{% elif field.errors or errors or variant == "error" %}field-error{% elif variant == "valid" %}field-valid{% else %}field-default{% endif %}"
     />
 </c-components.form-fields.base>

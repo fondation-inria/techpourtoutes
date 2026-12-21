@@ -25,9 +25,7 @@
         {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
         {% if variant == "disabled" %}disabled aria-disabled="true"{% endif %}
-        {% if required or field.field.required %}aria-required="true"{% endif %}
-        {% if field.errors or errors or variant == "error" %}aria-invalid="true"{% endif %}
-        {% described_by field id=id description=description errors=errors message=message %}
+        {% field_aria field id=id description=description errors=errors message=message variant=variant required=required|default:None %}
         class="field-base {% if grow %}field-sizing-content min-h-24{% endif %} {% if variant == "disabled" %}field-disabled{% elif field.errors or errors or variant == "error" %}field-error{% elif variant == "valid" %}field-valid{% else %}field-default{% endif %}"
     >{{ value|default:field.value|default:"" }}</textarea>
 </c-components.form-fields.base>

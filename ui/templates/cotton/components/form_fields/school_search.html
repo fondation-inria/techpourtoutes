@@ -96,9 +96,7 @@
                            @input="open = true"
                            name="q"
                            autocomplete="off"
-                           aria-required="true"
-                           {% if name_field.errors or id_field.errors %}aria-invalid="true"{% endif %}
-                           {% described_by name_field description=description errors=id_field.errors %}
+                           {% field_aria name_field description=description errors=id_field.errors required=True %}
                            placeholder="Rechercher un établissement…"
                            hx-get="{% url 'search_schools' %}?scope={{ scope }}&unique_id={{ unique_id }}"
                            hx-trigger="focus, input changed delay:300ms"
@@ -127,9 +125,7 @@
                            id="{{ name_field.id_for_label }}"
                            x-model="structureName"
                            autocomplete="off"
-                           aria-required="true"
-                           {% if name_field.errors or id_field.errors %}aria-invalid="true"{% endif %}
-                           {% described_by name_field description=description errors=id_field.errors %}
+                           {% field_aria name_field description=description errors=id_field.errors required=True %}
                            placeholder="Saisir le nom de l'établissement"
                            class="field-base {% if name_field.errors %}field-error{% else %}field-default{% endif %}" />
                 </div>

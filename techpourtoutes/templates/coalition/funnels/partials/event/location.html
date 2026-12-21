@@ -77,9 +77,7 @@
                                        id="{{ form.price.id_for_label }}"
                                        name="{{ form.price.html_name }}"
                                        value="{{ form.price.value|default_if_none:'' }}"
-                                       aria-required="true"
-                                       {% if form.price.errors %}aria-invalid="true"{% endif %}
-                                       {% described_by form.price description=True %}
+                                       {% field_aria form.price description=True required=True %}
                                        class="field-base shrink-0 {% if form.price.errors %}field-error{% else %}field-default{% endif %}" />
                                 <span class="text-sm">€</span>
                             </div>

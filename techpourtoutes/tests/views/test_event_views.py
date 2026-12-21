@@ -294,6 +294,8 @@ def test_a_valid_details_screen_leads_to_the_location_screen(client, pro):
         controls = [c for c in _controls_named(content, name) if 'type="hidden"' not in c]
         assert controls, name
         assert all('aria-required="true"' in control for control in controls), name
+    for name, model in (("address", "address"), ("postal_code", "postalCode"), ("city", "city")):
+        assert any(f'x-model="{model}"' in control for control in _controls_named(content, name))
 
 
 @pytest.mark.django_db

@@ -1,3 +1,4 @@
+{% load form_fields %}
 <c-patterns.funnel_step post_url="{{ funnel_url }}" action="code" title="Saisissez le code reçu par mail" centered>
     <input type="hidden" name="email" value="{{ email }}">
     <p>
@@ -6,7 +7,7 @@
     </p>
     <div class="flex flex-col gap-2">
         <label class="label-text-sm" for="code">Code de vérification</label>
-        <input type="text" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="field-base field-default" />
+        <input type="text" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" {% field_aria id="code" required=True %} class="field-base field-default" />
     </div>
     <c-slot name="footer">
         <c-patterns.form
