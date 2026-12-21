@@ -16,7 +16,7 @@ dependencies = [
   "django>=6.1.4",
   "django-anymail[brevo]>=15.3",
   "django-axes>=9.1",
-  "django-cotton>=2.9",
+  "django-cotton>=2.10.0",
   "django-environ>=0.14",
   "django-extensions>=4.1",
   "django-otp>=1.8.0",
@@ -48,7 +48,7 @@ dev = [
   "pytest-django>=4.14",
   "pytest-httpx>=0.36.2",
   "pytest-playwright>=0.10",
-  "pytest-xdist>=3.8",
+  "pytest-xdist>=3.9.0",
   "ruff>=0.17.6",
 ]
 
