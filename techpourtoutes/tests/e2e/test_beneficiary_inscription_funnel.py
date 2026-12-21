@@ -184,7 +184,9 @@ def test_a_failed_submit_keeps_the_chosen_school_collapsed(page, funnel_url):
     # The re-rendered screen must show the school as chosen, not the search box reopened
     # underneath it.
     expect(search_field(page, HIGH_SCHOOL_LABEL)).to_be_hidden()
-    expect(page.get_by_text("Lycée Voltaire (75011)")).to_be_visible()
+    expect(
+        page.get_by_role("button", name="Effacer l'établissement Lycée Voltaire (75011)")
+    ).to_be_visible()
 
 
 def test_reload_keeps_progress(page, funnel_url):

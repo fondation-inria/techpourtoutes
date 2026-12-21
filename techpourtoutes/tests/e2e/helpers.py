@@ -34,13 +34,13 @@ def choose_study_status(page, label):
 
 
 def select_option(page, label, option):
-    page.get_by_role("button", name=label).click()
-    page.get_by_role("button", name=option, exact=True).click()
+    page.get_by_role("combobox", name=label).click()
+    page.get_by_role("option", name=option, exact=True).click()
 
 
 def search_field(page, label):
     """Both comboboxes post under `q`: only their label tells them apart."""
-    return page.get_by_label(label)
+    return page.get_by_role("combobox", name=label).or_(page.get_by_role("textbox", name=label))
 
 
 def pick(page, label, query, option):

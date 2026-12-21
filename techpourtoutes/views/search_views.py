@@ -5,7 +5,7 @@ from django.http import HttpResponseBadRequest
 from django.shortcuts import render
 
 from ..models import Formation, School
-from ..services.geoplateforme_api.search_addresses import SearchAddresses
+from ..services.geoplateforme_api.search_addresses import MIN_QUERY_LENGTH, SearchAddresses
 
 PAGE_SIZE = 20
 
@@ -117,12 +117,18 @@ def search_addresses(request):
     offer manual entry, through the `addressApiDown` trigger. Only a transient failure earns
     that: a query the API refuses is the user's to fix, and manual entry would hide it.
     """
-    result = SearchAddresses(query=request.GET.get("q", "").strip())
+    query = request.GET.get("q", "").strip()
+    result = SearchAddresses(query=query)
     api_down = result.failed_with_transient_error
     response = render(
         request,
         "common/partials/address_results.html",
-        {"addresses": result.addresses, "api_down": api_down},
+        {
+            "addresses": result.addresses,
+            "api_down": api_down,
+            "too_short": len(query) < MIN_QUERY_LENGTH,
+            "min_length": MIN_QUERY_LENGTH,
+        },
     )
     if api_down:
         response["HX-Trigger"] = "addressApiDown"

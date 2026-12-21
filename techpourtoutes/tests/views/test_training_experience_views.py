@@ -786,6 +786,6 @@ def test_edit_training_experience_names_what_each_button_clears_or_deletes(
         reverse("edit_training_experience", args=[beneficiary_experience.pk])
     ).content.decode()
 
-    assert 'aria-label="Effacer l\'établissement"' in content
-    assert 'aria-label="Effacer la formation"' in content
+    assert 'Effacer l&#x27;établissement <span x-text="query">' in content
+    assert 'Effacer la formation <span x-text="query">' in content
     assert 'aria-label="Supprimer la formation – 2023-2024"' in content

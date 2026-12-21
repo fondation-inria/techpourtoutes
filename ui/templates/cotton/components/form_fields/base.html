@@ -15,7 +15,7 @@
         {% if span_label %}
             <span id="{{ id|default:field.auto_id }}_label" class="label-text-sm">{{ label|default:field.label }}</span>
         {% else %}
-            <label for="{{ field.id_for_label|default:id }}" class="label-text-sm">{{ label|default:field.label }}</label>
+            <label id="{{ id|default:field.auto_id }}_label" for="{{ field.id_for_label|default:id }}" class="label-text-sm">{{ label|default:field.label }}</label>
         {% endif %}
     {% endif %}
     {% if description %}
