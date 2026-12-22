@@ -1,6 +1,8 @@
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
+from brevo.types.get_contact_details_attributes import GetContactDetailsAttributes
 from django.test import override_settings
 from phonenumber_field.phonenumber import PhoneNumber
 
@@ -8,8 +10,10 @@ from techpourtoutes.models import Beneficiary, Pro, User
 from techpourtoutes.services.brevo_api.mappings import (
     _serialize,
     brevo_attributes_for,
+    brevo_attributes_for_manifeste_signatory,
     brevo_list_ids_for,
     brevo_list_ids_left_by,
+    with_unmanaged_types,
 )
 
 
@@ -185,7 +189,7 @@ def test_a_training_ambassador_the_team_has_not_approved_is_in_none_of_its_lists
     assert brevo_list_ids_for(ambassador_and_beneficiary) == {43}
     assert brevo_list_ids_left_by(ambassador_and_beneficiary) == {42, 77}
     assert brevo_attributes_for(ambassador_and_beneficiary)["TYPES_DE_CONTACT"] == [
-        "Beneficiaire TPT"
+        "Bénéficiaire TPT"
     ]
 
 
@@ -213,4 +217,49 @@ def test_brevo_attributes_for_an_account_with_two_roles_join_those_of_both(
     attributes = brevo_attributes_for(ambassador_and_beneficiary)
 
     assert attributes["DATE_DE_NAISSANCE"] == "2004-05-02"
-    assert attributes["TYPES_DE_CONTACT"] == ["Ambassadrice TPT", "Beneficiaire TPT"]
+    assert attributes["TYPES_DE_CONTACT"] == ["Ambassadrice TPT", "Bénéficiaire TPT"]
+
+
+@pytest.mark.django_db
+def test_brevo_attributes_for_an_account_say_she_signed_the_manifeste(beneficiary, sign_manifeste):
+    sign_manifeste(beneficiary.email)
+
+    assert brevo_attributes_for(beneficiary)["TYPES_DE_CONTACT"] == [
+        "Bénéficiaire TPT",
+        "Signataire manifeste",
+    ]
+
+
+def _signatory_types(email):
+    attributes = brevo_attributes_for_manifeste_signatory(
+        first_name="Jade", last_name="Petit", email=email, structure_name="Lycée"
+    )
+    return attributes["TYPES_DE_CONTACT"]
+
+
+@pytest.mark.django_db
+def test_brevo_attributes_for_a_manifeste_signatory_keep_the_roles_of_her_account(
+    ambassador_and_beneficiary,
+):
+    assert _signatory_types(ambassador_and_beneficiary.email) == [
+        "Ambassadrice TPT",
+        "Bénéficiaire TPT",
+        "Signataire manifeste",
+    ]
+
+
+@pytest.mark.parametrize(
+    "on_file", [["Partenaire TpT", "Coalition TPT"], "Partenaire TpT, Coalition TPT"]
+)
+def test_with_unmanaged_types_keeps_those_the_team_set_by_hand(on_file):
+    """« Coalition TPT » is the app's to give, and to take back."""
+    contact = SimpleNamespace(attributes=GetContactDetailsAttributes(TYPES_DE_CONTACT=on_file))
+
+    attributes = with_unmanaged_types(
+        {"PRENOM": "Jade", "TYPES_DE_CONTACT": ["Bénéficiaire TPT"]}, contact
+    )
+
+    assert attributes == {
+        "PRENOM": "Jade",
+        "TYPES_DE_CONTACT": ["Partenaire TpT", "Bénéficiaire TPT"],
+    }

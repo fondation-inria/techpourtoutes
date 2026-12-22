@@ -2,7 +2,10 @@ from django.conf import settings
 
 from techpourtoutes.services.base import BaseService
 from techpourtoutes.services.brevo_api.fetch_contact import FetchBrevoContact
-from techpourtoutes.services.brevo_api.mappings import brevo_attributes_for_manifeste_signatory
+from techpourtoutes.services.brevo_api.mappings import (
+    brevo_attributes_for_manifeste_signatory,
+    with_unmanaged_types,
+)
 from techpourtoutes.services.brevo_api.update_contact import UpdateBrevoContact
 from techpourtoutes.services.brevo_api.upsert_contact import UpsertBrevoContact
 
@@ -17,12 +20,15 @@ class UpsertManifesteSignatory(BaseService):
             email=email,
             structure_name=structure_name,
         )
-        if self._contact_exists(email):
+        on_file = FetchBrevoContact(identifier=email, identifier_type="email_id")
+        if on_file.failure:
+            self.fail_with_errors(on_file)
+        if on_file.contact:
             result = UpdateBrevoContact(
                 identifier=email,
                 identifier_type="email_id",
                 list_id=settings.BREVO_MANIFESTE_LIST_ID,
-                attributes=attributes,
+                attributes=with_unmanaged_types(attributes, on_file.contact),
             )
         else:
             result = UpsertBrevoContact(
@@ -30,9 +36,3 @@ class UpsertManifesteSignatory(BaseService):
             )
         if result.failure:
             self.fail_with_errors(result)
-
-    def _contact_exists(self, email: str) -> bool:
-        fetch_result = FetchBrevoContact(identifier=email, identifier_type="email_id")
-        if fetch_result.failure and fetch_result.status_code != 404:
-            self.fail_with_errors(fetch_result)
-        return fetch_result.success

@@ -5,7 +5,6 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from ..forms import ManifesteSignatureForm
-from ..models import ManifesteSignature
 from ..tasks import upsert_manifeste_signatory_task
 from ..utils.training_ambassador_refusal import refusal_reason
 
@@ -62,7 +61,7 @@ def new_workshop_request(request):
 
 
 def new_manifeste_signature(request):
-    return render(request, MANIFESTE_TEMPLATE, {"form": ManifesteSignatureForm()})
+    return _render_manifeste_signature_form(request)
 
 
 @require_POST
@@ -74,9 +73,10 @@ def create_manifeste_signature(request):
             "Des erreurs empêchent la validation du formulaire, "
             "merci de les corriger et de réessayer à nouveau.",
         )
-        return render(request, MANIFESTE_TEMPLATE, {"form": form})
+        return _render_manifeste_signature_form(request, data=request.POST)
 
-    ManifesteSignature.objects.create()
+    form.save()
+    request.session["manifeste_newsletter_consent"] = form.cleaned_data["newsletter_consent"]
     if settings.BREVO_SYNC_ENABLED and form.cleaned_data["newsletter_consent"]:
         upsert_manifeste_signatory_task.delay(
             first_name=form.cleaned_data["first_name"],
@@ -87,12 +87,26 @@ def create_manifeste_signature(request):
     return redirect("show_manifeste_signature")
 
 
+def _render_manifeste_signature_form(request, data=None):
+    """The page holds the form twice, for small and large screens: each needs ids of its own for
+    its labels to name its fields."""
+    return render(
+        request,
+        MANIFESTE_TEMPLATE,
+        {
+            "form": ManifesteSignatureForm(data=data),
+            "mobile_form": ManifesteSignatureForm(data=data, auto_id="mobile_%s"),
+        },
+    )
+
+
 def show_manifeste_signature(request):
     manifeste_url = f"{settings.SITE_URL}/notre-manifeste/"
     return render(
         request,
         "coalition/show_manifeste_signature.html",
         {
-            "linkedin_share_url": f"https://www.linkedin.com/sharing/share-offsite/?url={manifeste_url}"
+            "linkedin_share_url": f"https://www.linkedin.com/sharing/share-offsite/?url={manifeste_url}",
+            "newsletter_consent": request.session.get("manifeste_newsletter_consent", False),
         },
     )

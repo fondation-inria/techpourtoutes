@@ -4,6 +4,8 @@ from typing import NamedTuple
 from django.conf import settings
 from phonenumber_field.phonenumber import PhoneNumber
 
+from techpourtoutes.models import ManifesteSignature, User
+
 BREVO_MULTIPLE_CHOICE_FIELDS = {"civility", "structure_type", "engagements"}
 
 FIELD_TO_BREVO_ATTR = {
@@ -47,19 +49,24 @@ _ROLES = {
     "is_approved_training_ambassador": _Role(
         "BREVO_TRAINING_AMBASSADOR_LIST_ID", "Ambassadrice TPT"
     ),
-    "is_beneficiary": _Role("BREVO_BENEFICIARY_LIST_ID", "Beneficiaire TPT"),
+    "is_beneficiary": _Role("BREVO_BENEFICIARY_LIST_ID", "Bénéficiaire TPT"),
 }
+
+MANIFESTE_SIGNATORY_TYPE = "Signataire manifeste"
 
 
 def brevo_attributes_for(instance) -> dict | None:
-    """One contact per account, typed by every role she holds."""
-    roles = _held_roles(instance)
-    if not roles:
+    """One contact per account, typed by every role she holds, and as a signatory of the
+    manifeste if she is one."""
+    types = _role_types(instance)
+    if not types:
         return None
+    if ManifesteSignature.objects.filter(email=instance.email).exists():
+        types.append(MANIFESTE_SIGNATORY_TYPE)
     return {
         **_attributes_from(instance, FIELDS),
         **_phone_attributes(instance),
-        "TYPES_DE_CONTACT": [role.contact_type for role in roles],
+        "TYPES_DE_CONTACT": types,
     }
 
 
@@ -71,8 +78,26 @@ def brevo_attributes_for_manifeste_signatory(
         FIELD_TO_BREVO_ATTR["first_name"]: first_name,
         FIELD_TO_BREVO_ATTR["last_name"]: last_name,
         FIELD_TO_BREVO_ATTR["structure_name"]: structure_name,
-        "TYPES_DE_CONTACT": [_ROLES["is_pro"].contact_type],
+        **brevo_types_for_manifeste_signatory(email=email),
     }
+
+
+def brevo_types_for_manifeste_signatory(*, email) -> dict:
+    """Types the app no longer sends are lost: the roles of her account, if any, go along."""
+    account = User.objects.filter(email=email).first()
+    roles = _role_types(account) if account else []
+    return {"TYPES_DE_CONTACT": [*roles, MANIFESTE_SIGNATORY_TYPE]}
+
+
+def with_unmanaged_types(attributes, contact) -> dict:
+    """The types sent replace those on file: send along the ones the team sets by hand in Brevo
+    (« Partenaire TpT »…), which the app knows nothing of."""
+    on_file = getattr(contact.attributes, "TYPES_DE_CONTACT", None) or []
+    if isinstance(on_file, str):
+        on_file = on_file.split(",")
+    managed = {role.contact_type for role in _ROLES.values()} | {MANIFESTE_SIGNATORY_TYPE}
+    unmanaged = [name.strip() for name in on_file if name.strip() not in managed]
+    return {**attributes, "TYPES_DE_CONTACT": [*unmanaged, *attributes["TYPES_DE_CONTACT"]]}
 
 
 def brevo_attributes_for_upcoming_feature_notification(*, email) -> dict:
@@ -95,8 +120,15 @@ def brevo_list_ids_left_by(instance) -> set[int]:
 
 
 def brevo_role_list_ids() -> set[int]:
-    """The lists of every role, held or not."""
+    """The lists of every role, held or not: her contact may still be in the list of a role she
+    left without Brevo being told, as the pros migration 0091 made training ambassadors."""
     return _list_ids(_ROLES.values())
+
+
+def brevo_newsletter_list_ids() -> set[int]:
+    """The lists she leaves when she opts out or deletes her account: her roles', and that of the
+    manifeste she may have signed."""
+    return brevo_role_list_ids() | ({settings.BREVO_MANIFESTE_LIST_ID} - {0})
 
 
 # ------------------- private -------------------
@@ -104,6 +136,10 @@ def brevo_role_list_ids() -> set[int]:
 
 def _held_roles(instance):
     return [role for flag, role in _ROLES.items() if getattr(instance, flag)]
+
+
+def _role_types(instance) -> list[str]:
+    return [role.contact_type for role in _held_roles(instance)]
 
 
 def _list_ids(roles) -> set[int]:

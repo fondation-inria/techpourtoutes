@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -120,3 +121,49 @@ def test_sync_brevo_contact_puts_an_account_with_two_roles_in_both_lists(
 
     assert mock_brevo_client.upsert_contact.call_args.kwargs["list_ids"] == [43, 77]
     mock_brevo_client.remove_contact_from_list.assert_not_called()
+
+
+def _contact_on_file():
+    return SimpleNamespace(
+        list_ids=[], attributes=SimpleNamespace(TYPES_DE_CONTACT=["Prospect mécène TPT"])
+    )
+
+
+def _types_sent(client):
+    return client.upsert_contact.call_args.kwargs["attributes"]["TYPES_DE_CONTACT"]
+
+
+@pytest.mark.django_db
+def test_sync_brevo_contact_keeps_the_types_set_by_hand(pro, mock_brevo_client):
+    mock_brevo_client.get_contact.return_value = _contact_on_file()
+
+    SyncBrevoContact(instance=pro)
+
+    assert _types_sent(mock_brevo_client) == ["Prospect mécène TPT", "Coalition TPT"]
+
+
+@pytest.mark.django_db
+def test_sync_brevo_contact_finds_by_email_a_contact_the_team_added(pro, mock_brevo_client):
+    """She had no account yet: her contact does not carry its id."""
+
+    def get_contact(*, identifier, identifier_type="ext_id"):
+        if identifier_type == "ext_id":
+            raise ApiError(status_code=404, body={})
+        assert identifier == pro.email
+        return _contact_on_file()
+
+    mock_brevo_client.get_contact.side_effect = get_contact
+
+    SyncBrevoContact(instance=pro)
+
+    assert _types_sent(mock_brevo_client) == ["Prospect mécène TPT", "Coalition TPT"]
+
+
+@pytest.mark.django_db
+def test_sync_brevo_contact_sends_nothing_when_it_cannot_read_the_types(pro, mock_brevo_client):
+    mock_brevo_client.get_contact.side_effect = ApiError(status_code=503, body={})
+
+    result = SyncBrevoContact(instance=pro)
+
+    assert result.failed_with_transient_error
+    mock_brevo_client.upsert_contact.assert_not_called()

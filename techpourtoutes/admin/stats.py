@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from techpourtoutes.models import (
@@ -55,22 +56,23 @@ def pro_stats():
 
 
 def manifeste_stats():
+    """Signing up is signing the manifeste too: an address found on both sides counts once in the
+    total, where it first signed."""
     since = timezone.now() - timedelta(days=STATS_PERIOD_DAYS)
-    page = _stat("Signatures sur la page", ManifesteSignature.objects.all(), since)
-    pros = _stat("Inscriptions pro", Pro.all_objects.all(), since)
-    training_ambassadors = _stat(
-        "Inscriptions ambassadrices étudiantes",
-        TrainingAmbassador.all_objects.filter(manifesto_signed_at__isnull=False),
-        since,
-    )
-    breakdown = [page, pros, training_ambassadors]
+    signatures = ManifesteSignature.objects.all()
+    adherents = User.objects.filter(manifesto_signed_at__isnull=False)
+    on_the_page = _stat("", signatures.exclude(_already(adherents)), since)
+    by_signing_up = _stat("", adherents.exclude(_already(signatures)), since)
     return {
         "total": {
-            "label": "Signatures du manifeste",
-            "total": sum(stat["total"] for stat in breakdown),
-            "recent": sum(stat["recent"] for stat in breakdown),
+            "label": "Nombre de signatures totales du manifeste",
+            "total": on_the_page["total"] + by_signing_up["total"],
+            "recent": on_the_page["recent"] + by_signing_up["recent"],
         },
-        "breakdown": breakdown,
+        "breakdown": [
+            _stat("Signatures via la page manifeste", signatures, since),
+            _stat("Signataires engagées ensuite", adherents.filter(_already(signatures)), since),
+        ],
     }
 
 
@@ -80,6 +82,11 @@ def school_stats():
 
 def formation_stats():
     return {"total": _count("Formations", Formation.objects.all())}
+
+
+def _already(queryset):
+    """Whether the same address is in `queryset`, from an earlier date."""
+    return Exists(queryset.filter(email=OuterRef("email"), created_at__lt=OuterRef("created_at")))
 
 
 def _stat(label, queryset, since):

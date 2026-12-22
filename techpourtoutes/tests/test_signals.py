@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pytest
 from billiard.exceptions import WorkerLostError
@@ -7,7 +7,13 @@ from django.core.management.sql import emit_post_migrate_signal
 from django.db import connection, transaction
 from django.test import override_settings
 
-from techpourtoutes.models import LegalRepresentativeAuthorization, Pro, TrainingAmbassador, User
+from techpourtoutes.models import (
+    LegalRepresentativeAuthorization,
+    ManifesteSignature,
+    Pro,
+    TrainingAmbassador,
+    User,
+)
 from techpourtoutes.signals import legal_representative_authorization_signed
 from techpourtoutes.tasks import import_apec_job_postings_task
 
@@ -53,7 +59,7 @@ def test_pre_delete_signal_dispatches_delete_task_after_commit(pro, mock_tasks):
         pro.delete()
         delete_task.delay.assert_not_called()
 
-    delete_task.delay.assert_called_once_with(ext_id=pro_pk, list_ids=[42, 43, 77])
+    delete_task.delay.assert_called_once_with(ext_id=pro_pk, list_ids=[16, 42, 43, 77])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -107,7 +113,7 @@ def test_opt_out_transition_dispatches_delete(pro, mock_tasks):
         reloaded.brevo_sync_enabled = False
         reloaded.save()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[16, 42, 43, 77])
     upsert_task.delay.assert_not_called()
 
 
@@ -124,7 +130,7 @@ def test_opt_out_delete_dispatched_only_once_across_saves(pro, mock_tasks):
         reloaded.save()
         reloaded.save()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[16, 42, 43, 77])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -283,7 +289,7 @@ def test_deleting_her_account_dispatches_the_deletion_of_her_contact(pro, mock_t
 
     User.objects.get(pk=pro.pk).delete()
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[16, 42, 43, 77])
 
 
 @pytest.mark.django_db(transaction=True)
@@ -300,8 +306,69 @@ def test_deleting_her_account_takes_her_contact_out_of_the_lists_of_roles_she_le
     User.objects.get(pk=training_ambassador.pk).delete()
 
     delete_task.delay.assert_called_once_with(
-        ext_id=str(training_ambassador.pk), list_ids=[42, 43, 77]
+        ext_id=str(training_ambassador.pk), list_ids=[16, 42, 43, 77]
     )
+
+
+@pytest.fixture
+def manifeste_unsubscription():
+    with patch("techpourtoutes.signals.unsubscribe_manifeste_signatory_task") as task:
+        yield task
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("newsletter", [True, False])
+def test_an_account_created_without_the_newsletter_leaves_the_manifeste_list(
+    valid_pro_model_data, manifeste_unsubscription, newsletter
+):
+    """She may have signed the manifeste, newsletter included, before signing up."""
+    email = valid_pro_model_data["email"]
+
+    pro = Pro(username=email, brevo_sync_enabled=newsletter, **valid_pro_model_data)
+    pro.save()
+    pro.save()
+
+    assert manifeste_unsubscription.delay.mock_calls == ([] if newsletter else [call(email)])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_opting_out_leaves_the_manifeste_list(pro, manifeste_unsubscription):
+    reloaded = User.objects.get(pk=pro.pk)
+    reloaded.brevo_sync_enabled = False
+    reloaded.save()
+
+    manifeste_unsubscription.delay.assert_called_once_with("alice@example.com")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_nobody_leaves_the_manifeste_list_while_brevo_sync_is_off(
+    pro, sign_manifeste, manifeste_unsubscription, settings
+):
+    settings.BREVO_SYNC_ENABLED = False
+    sign_manifeste(pro.email)
+
+    ManifesteSignature.objects.all().delete()
+
+    manifeste_unsubscription.delay.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_deleting_a_signature_leaves_the_manifeste_list(sign_manifeste, manifeste_unsubscription):
+    sign_manifeste("ada@example.com")
+
+    ManifesteSignature.objects.all().delete()
+
+    manifeste_unsubscription.delay.assert_called_once_with("ada@example.com")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_deleting_an_account_deletes_the_signature_of_its_address(pro, sign_manifeste):
+    sign_manifeste(pro.email)
+    sign_manifeste("grace@example.com")
+
+    Pro.objects.filter(pk=pro.pk).delete()
+
+    assert ManifesteSignature.objects.get().email == "grace@example.com"
 
 
 @pytest.mark.django_db

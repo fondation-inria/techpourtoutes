@@ -1,8 +1,14 @@
 from brevo import Brevo
+from brevo.contacts.types.remove_contact_from_list_request_body_emails import (
+    RemoveContactFromListRequestBodyEmails,
+)
 from brevo.contacts.types.remove_contact_from_list_request_body_ext_ids import (
     RemoveContactFromListRequestBodyExtIds,
 )
 from django.conf import settings
+
+# The most Brevo returns at once.
+LIST_PAGE_SIZE = 500
 
 
 class BrevoClient:
@@ -35,14 +41,24 @@ class BrevoClient:
             list_ids=[list_id],
         )
 
-    def delete_contact(self, *, ext_id: str):
-        return self.client.contacts.delete_contact(ext_id, identifier_type="ext_id")
+    def delete_contact(self, *, ext_id: str | None = None, email: str | None = None):
+        if ext_id:
+            return self.client.contacts.delete_contact(ext_id, identifier_type="ext_id")
+        return self.client.contacts.delete_contact(email, identifier_type="email_id")
 
     def get_contact(self, *, identifier: str, identifier_type: str = "ext_id"):
         return self.client.contacts.get_contact_info(identifier, identifier_type=identifier_type)
 
-    def remove_contact_from_list(self, *, ext_id: str, list_id: int):
-        return self.client.contacts.remove_contact_from_list(
-            list_id,
-            request=RemoveContactFromListRequestBodyExtIds(ext_ids=[ext_id]),
+    def get_contacts_from_list(self, *, list_id: int, offset: int):
+        return self.client.contacts.get_contacts_from_list(
+            list_id, limit=LIST_PAGE_SIZE, offset=offset
         )
+
+    def remove_contact_from_list(
+        self, *, list_id: int, ext_id: str | None = None, email: str | None = None
+    ):
+        if ext_id:
+            request = RemoveContactFromListRequestBodyExtIds(ext_ids=[ext_id])
+        else:
+            request = RemoveContactFromListRequestBodyEmails(emails=[email])
+        return self.client.contacts.remove_contact_from_list(list_id, request=request)

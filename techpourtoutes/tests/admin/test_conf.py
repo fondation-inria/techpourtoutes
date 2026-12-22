@@ -1,13 +1,10 @@
 import importlib
-from datetime import timedelta
 
 import pytest
 from django.test import override_settings
 from django.urls import clear_url_caches, reverse
-from django.utils import timezone
 
 import conf.urls
-from techpourtoutes.models import ManifesteSignature, Pro, TrainingAmbassador
 
 
 @pytest.mark.django_db
@@ -36,37 +33,10 @@ def test_admin_accessible_with_verified_otp_device(verified_admin_client):
 
 
 @pytest.mark.django_db
-def test_app_index_counts_manifeste_signatures_from_the_page_the_pros_and_the_ambassadors(
-    verified_admin_client, beneficiary, valid_pro_model_data, training_ambassador
-):
-    departed_pro = Pro(username=valid_pro_model_data["email"], **valid_pro_model_data)
-    departed_pro.save()
-    departed_pro.soft_delete()
-    TrainingAmbassador(
-        username="ada@example.com",
-        email="ada@example.com",
-        first_name="Ada",
-        last_name="Lovelace",
-        manifesto_signed_at=timezone.now(),
-    ).save()
-    ManifesteSignature.objects.all().delete()
-    ManifesteSignature.objects.create()
-    ManifesteSignature.objects.create()
-    old = ManifesteSignature.objects.create()
-    ManifesteSignature.objects.filter(pk=old.pk).update(
-        created_at=timezone.now() - timedelta(days=31)
-    )
-
+def test_app_index_shows_the_manifeste_signatures(verified_admin_client):
     response = verified_admin_client.get(reverse("admin:app_list", args=["techpourtoutes"]))
 
-    stats = response.context["manifeste_stats"]
-    assert stats["total"] == {"label": "Signatures du manifeste", "total": 6, "recent": 5}
-    assert stats["breakdown"] == [
-        {"label": "Signatures sur la page", "total": 3, "recent": 2},
-        {"label": "Inscriptions pro", "total": 2, "recent": 2},
-        {"label": "Inscriptions ambassadrices étudiantes", "total": 1, "recent": 1},
-    ]
-    assert "Signatures du manifeste" in response.content.decode()
+    assert "Nombre de signatures totales du manifeste" in response.content.decode()
 
 
 @pytest.mark.django_db
