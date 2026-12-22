@@ -18,7 +18,11 @@ from redis.backoff import ExponentialBackoff
 from redis.retry import Retry
 
 from techpourtoutes.utils import object_storage
-from techpourtoutes.utils.environment import email_subject_prefix, review_app_name
+from techpourtoutes.utils.environment import (
+    email_subject_prefix,
+    review_app_name,
+    sentry_environment,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -97,6 +101,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "techpourtoutes.middleware.sentry_context",
     "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -359,11 +364,16 @@ if SENTRY_DSN:
             # neither on its own (`level`) nor along an event (`breadcrumb_level`).
             LoggingIntegration(level=None, event_level=logging.ERROR, breadcrumb_level=None),
         ],
+        environment=sentry_environment(APP_NAME),
+        # Scalingo's deployed commit; without it, the SDK looks for one itself.
+        release=env("CONTAINER_VERSION", default=None),
         before_send=mask_url_token,
         attach_stacktrace=False,
         # Sentry collects all of this by default, and part of our users are minors: it gets
-        # neither their identity, their cookies nor the forms they send. The local variables of
-        # a stack trace are cut too, as they hold the same data.
+        # neither their identity, their cookies nor the forms they send (`sentry_context` only
+        # gives the pk and the roles of the account). A local variable of a stack trace only
+        # keeps its value when its name says it holds a pk, a slug, a step or a status: the
+        # others may hold the same data, nested where no filter on names reaches.
         data_collection={
             "user_info": False,
             "cookies": {"mode": "off"},
@@ -376,7 +386,10 @@ if SENTRY_DSN:
             "http_bodies": [],
             "database_query_data": False,
             "queues": False,
-            "stack_frame_variables": False,
+            "stack_frame_variables": {
+                "mode": "allowlist",
+                "terms": ["pk", "slug", "step", "status"],
+            },
         },
     )
 

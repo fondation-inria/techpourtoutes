@@ -1,3 +1,4 @@
+import sentry_sdk
 from django.conf import settings
 from django.http import HttpResponsePermanentRedirect
 from django.urls import Resolver404, resolve, reverse
@@ -21,3 +22,25 @@ def _coalition_path(request):
     except Resolver404:
         return reverse("coalition_home")
     return f"{path}?{request.GET.urlencode()}" if request.GET else path
+
+
+ROLES = ("pro", "beneficiary", "training_ambassador")
+
+
+def sentry_context(get_response):
+    """Tells Sentry which account hit an error, by its pk and its roles, never by her email or
+    her name."""
+
+    def middleware(request):
+        if request.user.is_authenticated:
+            sentry_sdk.set_user({"id": str(request.user.pk)})
+        sentry_sdk.set_tag("roles", _roles(request.user))
+        return get_response(request)
+
+    return middleware
+
+
+def _roles(user):
+    if not user.is_authenticated:
+        return "anonymous"
+    return ",".join(role for role in ROLES if getattr(user, f"is_{role}")) or "none"

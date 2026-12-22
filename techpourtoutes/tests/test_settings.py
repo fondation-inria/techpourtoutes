@@ -46,6 +46,8 @@ def sentry_items():
             "DJANGO_SETTINGS_MODULE": "conf.settings",
             "SENTRY_DSN": "https://public@o1.ingest.de.sentry.io/2",
             "ALLOWED_HOSTS": "testserver",
+            "APP": "techpourtoutes-staging-pr575",
+            "CONTAINER_VERSION": "deployed-commit",
         },
         capture_output=True,
         text=True,
@@ -80,20 +82,53 @@ def test_sentry_receives_no_personal_data_of_a_failing_request(sentry_items):
         assert personal not in request
 
 
+def test_sentry_receives_the_environment_and_the_release(sentry_items):
+    event = _sentry_event(sentry_items, "view failed")
+
+    assert event["environment"] == "review"
+    assert event["release"] == "deployed-commit"
+
+
+def test_sentry_receives_the_roles_of_the_visitor(sentry_items):
+    event = _sentry_event(sentry_items, "view failed")
+
+    assert event["tags"]["roles"] == "anonymous"
+
+
+def test_sentry_receives_only_the_allowed_local_variables_of_a_failing_view(sentry_items):
+    event = _sentry_event(sentry_items, "view failed")
+
+    assert _frames(event)[-1]["vars"] == {
+        "request": "'[Filtered]'",
+        "token": "'[Filtered]'",
+        "event_pk": "'local-pk'",
+        "slug": "'local-slug'",
+        "step": "'local-step'",
+        "status": "'local-status'",
+        "email": "'[Filtered]'",
+    }
+
+
 @pytest.mark.parametrize("message", ["view failed", "task failed"])
-def test_sentry_receives_a_stack_trace_without_its_local_variables(sentry_items, message):
-    event = _sentry_event(sentry_items, message)
+def test_sentry_receives_no_personal_data_in_the_local_variables(sentry_items, message):
+    frames = _frames(_sentry_event(sentry_items, message))
 
-    frames = event["exception"]["values"][-1]["stacktrace"]["frames"]
     assert frames
-    assert not any("vars" in frame for frame in frames)
+    variables = json.dumps([frame.get("vars") for frame in frames])
+    for personal in ("body-", "cookie-", "-token", "203.0.113", "-email"):
+        assert personal not in variables
 
 
-def test_sentry_receives_a_failing_task_without_its_arguments(sentry_items):
+def test_sentry_receives_a_failing_task_without_its_arguments_but_its_pks(sentry_items):
     event = _sentry_event(sentry_items, "task failed")
 
     assert event["transaction"].endswith("failing_task")
-    assert "task-argument" not in json.dumps(event["extra"])
+    assert "task-" not in json.dumps(event["extra"])
+    assert _frames(event)[-1]["vars"] == {"beneficiary_pk": "'task-pk'", "email": "'[Filtered]'"}
+
+
+def _frames(event):
+    return event["exception"]["values"][-1]["stacktrace"]["frames"]
 
 
 def test_sentry_receives_an_error_log_as_an_event_without_stack_trace(sentry_items):

@@ -27,11 +27,14 @@ class RecordingTransport(Transport):
 
 @csrf_exempt
 def failing_view(request, token):
+    # Only there to be read in the stack trace.
+    event_pk, slug, step, status = "local-pk", "local-slug", "local-step", "local-status"  # noqa: F841
+    email = "local-email"  # noqa: F841
     raise ValueError("view failed")
 
 
 @shared_task
-def failing_task(beneficiary_pk):
+def failing_task(beneficiary_pk, email):
     raise ValueError("task failed")
 
 
@@ -59,10 +62,13 @@ def request_failing_view():
 if __name__ == "__main__":
     django.setup()
     settings.ROOT_URLCONF = urlconf
+    # The request carries a session cookie, which a database session would look up in a database
+    # this process does not have.
+    settings.SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
     transport = sentry_sdk.get_client().transport = RecordingTransport()
 
     request_failing_view()
-    failing_task.apply(kwargs={"beneficiary_pk": "task-argument"}, throw=False)
+    failing_task.apply(kwargs={"beneficiary_pk": "task-pk", "email": "task-email"}, throw=False)
     logger = logging.getLogger("techpourtoutes.management.commands")
     logger.info("import started")
     logger.error("import failed: %s", "no answer")
