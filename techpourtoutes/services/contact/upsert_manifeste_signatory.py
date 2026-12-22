@@ -26,7 +26,7 @@ class UpsertManifesteSignatory(BaseService):
             )
         else:
             result = UpsertBrevoContact(
-                list_id=settings.BREVO_MANIFESTE_LIST_ID, attributes=attributes
+                list_ids=[settings.BREVO_MANIFESTE_LIST_ID], attributes=attributes
             )
         if result.failure:
             self.fail_with_errors(result)

@@ -9,6 +9,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from techpourtoutes.models import (
+    Beneficiary,
     Event,
     Formation,
     JobPosting,
@@ -17,7 +18,6 @@ from techpourtoutes.models import (
     Pro,
     TrainingExperience,
 )
-from techpourtoutes.models.beneficiary import Beneficiary
 from techpourtoutes.models.makeuse_project import IMAGE_PREFIX
 from techpourtoutes.utils.school_year import (
     current_school_year_end_date,

@@ -29,6 +29,16 @@ def test_beneficiary_welcome_sends_email(beneficiary):
 
 
 @pytest.mark.django_db
+@override_settings(BENEFICIARY_BOOKING_URL="https://example.test/rdv?a=1&b=2")
+def test_beneficiary_welcome_links_to_the_booking_page(beneficiary):
+    BeneficiaryMailer.welcome(beneficiary=beneficiary)
+
+    message = mail.outbox[0]
+    assert "https://example.test/rdv?a=1&b=2" in message.body
+    assert 'href="https://example.test/rdv?a=1&amp;b=2"' in message.alternatives[0].content
+
+
+@pytest.mark.django_db
 def test_beneficiary_welcome_attaches_its_brevo_tags(beneficiary):
     BeneficiaryMailer.welcome(beneficiary=beneficiary)
 

@@ -1,0 +1,7 @@
+{% load politeness %}
+<c-patterns.funnel_step post_url="{% url 'create_training_ambassador_role' %}" title="{% politeness "Voulez-vous" "Veux-tu" %} devenir ambassadrice&nbsp;?" submit_label="Devenir ambassadrice">
+    {% include "program/funnels/partials/fields/training_ambassador.html" %}
+    <c-slot name="footer">
+        {% include "program/partials/training_ambassador_description.html" with collapsible=True %}
+    </c-slot>
+</c-patterns.funnel_step>

@@ -3,7 +3,7 @@ from django.utils import timezone
 from fpdf import FPDF
 from fpdf.enums import Align, XPos, YPos
 
-_LOGO = "images/techpourtoutes-logo-new-beneficiary.png"
+_LOGO = "images/techpourtoutes-logo-new-program.png"
 _GREY = (107, 114, 128)
 
 

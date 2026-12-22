@@ -21,7 +21,7 @@ def test_subscribe_adds_the_email_to_the_legal_representatives_list(settings):
         result = SubscribeLegalRepresentativeToNewsletter(email="marie.petit@example.com")
 
     assert result.success is True
-    upsert.assert_called_once_with(list_id=21, attributes={"EMAIL": "marie.petit@example.com"})
+    upsert.assert_called_once_with(list_ids=[21], attributes={"EMAIL": "marie.petit@example.com"})
 
 
 @pytest.mark.django_db

@@ -16,6 +16,7 @@ from phonenumber_field.modelfields import PhoneNumberField
 from techpourtoutes.validators import POSTAL_CODE_VALIDATOR
 
 from .base import BaseModel
+from .roles import BeneficiaryRole, ProRole, TrainingAmbassadorRole
 
 LOGIN_TOKEN_TTL = timedelta(hours=1)
 VERIFICATION_CODE_TTL = timedelta(minutes=15)
@@ -28,7 +29,23 @@ class ActiveUserManager(UserManager):
         return super().get_queryset().filter(is_active=True)
 
 
-class User(BaseModel, AbstractUser):
+class RoleManager(UserManager):
+    """The accounts holding a role, its flag named: the active ones only, unless told otherwise."""
+
+    def __init__(self, role_flag, *, active_only=True):
+        super().__init__()
+        self.role_flag = role_flag
+        self.active_only = active_only
+
+    def get_queryset(self):
+        queryset = super().get_queryset().filter(**{self.role_flag: True})
+        return queryset.filter(is_active=True) if self.active_only else queryset
+
+
+class User(BaseModel, ProRole, TrainingAmbassadorRole, BeneficiaryRole, AbstractUser):
+    """One account per person. A role is a flag and the fields that go with it, gathered from its
+    mixin: an account may hold several, or none."""
+
     class Civility(models.TextChoices):
         MADAME = "Madame", _("Madame")
         MONSIEUR = "Monsieur", _("Monsieur")
@@ -43,6 +60,10 @@ class User(BaseModel, AbstractUser):
     )
     civility = models.CharField(
         max_length=10, choices=Civility.choices, blank=True, verbose_name=_("civilité")
+    )
+    birth_date = models.DateField(null=True, blank=True, verbose_name=_("date de naissance"))
+    manifesto_signed_at = models.DateTimeField(
+        null=True, blank=True, verbose_name=_("a adhéré au manifeste le")
     )
     login_token_hash = models.CharField(
         max_length=64,
@@ -130,6 +151,11 @@ class User(BaseModel, AbstractUser):
         super().save(*args, **kwargs)
 
     @property
+    def has_training_path(self):
+        """Beneficiaries and training ambassadors keep their training, year by year."""
+        return self.is_beneficiary or self.is_training_ambassador
+
+    @property
     def full_name(self):
         return f"{self.first_name} {self.last_name.upper()}".strip()
 
@@ -137,7 +163,7 @@ class User(BaseModel, AbstractUser):
         plaintext = secrets.token_urlsafe(32)
         self.login_token_hash = _hash_token(plaintext)
         self.login_token_expires_at = timezone.now() + LOGIN_TOKEN_TTL
-        self.save()
+        self.save(update_fields=["login_token_hash", "login_token_expires_at"])
         return plaintext
 
     @classmethod
@@ -191,7 +217,7 @@ class User(BaseModel, AbstractUser):
         setattr(self, hash_field, _hash_token(code))
         setattr(self, expires_field, timezone.now() + VERIFICATION_CODE_TTL)
         setattr(self, attempts_field, 0)
-        self.save()
+        self.save(update_fields=[hash_field, expires_field, attempts_field])
         return code
 
     def _consume_verification_code(
@@ -225,7 +251,7 @@ class User(BaseModel, AbstractUser):
             self._reset_code_state(
                 hash_field=hash_field, expires_field=expires_field, attempts_field=attempts_field
             )
-        self.save()
+        self.save(update_fields=[hash_field, expires_field, attempts_field])
 
     def _reset_code_state(
         self, *, hash_field: str, expires_field: str, attempts_field: str
@@ -253,6 +279,8 @@ class User(BaseModel, AbstractUser):
         return f"{reverse('show_user_email_verification')}?{urlencode({'token': token})}"
 
     def soft_delete(self):
+        self._forget_beneficiary_data()
+        self.birth_date = None
         self.is_active = False
         self.set_unusable_password()
         self.first_name = "Prénom"
@@ -269,7 +297,67 @@ class User(BaseModel, AbstractUser):
         self.jobirl_user_id = None
         self.jobirl_user_token = ""
         self.faveod_id = None
+        self.discord_user_id = None
         self.save()
+
+
+class Pro(User):
+    """The accounts holding the pro role: their admin pages, and how one is created."""
+
+    objects = RoleManager("is_pro")
+    all_objects = RoleManager("is_pro", active_only=False)
+
+    class Meta:
+        proxy = True
+        verbose_name = _("pro")
+        verbose_name_plural = _("pros")
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.is_pro = True
+            self.set_unusable_password()
+        super().save(*args, **kwargs)
+
+
+class TrainingAmbassador(User):
+    """The accounts holding the training ambassador role: their admin pages, and how one is
+    created."""
+
+    objects = RoleManager("is_training_ambassador")
+    all_objects = RoleManager("is_training_ambassador", active_only=False)
+
+    class Meta:
+        proxy = True
+        verbose_name = _("ambassadrice étudiante")
+        verbose_name_plural = _("ambassadrices étudiantes")
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.is_training_ambassador = True
+            self.training_ambassador_status = (
+                self.training_ambassador_status or self.TrainingAmbassadorStatus.PENDING
+            )
+            self.set_unusable_password()
+        super().save(*args, **kwargs)
+
+
+class Beneficiary(User):
+    """The accounts holding the beneficiary role: their admin pages, and how one is created."""
+
+    objects = RoleManager("is_beneficiary")
+    all_objects = RoleManager("is_beneficiary", active_only=False)
+
+    class Meta:
+        proxy = True
+        verbose_name = _("bénéficiaire")
+        verbose_name_plural = _("bénéficiaires")
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.is_beneficiary = True
+            self.set_unusable_password()
+            self.civility = User.Civility.MADAME
+        super().save(*args, **kwargs)
 
 
 def _hash_token(plaintext: str) -> str:

@@ -1,4 +1,4 @@
-<c-vars name="" variant="svg" class="" />
+<c-vars name="" variant="svg" class="" alt=None />
 {% load static %}
 
 {% if name and variant == "svg" %}
@@ -7,5 +7,5 @@
         <use href="{% static 'svg/sprite.svg' %}#{{ name }}" />
     </svg>
 {% elif name %}
-    <img class="{{ class }}" src="{% static 'images/'|add:name|add:'.webp' %}" alt="{{ name }}" loading="lazy" decoding="async">
+    <img class="{{ class }}" src="{% static 'images/'|add:name|add:'.webp' %}" alt="{{ alt|default_if_none:name }}" loading="lazy" decoding="async">
 {% endif %}

@@ -16,7 +16,7 @@ def test_create_upcoming_feature_notification_upserts_the_contact_into_the_given
         result = CreateUpcomingFeatureNotification(email="hedy@example.com", list_id=list_id)
 
     assert result.success
-    assert upsert.call_args.kwargs["list_id"] == list_id
+    assert upsert.call_args.kwargs["list_ids"] == [list_id]
 
 
 def test_create_upcoming_feature_notification_skips_a_list_left_unset():

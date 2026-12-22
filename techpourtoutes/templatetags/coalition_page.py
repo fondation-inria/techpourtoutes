@@ -12,8 +12,8 @@ URL_COALITION_NAMES = {pattern.name for pattern in coalition_urlpatterns}
 
 @register.simple_tag(takes_context=True)
 def is_coalition_page(context, path=None):
-    if path is None and "is_pro" in context:
-        return bool(context["is_pro"])
+    if path is None and "is_beneficiary" in context:
+        return not context["is_beneficiary"]
     url_match = _resolve_url_match(context, path)
     return url_match is not None and url_match.url_name in URL_COALITION_NAMES
 

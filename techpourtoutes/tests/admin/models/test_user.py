@@ -47,3 +47,16 @@ def test_user_changelist_search_and_date_filter(verified_admin_client, pros):
         reverse(USER_CHANGELIST), {"created_at__gte": "2000-01-01 00:00:00+00:00"}
     )
     assert dated.status_code == 200
+
+
+@pytest.mark.django_db
+def test_user_page_warns_that_deactivating_her_removes_her_from_discord(
+    verified_admin_client, training_ambassador
+):
+    training_ambassador.discord_user_id = 1234
+    training_ambassador.save()
+    url = reverse("admin:techpourtoutes_user_change", args=[training_ambassador.pk])
+
+    content = verified_admin_client.get(url).content.decode()
+
+    assert "retiré du serveur Discord" in content

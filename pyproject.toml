@@ -10,21 +10,21 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-  "brevo-python>=5.1",
+  "brevo-python>=5.2",
   "celery[redis]>=5.7",
   "defusedxml>=0.7.1",
   "django>=6.1.4",
   "django-anymail[brevo]>=15.3",
   "django-axes>=9.1",
-  "django-cotton>=2.9",
+  "django-cotton>=2.10",
   "django-environ>=0.14",
   "django-extensions>=4.1",
-  "django-otp>=1.8",
+  "django-otp>=1.8.1",
   "django-phonenumber-field>=9",
   "django-simple-history>=3.13",
   "django-storages[s3]>=1.14.6",
   "django-tailwind-cli>=4.10.1",
-  "django-waffle>=5",
+  "django-waffle>=6",
   "fpdf2>=2.9",
   "gunicorn>=27.0.1",
   "httpx>=0.28.1",
@@ -35,21 +35,21 @@ dependencies = [
   "phonenumberslite>=9.0.45",
   "psycopg2>=2.9.12,<2.9.13",    # 2.9.13 ships no wheel: building it needs pg_config
   "redis>=8.2",
-  "sentry-sdk>=3.0.2",
+  "sentry-sdk>=3.1",
   "whitenoise[brotli]>=6.12",
 ]
 
 [dependency-groups]
 dev = [
-  "moto[s3]>=5.2.6",
+  "moto[s3]>=5.2.7",
   "pre-commit>=4.7",
   "pytest>=9.2",
   "pytest-cov>=7.1",
   "pytest-django>=4.14",
   "pytest-httpx>=0.36.2",
   "pytest-playwright>=0.10",
-  "pytest-xdist>=3.8",
-  "ruff>=0.17.6",
+  "pytest-xdist>=3.9",
+  "ruff>=0.17.7",
 ]
 
 [tool.ruff]
