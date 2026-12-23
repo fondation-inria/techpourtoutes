@@ -12,8 +12,11 @@
 
 {# Radios rendered as a row of buttons. Unlike `radio.html` it can announce a change, the way #}
 {# `select.html` does, because the fields it drives are revealed client-side. #}
+{% load form_fields %}
 <c-components.form-fields.base label=label description=description message=message class=class span_label=True>
-    <div role="radiogroup" class="inline-flex flex-wrap">
+    <div role="radiogroup" aria-labelledby="{{ field.auto_id }}_label"
+         {% field_aria field description=description errors=errors message=message variant=variant %}
+         class="inline-flex flex-wrap">
         {% for opt_value, opt_label in field.field.choices %}
             <label class="cursor-pointer">
                 <input
@@ -25,7 +28,8 @@
                     {% if watchable %}@change="$el.dispatchEvent(new CustomEvent('segmented-change', { bubbles: true, detail: { name: '{{ field.html_name|escapejs }}', value: '{{ opt_value|escapejs }}' } }))"{% endif %}
                     class="peer sr-only"
                 />
-                <span class="inline-block border border-neutral-300 px-4 py-2 text-sm text-neutral-950 -ml-px {% if forloop.first %}rounded-l{% endif %}{% if forloop.last %} rounded-r{% endif %} peer-checked:bg-primary/20 peer-checked:border-primary peer-checked:relative peer-focus-visible:outline peer-focus-visible:outline-black {% if field.errors or errors or variant == "error" %}border-error{% endif %}">
+                <span class="relative inline-flex items-center gap-2 border border-black px-4 py-2 text-sm text-neutral-950 -ml-px {% if forloop.first %}rounded-l{% endif %}{% if forloop.last %} rounded-r{% endif %} peer-checked:bg-primary peer-checked:[&>svg]:block peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-black peer-focus-visible:z-10 {% if field.errors or errors or variant == "error" %}border-error{% endif %}">
+                    <c-components.icon name="check" class="hidden h-3 w-3 shrink-0" />
                     {{ opt_label }}
                 </span>
             </label>

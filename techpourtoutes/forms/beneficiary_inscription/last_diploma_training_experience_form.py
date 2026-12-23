@@ -15,11 +15,11 @@ class BeneficiaryLastDiplomaTrainingExperienceForm(BaseTrainingExperienceForm):
     """
 
     period_label = forms.ChoiceField(
-        label=_("En quelle année était-ce ?"),
+        label=_("Quelle était ta dernière année d'étude ?"),
         choices=[("", _("Sélectionner une option")), *school_year_choices(years_forward=0)],
     )
     level = forms.ChoiceField(
-        label=_("Quelle est la dernière année d'études que tu as validée ?"),
+        label=_("Quel était ton niveau d'étude cette année-là ?"),
         choices=level_choices(TrainingExperience.LEVELS),
     )
     school_label = forms.CharField(

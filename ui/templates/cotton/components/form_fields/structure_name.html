@@ -26,6 +26,6 @@
 </template>
 <template x-if="structureType && !['retired', 'jobless', 'school', 'higher_ed'].includes(structureType)">
     <div x-effect="$el.querySelector('input').value = structureType === '{{ structure_type|escapejs }}' ? '{{ name_field.value|default:""|escapejs }}' : ''">
-        <c-components.form_fields.input :field=name_field autocomplete="organization" />
+        <c-components.form_fields.input :field=name_field autocomplete="organization" :required="True" />
     </div>
 </template>

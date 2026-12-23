@@ -21,12 +21,12 @@
 
     <div class="w-full flex flex-wrap items-center justify-between gap-4 mt-1">
         <div class="flex flex-wrap w-full justify-between items-center gap-2">
-            <div class="flex flex-wrap items-center gap-2 flex-1">
-                <c-components.badge label="{{ event.subcategory_label }}" background_color="bg-{{ event.category_color }}-500" />
+            <ul class="flex flex-wrap items-center gap-2 flex-1">
+                <li><c-components.badge label="{{ event.subcategory_label }}" background_color="bg-{{ event.category_color }}-500" /></li>
                 {% if event.location_type == "physical" %}
-                    <c-components.badge label="{{ event.city }}" background_color="bg-neutral-0" />
+                    <li><c-components.badge label="{{ event.city }}" background_color="bg-neutral-0" /></li>
                 {% endif %}
-            </div>
+            </ul>
             {% if is_organizer %}
                 {% if not event.has_ended %}
                     <div class="flex flex-wrap items-center gap-3 -mt-1.5">
@@ -50,53 +50,26 @@
     <div class="w-full flex items-start gap-6 md:mb-4">
         <div class="flex-1 min-w-0">
         <c-components.card>
-            <div class="flex flex-col gap-4 text-sm">
-                <div class="flex gap-3">
-                    <c-components.icon name="organizer" class="w-6 h-6 shrink-0" />
-                    <div>
-                        <p class="font-bold text-lg">Organisateur</p>
-                        <p>{{ event.organizer }}</p>
-                    </div>
-                </div>
-                <div class="flex gap-3">
-                    <c-components.icon name="{% if event.location_type == "online" %}desktop{% else %}location{% endif %}" class="w-6 h-6 shrink-0" />
-                    <div class="min-w-0">
-                        {% if event.location_type == "online" %}
-                            <p class="font-bold text-lg">En ligne</p>
-                            {% if event.online_url %}
-                                <c-components.inline-link href="{{ event.online_url }}" label="{{ event.online_url }}" class="break-all" target="_blank" icon="external-link" rel="noopener noreferrer" />
-                            {% endif %}
-                        {% else %}
-                            <p class="font-bold text-lg">Adresse</p>
-                            <p>{{ event.location_label }}</p>
+            <dl class="flex flex-col gap-4 text-sm">
+                <c-components.description-item icon="organizer" label="Organisateur">{{ event.organizer }}</c-components.description-item>
+                {% if event.location_type == "online" %}
+                    <c-components.description-item icon="desktop" label="En ligne">
+                        {% if event.online_url %}
+                            <c-components.inline-link href="{{ event.online_url }}" label="{{ event.online_url }}" class="break-all" target="_blank" icon="external-link" rel="noopener noreferrer" />
                         {% endif %}
-                    </div>
-                </div>
-                <div class="flex gap-3">
-                    <c-components.icon name="calendar" class="w-6 h-6 shrink-0" />
-                    <div>
-                        <p class="font-bold text-lg">Date{% if event.start_time %} et heure{% endif %}</p>
-                        <p>{{ event.date_range_label }}</p>
-                        {% if event.start_time %}
-                            <p>entre {{ event.start_time|time:"G\hi" }} et {{ event.end_time|time:"G\hi" }}{% if event.time_zone_label %} ({{ event.time_zone_label }}){% endif %}</p>
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="flex gap-3">
-                    <c-components.icon name="euro-solid" class="w-6 h-6 shrink-0" />
-                    <div>
-                        <p class="font-bold text-lg">Tarif</p>
-                        <p>{{ event.price_label }}</p>
-                    </div>
-                </div>
-                <div class="flex gap-3">
-                    <c-components.icon name="clipboard" class="w-6 h-6 shrink-0" />
-                    <div>
-                        <p class="font-bold text-lg">Conditions de participation</p>
-                        <p>{{ event.get_access_type_display }}</p>
-                    </div>
-                </div>
-            </div>
+                    </c-components.description-item>
+                {% else %}
+                    <c-components.description-item icon="location" label="Adresse">{{ event.location_label }}</c-components.description-item>
+                {% endif %}
+                <c-components.description-item icon="calendar" label="Date{% if event.start_time %} et heure{% endif %}">
+                    <p>{{ event.date_range_label }}</p>
+                    {% if event.start_time %}
+                        <p>entre {{ event.start_time|time:"G\hi" }} et {{ event.end_time|time:"G\hi" }}{% if event.time_zone_label %} ({{ event.time_zone_label }}){% endif %}</p>
+                    {% endif %}
+                </c-components.description-item>
+                <c-components.description-item icon="euro-solid" label="Tarif">{{ event.price_label }}</c-components.description-item>
+                <c-components.description-item icon="clipboard" label="Conditions de participation">{{ event.get_access_type_display }}</c-components.description-item>
+            </dl>
         </c-components.card>
         </div>
         {% include "program/partials/event_image.html" with placement="side" letterbox=event.image class="hidden md:block shrink-0 w-1/2" %}

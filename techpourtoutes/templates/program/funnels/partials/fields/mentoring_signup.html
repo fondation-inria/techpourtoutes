@@ -11,8 +11,8 @@
     {% endif %}
     {% if is_minor %}
         <div class="flex flex-col gap-4">
-            <c-components.form_fields.input field=form.legal_representative_name description="exemple : Hedy Lamarr" />
-            <c-components.form_fields.input field=form.legal_representative_email />
+            <c-components.form_fields.input field=form.legal_representative_name description="exemple : Hedy Lamarr" :required="True" />
+            <c-components.form_fields.input field=form.legal_representative_email :required="True" />
         </div>
     {% endif %}
 </div>

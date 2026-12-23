@@ -1,7 +1,7 @@
 <c-vars icon-name="" title="" title_bg="" variant="h1" class="" id="" autofocus=False boxed=False />
 
 {% if variant == "tagline" %}
-    <h2 class="tagline-lines flex flex-col items-start font-serif text-3xl sm:text-5xl font-medium italic text-neutral-0 [&>span]:flex [&>span]:items-center [&>span]:h-(--grid-cell) [&>span]:leading-none [&>span]:bg-neutral-950 [&>span]:px-3 [&>span:nth-child(even)]:ml-25 {{ class }}">
+    <h2 class="tagline-lines flex flex-col items-start font-serif text-3xl sm:text-5xl font-medium italic text-neutral-0 [&>span]:flex [&>span]:items-center [&>span]:h-16 [&>span]:leading-none [&>span]:bg-neutral-950 [&>span]:px-3 [&>span:nth-child(even)]:ml-25 {{ class }}">
         {{ slot }}
     </h2>
 {% elif variant == "intertitre" %}
@@ -15,7 +15,7 @@
         {# `boxed` makes a yellow h2 a rectangle, like a black one. #}
         {% if variant == "h1" or variant == "h2" and title_bg and title_bg != "black" and not boxed %}
             <{{ variant }} {% if id %}id="{{ id }}"{% endif %} class="font-serif font-extrabold italic
-                        {% if variant == "h2" %}text-xl leading-11{% elif title_bg %}text-2xl sm:text-4xl leading-(--grid-cell){% else %}text-3xl text-black leading-[1.4]{% endif %}
+                        {% if variant == "h2" %}text-xl leading-11{% elif title_bg %}text-2xl sm:text-4xl leading-16{% else %}text-3xl text-black leading-[1.4]{% endif %}
             ">
                 {% if title_bg %}
                     <span class="box-decoration-clone {% if title_bg == "blue" %}bg-blue-500 text-neutral-0{% elif title_bg == "green" %}bg-green-500{% else %}bg-yellow-500{% endif %} border-[0.5px] border-neutral-950 rounded-full {% if variant == "h2" %}px-5 py-2{% else %}px-6 py-4.5 sm:py-2.5{% endif %}">{{ title|safe }}</span>

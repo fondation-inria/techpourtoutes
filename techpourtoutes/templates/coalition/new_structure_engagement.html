@@ -2,12 +2,7 @@
 
 <c-layout.base title="Engager ma structure – TechPourToutes" description="Mentorat, événements, ambassadorat, mécénat : découvrez comment votre structure peut s'engager avec TechPourToutes pour féminiser les métiers du numérique.">
     <c-components.title title="Engager ma structure" title_bg="yellow" />
-    <div class="flex flex-wrap gap-2 md:gap-4">
-        <c-components.badge label="Long terme" />
-        <c-components.badge label="Ponctuel" />
-        <c-components.badge label="À distance" />
-        <c-components.badge label="En présentiel" />
-    </div>
+    <c-components.badge-list :labels="['Long terme', 'Ponctuel', 'À distance', 'En présentiel']" />
 
     <c-components.card title="Incitez vos équipes à transmettre leur passion et leur métier">
         <p class="mt-5">
@@ -56,20 +51,26 @@
     </c-components.card>
 
     <c-components.card title="Les mécènes du programme">
-        <div class="grid grid-cols-3 w-full gap-5 lg:gap-15 mb-5 text-center mt-3">
-            <c-components.card-shadow class="flex flex-col items-center">
-                <c-components.icon name="logo-la-poste" variant="image" class="h-25 w-25 object-contain" />
-                La Poste
-            </c-components.card-shadow>
-            <c-components.card-shadow class="flex flex-col items-center">
-                <c-components.icon name="logo-accenture" variant="image" class="h-25 w-25 object-contain" />
-                Accenture
-            </c-components.card-shadow>
-            <c-components.card-shadow class="flex flex-col items-center">
-                <c-components.icon name="logo-dusens" variant="image" class="h-25 w-25 object-contain" />
-                Dusens
-            </c-components.card-shadow>
-        </div>
+        <ul class="grid grid-cols-3 w-full gap-5 lg:gap-15 mb-5 text-center mt-3">
+            <li>
+                <c-components.card-shadow class="flex flex-col items-center">
+                    <c-components.icon name="logo-la-poste" variant="image" alt="" class="h-25 w-25 object-contain" />
+                    La Poste
+                </c-components.card-shadow>
+            </li>
+            <li>
+                <c-components.card-shadow class="flex flex-col items-center">
+                    <c-components.icon name="logo-accenture" variant="image" alt="" class="h-25 w-25 object-contain" />
+                    Accenture
+                </c-components.card-shadow>
+            </li>
+            <li>
+                <c-components.card-shadow class="flex flex-col items-center">
+                    <c-components.icon name="logo-dusens" variant="image" alt="" class="h-25 w-25 object-contain" />
+                    Dusens
+                </c-components.card-shadow>
+            </li>
+        </ul>
     </c-components.card>
 
     <c-components.card title="Contribuez à des bourses allant jusqu'à 7&nbsp;000 euros">

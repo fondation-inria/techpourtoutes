@@ -13,6 +13,7 @@
     class=""
 />
 
+{% load form_fields %}
 {# Unlike the school and formation searches, this one queries a live API. When it answers, the #}
 {# geocoded values are carried by hidden inputs; when it does not, the three inputs the user #}
 {# can fill by hand take over — the event is then created ungeocoded, and cannot be approved #}
@@ -95,6 +96,7 @@
                        @input="open = true"
                        name="q"
                        autocomplete="off"
+                       {% field_aria address_field description=description required=True %}
                        placeholder="Rechercher une adresse ou un lieu…"
                        hx-get="{% url 'search_addresses' %}"
                        hx-trigger="input changed delay:300ms"
@@ -118,29 +120,16 @@
             </div>
         </template>
 
-        {# Plain inputs rather than `form_fields.input`: that component drops unknown attributes, #}
-        {# and these three need `x-model` so what was already typed survives the switch. #}
+        {# `x-model` keeps what was already typed when the search gives way to these three. #}
         <template x-if="apiDown">
             <div class="flex flex-col gap-4">
                 <p class="description-text-xxs">
                     La recherche d'adresse est momentanément indisponible&nbsp;: saisissez votre
                     adresse complète.
                 </p>
-                <c-components.form-fields.base :field=address_field label="Adresse*">
-                    <input type="text" name="{{ address_field.html_name }}" x-model="address"
-                           autocomplete="off" id="{{ address_field.id_for_label }}"
-                           class="field-base {% if address_field.errors %}field-error{% else %}field-default{% endif %}" />
-                </c-components.form-fields.base>
-                <c-components.form-fields.base :field=postal_code_field label="Code postal*">
-                    <input type="text" name="{{ postal_code_field.html_name }}" x-model="postalCode"
-                           autocomplete="off" id="{{ postal_code_field.id_for_label }}"
-                           class="field-base {% if postal_code_field.errors %}field-error{% else %}field-default{% endif %}" />
-                </c-components.form-fields.base>
-                <c-components.form-fields.base :field=city_field label="Ville*">
-                    <input type="text" name="{{ city_field.html_name }}" x-model="city"
-                           autocomplete="off" id="{{ city_field.id_for_label }}"
-                           class="field-base {% if city_field.errors %}field-error{% else %}field-default{% endif %}" />
-                </c-components.form-fields.base>
+                <c-components.form_fields.input :field=address_field label="Adresse*" x-model="address" autocomplete="off" :required="True" />
+                <c-components.form_fields.input :field=postal_code_field label="Code postal*" x-model="postalCode" autocomplete="off" :required="True" />
+                <c-components.form_fields.input :field=city_field label="Ville*" x-model="city" autocomplete="off" :required="True" />
             </div>
         </template>
     </div>

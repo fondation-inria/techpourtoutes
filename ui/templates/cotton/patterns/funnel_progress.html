@@ -19,8 +19,12 @@
             />
         {% endif %}
     </div>
-    <div class="bg-yellow-500 mx-4 h-2 overflow-hidden">
-        <div class="bg-green-500 h-full" style="width: {{ progress }}%"></div>
+    <div class="flex items-center gap-2 mx-4">
+        <div role="progressbar" aria-label="Progression" aria-valuenow="{{ progress }}" class="flex flex-1 gap-1 h-2">
+            <div class="bg-green-500 rounded-full" style="width: {{ progress }}%"></div>
+            <div class="flex-1 bg-yellow-500 rounded-full"></div>
+        </div>
+        <span aria-hidden="true" class="text-xs text-neutral-950 tabular-nums">{{ progress }}&nbsp;%</span>
     </div>
 </div>
 {% if skip_url %}

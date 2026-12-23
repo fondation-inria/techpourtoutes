@@ -42,8 +42,8 @@
     <div x-data="{ level: '{{ form.level.value|default:''|escapejs }}' }"
          @select-change="level = $event.detail.value"
          class="flex flex-col gap-y-4">
-        <c-components.form_fields.select field=form.level :watchable=True />
         <c-components.form_fields.select field=form.period_label />
+        <c-components.form_fields.select field=form.level :watchable=True />
         <template x-if="level != '' && !level.startsWith('bac_')">
             <div class="flex flex-col gap-y-4">
                 <c-components.form_fields.school_search

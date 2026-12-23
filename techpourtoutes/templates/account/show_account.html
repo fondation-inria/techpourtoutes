@@ -2,7 +2,7 @@
 <c-layout.base>
     <c-components.title title="Mon compte" title_bg="yellow" />
 
-    <div class="grid w-full grid-cols-1 md:grid-cols-2 gap-6 *:h-58">
+    <ul class="grid w-full grid-cols-1 md:grid-cols-2 gap-6 *:min-h-58">
         {% if user.jobirl_user_id %}
             <c-components.card-link color="yellow" title="Mentorat" button="Rejoindre mon espace mentorat" href="{% url "login_to_jobirl" %}" target="_blank">
                     {% politeness "Retrouvez" "Retrouve" %} les échanges avec {% if is_beneficiary %}ta mentore{% else %}votre mentorée{% endif %} et des conseils directement dans l'espace dédié.
@@ -61,13 +61,13 @@
         {% if is_beneficiary and not is_training_ambassador or is_beneficiary and user.training_ambassador_status == user.TrainingAmbassadorStatus.REJECTED %}
             {% if user.has_requested_training_ambassador %}
                 <c-components.card-link color="orange" title="Tes échanges"
-                                        button="Échanger avec une ambassadrice"
+                                        button="Parler à une ambassadrice"
                                         :disabled="True">
                     Tu as demandé à être mise en relation avec une ambassadrice étudiante.
                 </c-components.card-link>
             {% else %}
                 <c-components.card-link color="orange" title="Tes échanges"
-                                        button="Échanger avec une ambassadrice"
+                                        button="Parler à une ambassadrice"
                                         href="{% url "new_training_ambassador_request" %}">
                     TechPourToutes peut te mettre en relation avec une étudiante pour que tu puisses lui poser toutes tes questions sur les études dans la tech.
                 </c-components.card-link>
@@ -100,7 +100,7 @@
                 Trouve ta voie dans la tech grâce aux nombreuses offres de stage, d'alternance et d'emploi proposées par TechPourToutes.
             </c-components.card-link>
         {% elif is_pro %}
-            <c-components.card-link color="green" title="Stages &amp; alternances" button="Découvrir les stages et alternances" href="{% url "new_internship" %}">
+            <c-components.card-link color="green" title="Stages &amp; alternances" button="Proposer une opportunité" href="{% url "new_internship" %}">
                 Recrutez des jeunes femmes motivées et faites-leur découvrir votre métier lors d'un stage de 1 à 2 semaines ou sur plusieurs mois.
             </c-components.card-link>
         {% endif %}
@@ -147,7 +147,7 @@
                     Retrouvez vos discussions en cours et participez à de nouveaux échanges.
                 </c-components.card-link>
             {% else %}
-                <c-components.card-link color="orange" title="Ambassadorat métier" button="Découvrir l'ambassadorat métier" href="{% url "new_work_ambassador" %}">
+                <c-components.card-link color="orange" title="Ambassadorat métier" button="Découvrir l'ambassadorat" href="{% url "new_work_ambassador" %}">
                     Venez présenter votre métier à des lycéennes ou des étudiantes qui ont besoin de vous pour ouvrir leurs imaginaires.
                 </c-components.card-link>
             {% endif %}
@@ -162,7 +162,7 @@
                 Retrouvez l'espace dédié à l'administration de TechPourToutes.
             </c-components.card-link>
         {% endif %}
-    </div>
+    </ul>
 
     <div id="modal-container"></div>
 

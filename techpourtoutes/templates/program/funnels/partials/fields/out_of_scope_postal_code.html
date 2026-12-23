@@ -3,6 +3,6 @@
      x-show="notFound"
      x-cloak>
     <template x-if="notFound">
-        <c-components.form_fields.input field=form.postal_code autocomplete="postal-code" />
+        <c-components.form_fields.input field=form.postal_code autocomplete="postal-code" :required="True" />
     </template>
 </div>

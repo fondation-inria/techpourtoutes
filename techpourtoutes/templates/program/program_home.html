@@ -2,10 +2,10 @@
 
 <c-layout.base title="TechPourToutes – le programme pour une tech inclusive" description="TechPourToutes est un programme national pour attirer et soutenir les femmes dans la tech. Rejoignez le programme pour bénéficier d'un accompagnement personnalisé.">
     <c-slot name="banner">
-        <a href="{% url "coalition_home" %}" class="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black">
-            <div class="flex h-full items-center justify-center gap-x-3 px-3 border-b">
+        <a href="{% url "coalition_home" %}" class="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black">
+            <div class="flex min-h-(--grid-cell) items-center justify-center gap-x-3 px-3 border-b">
                 <p class="max-[420px]:text-xs text-sm">Pros, étudiantes engagées, entreprises, profs, associations, découvrez&nbsp;:</p>
-                <img src="{% static 'images/techpourtoutes-logo-new-coalition.png' %}" alt="Accueil TechPourToutes Coalition" class="h-8 lg:h-12 w-auto {{ class }}" width="173" height="48" decoding="async" />
+                <img src="{% static 'images/techpourtoutes-logo-new-coalition.png' %}" alt="Accueil TechPourToutes Coalition" class="h-8 lg:h-12 w-auto min-w-0 object-contain {{ class }}" width="173" height="48" decoding="async" />
             </div>
         </a>
     </c-slot>
@@ -20,7 +20,7 @@
         </c-components.text>
     </c-components.card>
 
-    <div class="grid w-full grid-cols-1 md:grid-cols-2 gap-6">
+    <ul class="grid w-full grid-cols-1 md:grid-cols-2 gap-6">
         <c-components.card-link color="yellow" title="Mentorat" button="Découvrir le mentorat" href="{% url "new_mentoree" %}">
             TechPourToutes te propose un programme de mentorat de 6&nbsp;mois, 100% gratuit et digital pour t'aider à faire grandir ton projet.
         </c-components.card-link>
@@ -36,7 +36,7 @@
         <c-components.card-link color="green" title="Stages, alternances &amp; 1er emploi" button="Trouver ma prochaine opportunité" href="{% url "index_job_postings" %}">
             Trouve ton stage, ton alternance ou ton 1er emploi sur notre plateforme dédiée aux métiers tech spécifiquement pour les filles.
         </c-components.card-link>
-    </div>
+    </ul>
 
     <div class="flex justify-center w-full mt-4">
         <c-components.title variant="tagline">
