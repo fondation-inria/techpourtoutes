@@ -109,8 +109,8 @@
                            hx-target="#school-results{% if unique_id %}-{{ unique_id }}{% endif %}"
                            hx-swap="innerHTML"
                            class="field-base {% if id_field.errors %}field-error{% else %}field-default{% endif %}" />
-                    <div x-show="selected" x-cloak class="field-base field-default flex py-[5px] sm:py-[3px] px-1">
-                        <c-components.chip text="query" remove="clear()" remove_label="Effacer l'établissement" ref="chosenValue" field_id="{{ name_field.id_for_label }}" class="py-0.5 text-base sm:text-sm bg-primary" />
+                    <div x-show="selected" x-cloak class="field-base field-default flex py-[7px] sm:py-[5px] px-1">
+                        <c-components.chip text="query" remove="clear()" remove_label="Effacer l'établissement" ref="chosenValue" field_id="{{ name_field.id_for_label }}" class="text-xs bg-primary/10" />
                     </div>
                     <ul x-show="open && !selected" x-cloak
                         id="school-results{% if unique_id %}-{{ unique_id }}{% endif %}"

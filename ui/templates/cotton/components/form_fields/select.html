@@ -58,7 +58,7 @@
                     <li role="option"
                         :aria-selected="selected === '{{ opt_value|escapejs }}'"
                         @click="selected = '{{ opt_value|escapejs }}'; closeList(); $refs.control.focus()"
-                        class="px-3 py-2 text-sm cursor-default hover:bg-primary/20 data-active:bg-primary/20 data-active:outline-2 data-active:-outline-offset-2 data-active:outline-black"
+                        class="px-3 py-2 text-sm cursor-default hover:bg-primary/20 data-active:bg-primary/20 data-active:outline-[0.5px] data-active:-outline-offset-[0.5px] data-active:outline-black"
                         :class="selected === '{{ opt_value|escapejs }}' ? 'bg-primary/20 text-black font-medium' : 'text-neutral-950'">
                         {{ opt_label }}
                     </li>

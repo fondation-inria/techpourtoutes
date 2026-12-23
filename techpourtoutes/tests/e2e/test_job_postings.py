@@ -222,6 +222,23 @@ def test_searching_a_place_shows_the_matches_under_their_region(page, live_serve
     expect(page.get_by_text("Corse-du-Sud (2A)", exact=True)).to_be_visible()
 
 
+def test_searching_a_place_disables_the_chevrons_it_unfolds(page, live_server):
+    page.goto(f"{live_server.url}/stages-alternances-emplois/")
+    page.get_by_role("button", name="Région / Département").click()
+    chevron = page.get_by_role("button", name="Départements de Bretagne")
+    expect(chevron).to_be_enabled()
+
+    page.get_by_label("Rechercher une région ou un département").fill("finis")
+
+    expect(chevron).to_be_disabled()
+    expect(chevron).to_have_attribute("aria-expanded", "true")
+
+    page.get_by_role("button", name="Effacer la recherche").click()
+
+    expect(chevron).to_be_enabled()
+    expect(chevron).to_have_attribute("aria-expanded", "false")
+
+
 def test_back_from_a_posting_returns_where_she_was_in_the_listing(page, live_server):
     for index in range(20):
         save_job_posting(f"Stage {index}", JobPosting.Category.APPRENTICESHIP)
