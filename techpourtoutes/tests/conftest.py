@@ -17,6 +17,7 @@ from techpourtoutes.models import (
     JobPosting,
     LegalRepresentativeAuthorization,
     Level,
+    ManifesteSignature,
     Pro,
     School,
     TrainingAmbassador,
@@ -262,6 +263,26 @@ def job_posting(db):
     )
     job_posting.save()
     return job_posting
+
+
+@pytest.fixture
+def sign_manifeste(db):
+    """Signs the manifeste page with an address."""
+
+    def sign(email, **overrides):
+        signature = ManifesteSignature(
+            **{
+                "first_name": "Ada",
+                "last_name": "Lovelace",
+                "email": email,
+                "structure_name": "Inria",
+                **overrides,
+            }
+        )
+        signature.save()
+        return signature
+
+    return sign
 
 
 ONISEP = "https://www.onisep.fr/http/redirection"

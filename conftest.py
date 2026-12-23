@@ -112,6 +112,7 @@ def celery_eager(settings):
     settings.BREVO_PRO_LIST_ID = 42
     settings.BREVO_BENEFICIARY_LIST_ID = 43
     settings.BREVO_TRAINING_AMBASSADOR_LIST_ID = 77
+    settings.BREVO_MANIFESTE_LIST_ID = 16
     settings.BREVO_SYNC_ENABLED = True
 
 

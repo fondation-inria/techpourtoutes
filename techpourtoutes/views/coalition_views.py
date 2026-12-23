@@ -1,6 +1,6 @@
 from django.conf import settings
-from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.http import HttpResponse
+from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
@@ -61,28 +61,37 @@ def new_workshop_request(request):
 
 
 def new_manifeste_signature(request):
-    return render(request, MANIFESTE_TEMPLATE, {"form": ManifesteSignatureForm()})
+    return _render_manifeste_signature_form(request)
 
 
 @require_POST
 def create_manifeste_signature(request):
     form = ManifesteSignatureForm(data=request.POST)
     if not form.is_valid():
-        messages.error(
-            request,
-            "Des erreurs empêchent la validation du formulaire, "
-            "merci de les corriger et de réessayer à nouveau.",
-        )
-        return render(request, MANIFESTE_TEMPLATE, {"form": form})
+        return _render_manifeste_signature_form(request, data=request.POST)
 
-    if settings.BREVO_SYNC_ENABLED:
+    form.save()
+    if settings.BREVO_SYNC_ENABLED and form.cleaned_data["newsletter_consent"]:
         upsert_manifeste_signatory_task.delay(
             first_name=form.cleaned_data["first_name"],
             last_name=form.cleaned_data["last_name"],
             email=form.cleaned_data["email"],
             structure_name=form.cleaned_data["structure_name"],
         )
-    return redirect("show_manifeste_signature")
+    return HttpResponse(headers={"HX-Redirect": reverse("show_manifeste_signature")})
+
+
+def _render_manifeste_signature_form(request, data=None):
+    """The page holds the form twice, for small and large screens: each needs ids of its own for
+    its labels to name its fields."""
+    return render(
+        request,
+        MANIFESTE_TEMPLATE,
+        {
+            "form": ManifesteSignatureForm(data=data),
+            "mobile_form": ManifesteSignatureForm(data=data, auto_id="mobile_%s"),
+        },
+    )
 
 
 def show_manifeste_signature(request):
@@ -91,6 +100,6 @@ def show_manifeste_signature(request):
         request,
         "coalition/show_manifeste_signature.html",
         {
-            "linkedin_share_url": f"https://www.linkedin.com/sharing/share-offsite/?url={manifeste_url}"
+            "linkedin_share_url": f"https://www.linkedin.com/sharing/share-offsite/?url={manifeste_url}",
         },
     )

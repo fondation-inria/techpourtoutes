@@ -16,6 +16,7 @@ from phonenumber_field.modelfields import PhoneNumberField
 from techpourtoutes.validators import POSTAL_CODE_VALIDATOR
 
 from .base import BaseModel
+from .manifeste_signature import ManifesteSignature
 from .roles import BeneficiaryRole, ProRole, TrainingAmbassadorRole
 
 LOGIN_TOKEN_TTL = timedelta(hours=1)
@@ -279,6 +280,7 @@ class User(BaseModel, ProRole, TrainingAmbassadorRole, BeneficiaryRole, Abstract
         return f"{reverse('show_user_email_verification')}?{urlencode({'token': token})}"
 
     def soft_delete(self):
+        email = self.email
         self._forget_beneficiary_data()
         self.birth_date = None
         self.is_active = False
@@ -299,6 +301,7 @@ class User(BaseModel, ProRole, TrainingAmbassadorRole, BeneficiaryRole, Abstract
         self.faveod_id = None
         self.discord_user_id = None
         self.save()
+        ManifesteSignature.objects.filter(email=email).delete()
 
 
 class Pro(User):

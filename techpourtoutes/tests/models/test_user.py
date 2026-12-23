@@ -11,7 +11,13 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.deprecation import RemovedInDjango2028Warning
 
-from techpourtoutes.models import Beneficiary, Pro, TrainingAmbassador, User
+from techpourtoutes.models import (
+    Beneficiary,
+    ManifesteSignature,
+    Pro,
+    TrainingAmbassador,
+    User,
+)
 from techpourtoutes.models.user import VERIFICATION_CODE_MAX_ATTEMPTS
 
 
@@ -493,3 +499,12 @@ def test_an_account_may_hold_several_roles(pro):
     pro.save()
 
     assert Beneficiary.objects.get(pk=pro.pk) == Pro.objects.get(pk=pro.pk)
+
+
+@pytest.mark.django_db
+def test_soft_delete_deletes_the_manifeste_signature_of_her_address(pro, sign_manifeste):
+    sign_manifeste(pro.email)
+
+    pro.soft_delete()
+
+    assert not ManifesteSignature.objects.exists()

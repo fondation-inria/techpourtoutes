@@ -60,11 +60,6 @@ def new_upcoming_feature_notification(request):
 def create_upcoming_feature_notification(request):
     form = UpcomingFeatureNotificationForm(data=request.POST)
     if not form.is_valid():
-        messages.error(
-            request,
-            "Des erreurs empêchent la validation du formulaire, "
-            "merci de les corriger et de réessayer à nouveau.",
-        )
         return _render_upcoming_feature_notification_form(request, form)
 
     if settings.BREVO_SYNC_ENABLED:
@@ -75,7 +70,7 @@ def create_upcoming_feature_notification(request):
         request,
         "Merci, nous te préviendrons dès que cette fonctionnalité sera disponible.",
     )
-    return redirect("new_upcoming_feature_notification")
+    return HttpResponse(headers={"HX-Redirect": reverse("new_upcoming_feature_notification")})
 
 
 def new_mentoree(request):
@@ -246,11 +241,6 @@ def create_job_posting_notification(request):
         raise Http404
     form = UpcomingFeatureNotificationForm(data=request.POST)
     if not form.is_valid():
-        messages.error(
-            request,
-            "Des erreurs empêchent la validation du formulaire, "
-            "merci de les corriger et de réessayer à nouveau.",
-        )
         return _render_job_postings(request, form)
 
     if settings.BREVO_SYNC_ENABLED:
@@ -260,7 +250,9 @@ def create_job_posting_notification(request):
     messages.success(
         request, "Merci, nous te préviendrons dès que les offres de stage seront disponibles."
     )
-    return redirect(f"{reverse('index_job_postings')}?category={category}")
+    return HttpResponse(
+        headers={"HX-Redirect": f"{reverse('index_job_postings')}?category={category}"}
+    )
 
 
 def _job_posting_category(request):

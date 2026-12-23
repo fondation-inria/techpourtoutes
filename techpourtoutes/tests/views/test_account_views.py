@@ -1048,7 +1048,7 @@ def test_update_user_communication_opt_out_dispatches_delete(client, pro):
     with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
         client.post(reverse("update_user_communication"), data={})
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[16, 42, 43, 77])
 
 
 @pytest.mark.django_db
@@ -1108,7 +1108,7 @@ def test_destroy_user_dispatches_the_brevo_contact_deletion(client, pro):
     with patch("techpourtoutes.signals.delete_brevo_contact_task") as delete_task:
         client.post(reverse("destroy_user"), data={"confirm_delete": True})
 
-    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[42, 43, 77])
+    delete_task.delay.assert_called_once_with(ext_id=str(pro.pk), list_ids=[16, 42, 43, 77])
 
 
 @patch("techpourtoutes.models.user.generate_numeric_code", return_value="123456")
