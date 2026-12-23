@@ -18,8 +18,17 @@ from techpourtoutes.utils.school_year import (
 def test_the_homes_list_their_cards(client, home, cards):
     content = client.get(reverse(home)).content.decode()
 
-    card_list = re.search(r'<ul class="grid[^>]*>(.*?)</ul>', content, re.DOTALL)[1]
+    list_of_cards = r'<ul class="grid[^>]*md:grid-cols-2[^>]*>(.*?)</ul>'
+    card_list = re.search(list_of_cards, content, re.DOTALL)[1]
     assert card_list.count("<li") == card_list.count("<h2") == cards
+
+
+@pytest.mark.django_db
+def test_coalition_home_lists_its_figures(client):
+    content = client.get(reverse("coalition_home")).content.decode()
+
+    figures = re.findall(r"<li[^>]*>\s*<p[^>]*>([^<]+)</p>", content)
+    assert figures == ["17 %", "50 %", "01", "02", "03"]
 
 
 @pytest.mark.django_db

@@ -14,6 +14,9 @@ OVERFLOWING = """cards => cards.filter(card => [...card.querySelectorAll('*')].s
     const [inside, outside] = [child.getBoundingClientRect(), card.getBoundingClientRect()];
     return inside.bottom > outside.bottom + 1 || inside.right > outside.right + 1;
 })).map(card => card.textContent.trim().split('\\n')[0])"""
+TOO_WIDE = """texts => texts.filter(text => text.clientWidth && (
+    text.scrollWidth > text.clientWidth + 1 || text.getBoundingClientRect().right > innerWidth
+)).map(text => text.textContent.trim())"""
 
 
 @pytest.mark.parametrize("width", [320, 375, 800])
@@ -54,3 +57,17 @@ def test_the_workshop_cards_hold_their_content_once_the_text_is_doubled(page, li
     cards = page.get_by_role("listitem").filter(has=page.get_by_role("heading", level=3))
     expect(cards).to_have_count(4)
     assert cards.evaluate_all(OVERFLOWING) == []
+
+
+@pytest.mark.parametrize("width", [320, 375, 768, 1280])
+@pytest.mark.parametrize("style", ["", TEXT_SPACING, DOUBLED_TEXT])
+def test_the_texts_of_the_coalition_home_fit_their_cards(page, live_server, style, width):
+    page.set_viewport_size({"width": width, "height": 900})
+    page.goto(f"{live_server.url}{reverse('coalition_home')}")
+    if style:
+        page.add_style_tag(content=style)
+
+    cards = page.get_by_role("main").locator(".bg-black, .shadow-black")
+    texts = cards.locator("h2, h3, p, blockquote, p > span")
+    expect(texts.get_by_text("30 %")).to_be_visible()
+    assert texts.evaluate_all(TOO_WIDE) == []
