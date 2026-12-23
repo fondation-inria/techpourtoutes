@@ -1,0 +1,10 @@
+<c-vars figure="" title="" color="yellow" class="" />
+
+{# `color`: yellow, orange, purple or green, the text being black. #}
+<div class="flex flex-col gap-3 border border-black p-4 text-neutral-950 shadow-bottom-and-right shadow-black bg-{{ color }}-500 {{ class }}">
+    <p class="font-sans text-5xl sm:text-7xl font-extrabold italic leading-none">{{ figure|safe }}</p>
+    {% if title %}
+        <h3 class="text-xl font-bold leading-[1.4]">{{ title|safe }}</h3>
+    {% endif %}
+    <p class="leading-[1.4]">{{ slot }}</p>
+</div>

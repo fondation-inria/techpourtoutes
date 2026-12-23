@@ -12,28 +12,33 @@
 
     <c-components.title title="Rejoignez la coalition&nbsp;!" title_bg="yellow" />
 
-    <c-components.card title="TechPourToutes, c'est quoi&nbsp;?" title_bg="" style="serif">
-        <c-components.text>
-            Soutenir l'envie des jeunes femmes de faire de la Tech, et les accompagner jusqu'à leur premier emploi.
+    <div class="grid w-full grid-cols-2 gap-4 md:grid-cols-[5fr_3fr]">
+        <c-components.card-statement title="Construisons ensemble la coalition qui manque à la tech" quote="«&nbsp;Il n'y aura pas de numérique juste, performant et innovant sans les femmes.&nbsp;»" class="col-span-2 md:col-span-1 md:row-span-2" />
+        <c-components.card-figure figure="17&nbsp;%" color="yellow" class="justify-between">
+            des pros du numérique sont des femmes.
+        </c-components.card-figure>
+        <c-components.card-figure figure="50&nbsp;%" color="orange" class="justify-between">
+            des talents laissés de côté.
+        </c-components.card-figure>
+    </div>
 
-            Programme 100&nbsp;% gratuit, TechPourToutes propose aux lycéennes et étudiantes de 15 à 25 ans un accompagnement à la carte et sur mesure vers les métiers techniques du numérique&nbsp;: découverte, orientation, études et insertion professionnelle.
-        </c-components.text>
-    </c-components.card>
+    <c-components.card-objective title="TechPourToutes&nbsp;: un objectif" tag="Objectif 2030&nbsp;!" figure="30&nbsp;%" label="de femmes dans les filières techniques du numérique en&nbsp;2030" button="Je signe le manifeste" href="{% url "new_manifeste_signature" %}" class="mt-6 mb-4">
+        Un programme d'actions sur cinq ans, porté par une coalition de la recherche, de l'enseignement supérieur, des associations et des entreprises.
+    </c-components.card-objective>
 
-    <c-components.card-shadow class="mt-3 mb-5">
-        <div class="flex gap-2">
-            <div>
-                <c-components.icon name="quote-start" class="w-8 h-8" />
-            </div>
-            <div>
-                Aujourd'hui, les femmes ne représentent qu'environ 17 à 19&nbsp;% des étudiantes dans les filières techniques du numérique et 17&nbsp;% des professionnelles. Dans les années 1980, elles représentaient plus de 40&nbsp;% des ingénieures en informatique dans les grandes écoles françaises. Nous ne sommes pas face à un retard à combler&nbsp;; nous sommes face à un recul à inverser.
-            </div>
-        </div>
+    <c-components.card title="Une dynamique collective" title_bg="" style="serif"  />
 
-        <div class="flex justify-end mt-3">
-            <c-components.button href="{% url "notre_manifeste" %}" label="Découvrir notre manifeste" variant="tertiary" />
-        </div>
-    </c-components.card-shadow >
+    <div class="mb-4 grid w-full grid-cols-1 gap-4 md:grid-cols-3">
+        <c-components.card-figure figure="01" title="Attirer" color="purple">
+            Déconstruire les stéréotypes et donner envie aux filles de choisir le numérique.
+        </c-components.card-figure>
+        <c-components.card-figure figure="02" title="Accompagner" color="orange">
+            Soutenir les parcours grâce au mentorat, aux immersions et aux bourses.
+        </c-components.card-figure>
+        <c-components.card-figure figure="03" title="Transformer" color="yellow">
+            Faire évoluer les établissements et les cultures d'entreprise.
+        </c-components.card-figure>
+    </div>
 
     <c-components.card title="Comment contribuer&nbsp;?" title_bg="" style="serif" />
 

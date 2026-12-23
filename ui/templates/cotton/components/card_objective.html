@@ -1,0 +1,14 @@
+<c-vars title="" tag="" figure="" label="" button="" href="" class="" />
+
+<div class="relative flex w-full flex-col items-center gap-4 border border-black bg-neutral-0 px-4 py-8 sm:p-10 text-center text-neutral-950 shadow-bottom-and-right shadow-black {{ class }}">
+    {% if tag %}
+        <p class="absolute -top-5 -right-2 sm:-right-6 -rotate-8 rounded-full border border-black bg-purple-500 px-5 py-2 font-serif text-xl sm:text-2xl font-extrabold italic leading-none shadow-bottom-and-right shadow-black">{{ tag|safe }}</p>
+    {% endif %}
+    <c-components.title title="{{ title|safe }}" variant="h2" title_bg="black" class="mt-2 sm:mt-0" />
+    <p>
+        <span class="mb-[0.1em] block font-sans text-9xl sm:text-[12rem] font-extrabold italic leading-none">{{ figure|safe }}</span>
+        <span class="block text-xl sm:text-2xl font-bold leading-[1.4]">{{ label|safe }}</span>
+    </p>
+    <p class="leading-[1.4]">{{ slot }}</p>
+    <c-components.button href="{{ href }}" label="{{ button }}" />
+</div>
