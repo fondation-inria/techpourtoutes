@@ -1,9 +1,14 @@
 <c-components.card-shadow class="w-full max-w-[420px] p-5">
-    <c-patterns.form url="{% url 'create_manifeste_signature' %}">
+    <c-patterns.form
+        id="{{ form_id }}"
+        hx-post="{% url 'create_manifeste_signature' %}"
+        hx-select="#{{ form_id }}"
+        hx-target="this"
+        hx-swap="outerHTML">
         <p class="description-text-xxs">Les champs suivis d'un astérisque (*) sont obligatoires.</p>
         <c-components.form_fields.input field=form.first_name autocomplete="given-name" />
         <c-components.form_fields.input field=form.last_name autocomplete="family-name" />
-        <c-components.form_fields.input field=form.email autocomplete="email" />
+        <c-components.form_fields.input field=form.email autocomplete="email" description="exemple : hedy.lamarr@techpourtoutes.io" />
         <c-components.form_fields.input field=form.structure_name autocomplete="organization" />
         <c-components.form_fields.checkbox field=form.newsletter_consent />
         <c-components.form_fields.checkbox field=form.data_policy_accepted />

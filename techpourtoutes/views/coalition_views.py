@@ -1,6 +1,6 @@
 from django.conf import settings
-from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.http import HttpResponse
+from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
@@ -68,11 +68,6 @@ def new_manifeste_signature(request):
 def create_manifeste_signature(request):
     form = ManifesteSignatureForm(data=request.POST)
     if not form.is_valid():
-        messages.error(
-            request,
-            "Des erreurs empêchent la validation du formulaire, "
-            "merci de les corriger et de réessayer à nouveau.",
-        )
         return _render_manifeste_signature_form(request, data=request.POST)
 
     form.save()
@@ -84,7 +79,7 @@ def create_manifeste_signature(request):
             email=form.cleaned_data["email"],
             structure_name=form.cleaned_data["structure_name"],
         )
-    return redirect("show_manifeste_signature")
+    return HttpResponse(headers={"HX-Redirect": reverse("show_manifeste_signature")})
 
 
 def _render_manifeste_signature_form(request, data=None):

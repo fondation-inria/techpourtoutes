@@ -318,8 +318,7 @@ def test_create_manifeste_signature_valid_pushes_brevo_contact_and_redirects(cli
     ) as mock_task:
         response = client.post(reverse("create_manifeste_signature"), data=_signature_data())
 
-    assert response.status_code == 302
-    assert response["Location"] == reverse("show_manifeste_signature")
+    assert response["HX-Redirect"] == reverse("show_manifeste_signature")
     mock_task.delay.assert_called_once_with(
         first_name="Manon",
         last_name="Desbordes",
@@ -342,7 +341,7 @@ def test_create_manifeste_signature_skips_task_when_sync_disabled(client):
     ) as mock_task:
         response = client.post(reverse("create_manifeste_signature"), data=_signature_data())
 
-    assert response.status_code == 302
+    assert response["HX-Redirect"] == reverse("show_manifeste_signature")
     mock_task.delay.assert_not_called()
 
 
@@ -356,8 +355,7 @@ def test_create_manifeste_signature_without_newsletter_consent_skips_task(client
     ) as mock_task:
         response = client.post(reverse("create_manifeste_signature"), data=data)
 
-    assert response.status_code == 302
-    assert response["Location"] == reverse("show_manifeste_signature")
+    assert response["HX-Redirect"] == reverse("show_manifeste_signature")
     mock_task.delay.assert_not_called()
     assert ManifesteSignature.objects.count() == 1
 
@@ -371,13 +369,15 @@ def test_create_manifeste_signature_again_looks_the_same_and_only_subscribes(cli
     with patch(
         "techpourtoutes.views.coalition_views.upsert_manifeste_signatory_task"
     ) as mock_task:
-        first = client.post(url, data=without_newsletter, follow=True)
-        again = client.post(url, data=without_newsletter, follow=True)
+        first = client.post(url, data=without_newsletter)
+        first_page = client.get(first["HX-Redirect"])
+        again = client.post(url, data=without_newsletter)
+        again_page = client.get(again["HX-Redirect"])
         mock_task.delay.assert_not_called()
         client.post(url, data=_signature_data(email="Manon@Example.com", structure_name="Inria"))
 
-    assert again.redirect_chain == first.redirect_chain
-    assert again.content == first.content
+    assert again["HX-Redirect"] == first["HX-Redirect"]
+    assert again_page.content == first_page.content
     assert ManifesteSignature.objects.get().structure_name == "Latitudes"
     mock_task.delay.assert_called_once()
 
@@ -388,10 +388,12 @@ def test_show_manifeste_signature_promises_a_mail_only_with_the_newsletter(clien
     without_newsletter = _signature_data()
     del without_newsletter["newsletter_consent"]
     url = reverse("create_manifeste_signature")
+    thank_you_url = reverse("show_manifeste_signature")
 
-    assert promise in client.post(url, data=_signature_data(), follow=True).content.decode()
-    assert promise in client.get(reverse("show_manifeste_signature")).content.decode()
-    assert promise not in client.post(url, data=without_newsletter, follow=True).content.decode()
+    client.post(url, data=_signature_data())
+    assert promise in client.get(thank_you_url).content.decode()
+    client.post(url, data=without_newsletter)
+    assert promise not in client.get(thank_you_url).content.decode()
 
 
 @pytest.mark.django_db
