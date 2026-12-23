@@ -1,10 +1,11 @@
+import re
 from unittest.mock import patch
 
 import pytest
 from django.test import override_settings
 from django.urls import reverse
 
-from techpourtoutes.models import Level, TrainingExperience, User
+from techpourtoutes.models import Level, ManifesteSignature, TrainingExperience, User
 from techpourtoutes.templatetags.pro_engagements import REFUSAL_REASON
 from techpourtoutes.utils.school_year import (
     current_school_year_end_date,
@@ -287,6 +288,8 @@ def _signature_data(**overrides):
         "last_name": "Desbordes",
         "email": "manon@example.com",
         "structure_name": "Latitudes",
+        "newsletter_consent": "on",
+        "data_policy_accepted": "on",
         **overrides,
     }
 
@@ -297,6 +300,17 @@ def test_new_manifeste_signature_get(client):
 
 
 @pytest.mark.django_db
+def test_new_manifeste_signature_ties_each_label_to_its_own_field(client):
+    """The page holds the form twice, for small and large screens: with the same ids, the labels
+    of the second would name the fields of the first."""
+    html = client.get(reverse("new_manifeste_signature")).content.decode()
+
+    ids = re.findall(r'<input[^>]* id="([^"]+)"', html)
+    assert len(ids) == len(set(ids))
+    assert {"id_first_name", "mobile_first_name"} <= set(re.findall(r'<label for="([^"]+)"', html))
+
+
+@pytest.mark.django_db
 @override_settings(BREVO_SYNC_ENABLED=True)
 def test_create_manifeste_signature_valid_pushes_brevo_contact_and_redirects(client):
     with patch(
@@ -304,8 +318,7 @@ def test_create_manifeste_signature_valid_pushes_brevo_contact_and_redirects(cli
     ) as mock_task:
         response = client.post(reverse("create_manifeste_signature"), data=_signature_data())
 
-    assert response.status_code == 302
-    assert response["Location"] == reverse("show_manifeste_signature")
+    assert response["HX-Redirect"] == reverse("show_manifeste_signature")
     mock_task.delay.assert_called_once_with(
         first_name="Manon",
         last_name="Desbordes",
@@ -313,6 +326,11 @@ def test_create_manifeste_signature_valid_pushes_brevo_contact_and_redirects(cli
         structure_name="Latitudes",
     )
     assert not User.objects.filter(email="manon@example.com").exists()
+    signature = ManifesteSignature.objects.get()
+    assert signature.first_name == "Manon"
+    assert signature.last_name == "Desbordes"
+    assert signature.email == "manon@example.com"
+    assert signature.structure_name == "Latitudes"
 
 
 @pytest.mark.django_db
@@ -323,8 +341,45 @@ def test_create_manifeste_signature_skips_task_when_sync_disabled(client):
     ) as mock_task:
         response = client.post(reverse("create_manifeste_signature"), data=_signature_data())
 
-    assert response.status_code == 302
+    assert response["HX-Redirect"] == reverse("show_manifeste_signature")
     mock_task.delay.assert_not_called()
+
+
+@pytest.mark.django_db
+@override_settings(BREVO_SYNC_ENABLED=True)
+def test_create_manifeste_signature_without_newsletter_consent_skips_task(client):
+    data = _signature_data()
+    del data["newsletter_consent"]
+    with patch(
+        "techpourtoutes.views.coalition_views.upsert_manifeste_signatory_task"
+    ) as mock_task:
+        response = client.post(reverse("create_manifeste_signature"), data=data)
+
+    assert response["HX-Redirect"] == reverse("show_manifeste_signature")
+    mock_task.delay.assert_not_called()
+    assert ManifesteSignature.objects.count() == 1
+
+
+@pytest.mark.django_db
+@override_settings(BREVO_SYNC_ENABLED=True)
+def test_create_manifeste_signature_again_looks_the_same_and_only_subscribes(client):
+    without_newsletter = _signature_data()
+    del without_newsletter["newsletter_consent"]
+    url = reverse("create_manifeste_signature")
+    with patch(
+        "techpourtoutes.views.coalition_views.upsert_manifeste_signatory_task"
+    ) as mock_task:
+        first = client.post(url, data=without_newsletter)
+        first_page = client.get(first["HX-Redirect"])
+        again = client.post(url, data=without_newsletter)
+        again_page = client.get(again["HX-Redirect"])
+        mock_task.delay.assert_not_called()
+        client.post(url, data=_signature_data(email="Manon@Example.com", structure_name="Inria"))
+
+    assert again["HX-Redirect"] == first["HX-Redirect"]
+    assert again_page.content == first_page.content
+    assert ManifesteSignature.objects.get().structure_name == "Latitudes"
+    mock_task.delay.assert_called_once()
 
 
 @pytest.mark.django_db
@@ -334,6 +389,19 @@ def test_create_manifeste_signature_invalid_rerenders_with_errors(client):
     )
     assert response.status_code == 200
     assert response.context["form"].errors
+    assert not ManifesteSignature.objects.exists()
+
+
+@pytest.mark.django_db
+def test_create_manifeste_signature_requires_the_data_policy(client):
+    data = _signature_data()
+    del data["data_policy_accepted"]
+
+    response = client.post(reverse("create_manifeste_signature"), data=data)
+
+    assert list(response.context["form"].errors) == ["data_policy_accepted"]
+    assert f"href='{reverse('donnees_personnelles')}'" in response.content.decode()
+    assert not ManifesteSignature.objects.exists()
 
 
 @pytest.mark.django_db

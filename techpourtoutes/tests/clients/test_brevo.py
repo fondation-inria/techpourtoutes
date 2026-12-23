@@ -139,3 +139,30 @@ def test_update_contact_supports_email_id_identifier(mock_brevo_sdk):
         attributes={"PRENOM": "Manon"},
         list_ids=[99],
     )
+
+
+@override_settings(BREVO_API_KEY="test-key")
+def test_delete_contact_supports_an_email(mock_brevo_sdk):
+    BrevoClient().delete_contact(email="x@y.fr")
+
+    mock_brevo_sdk.return_value.contacts.delete_contact.assert_called_once_with(
+        "x@y.fr", identifier_type="email_id"
+    )
+
+
+@override_settings(BREVO_API_KEY="test-key")
+def test_remove_contact_from_list_supports_an_email(mock_brevo_sdk):
+    BrevoClient().remove_contact_from_list(email="x@y.fr", list_id=42)
+
+    args, kwargs = mock_brevo_sdk.return_value.contacts.remove_contact_from_list.call_args
+    assert args == (42,)
+    assert kwargs["request"].emails == ["x@y.fr"]
+
+
+@override_settings(BREVO_API_KEY="test-key")
+def test_get_contacts_from_list_asks_for_the_largest_page(mock_brevo_sdk):
+    BrevoClient().get_contacts_from_list(list_id=16, offset=500)
+
+    mock_brevo_sdk.return_value.contacts.get_contacts_from_list.assert_called_once_with(
+        16, limit=500, offset=500
+    )

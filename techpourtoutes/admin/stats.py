@@ -1,8 +1,17 @@
 from datetime import timedelta
 
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
-from techpourtoutes.models import Beneficiary, Formation, Pro, School, TrainingAmbassador, User
+from techpourtoutes.models import (
+    Beneficiary,
+    Formation,
+    ManifesteSignature,
+    Pro,
+    School,
+    TrainingAmbassador,
+    User,
+)
 
 STATS_PERIOD_DAYS = 30
 
@@ -46,12 +55,38 @@ def pro_stats():
     }
 
 
+def manifeste_stats():
+    """Signing up is signing the manifeste too: an address found on both sides counts once in the
+    total, where it first signed."""
+    since = timezone.now() - timedelta(days=STATS_PERIOD_DAYS)
+    signatures = ManifesteSignature.objects.all()
+    adherents = User.objects.filter(manifesto_signed_at__isnull=False)
+    on_the_page = _stat("", signatures.exclude(_already(adherents)), since)
+    by_signing_up = _stat("", adherents.exclude(_already(signatures)), since)
+    return {
+        "total": {
+            "label": "Nombre de signatures totales du manifeste",
+            "total": on_the_page["total"] + by_signing_up["total"],
+            "recent": on_the_page["recent"] + by_signing_up["recent"],
+        },
+        "breakdown": [
+            _stat("Signatures via la page manifeste", signatures, since),
+            _stat("Signataires engagées ensuite", adherents.filter(_already(signatures)), since),
+        ],
+    }
+
+
 def school_stats():
     return {"total": _count("Établissements", School.objects.all())}
 
 
 def formation_stats():
     return {"total": _count("Formations", Formation.objects.all())}
+
+
+def _already(queryset):
+    """Whether the same address is in `queryset`, from an earlier date."""
+    return Exists(queryset.filter(email=OuterRef("email"), created_at__lt=OuterRef("created_at")))
 
 
 def _stat(label, queryset, since):

@@ -15,7 +15,12 @@
             <p>
                 Inscris-toi à notre newsletter si tu souhaites être prévenue&nbsp;:
             </p>
-            <c-patterns.form url="{% url 'create_upcoming_feature_notification' %}">
+            <c-patterns.form
+                id="notification_form"
+                hx-post="{% url 'create_upcoming_feature_notification' %}"
+                hx-select="#notification_form"
+                hx-target="this"
+                hx-swap="outerHTML">
                 <c-components.form_fields.input
                     field=form.email
                     autocomplete="email"

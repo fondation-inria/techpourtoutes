@@ -33,6 +33,13 @@ def test_admin_accessible_with_verified_otp_device(verified_admin_client):
 
 
 @pytest.mark.django_db
+def test_app_index_shows_the_manifeste_signatures(verified_admin_client):
+    response = verified_admin_client.get(reverse("admin:app_list", args=["techpourtoutes"]))
+
+    assert "Nombre de signatures totales du manifeste" in response.content.decode()
+
+
+@pytest.mark.django_db
 def test_admin_2fa_can_be_disabled_outside_debug(client, admin_pro):
     client.force_login(admin_pro)  # authenticated, no verified second factor
     with override_settings(DISABLE_ADMIN_2FA=True):

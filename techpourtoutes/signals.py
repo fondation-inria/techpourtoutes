@@ -3,12 +3,27 @@ from billiard.exceptions import WorkerLostError
 from celery.signals import task_failure
 from django.conf import settings
 from django.db import connections, transaction
-from django.db.models.signals import m2m_changed, post_migrate, post_save, pre_delete, pre_save
+from django.db.models.signals import (
+    m2m_changed,
+    post_delete,
+    post_migrate,
+    post_save,
+    pre_delete,
+    pre_save,
+)
 from django.dispatch import Signal
 
-from techpourtoutes.services.brevo_api.mappings import brevo_list_ids_for, brevo_role_list_ids
+from techpourtoutes.models import ManifesteSignature
+from techpourtoutes.services.brevo_api.mappings import (
+    brevo_list_ids_for,
+    brevo_newsletter_list_ids,
+    brevo_role_list_ids,
+)
 from techpourtoutes.tasks.create_mentoree import create_mentoree_task
 from techpourtoutes.tasks.delete_brevo_contact import delete_brevo_contact_task
+from techpourtoutes.tasks.unsubscribe_manifeste_signatory import (
+    unsubscribe_manifeste_signatory_task,
+)
 from techpourtoutes.tasks.upsert_brevo_contact import upsert_brevo_contact_task
 from techpourtoutes.utils.updated_at_triggers import install_updated_at_triggers
 
@@ -35,19 +50,23 @@ def _brevo_list_ids_on_file(instance):
     return brevo_list_ids_for(on_file) if on_file else set()
 
 
-def _on_user_saved(sender, instance, update_fields=None, **kwargs):
+def _on_user_saved(sender, instance, created=False, update_fields=None, **kwargs):
     # Saving a few chosen fields is bookkeeping (a login code, a login date) that Brevo does not
     # hold; and only an account with a role has a contact there: losing the last one forgets it.
     if not settings.BREVO_SYNC_ENABLED or update_fields:
         return
+    # Signing up without the newsletter, or opting out, is her latest choice: it prevails over the
+    # one made with an earlier signature of the manifeste.
+    if not instance.brevo_sync_enabled and (created or _contact_was_previously_synced(instance)):
+        _schedule_manifeste_unsubscription(instance.email)
     if not brevo_list_ids_for(instance):
         if instance._leaves_her_last_brevo_list:
-            _schedule_contact_deletion(instance)
+            _schedule_contact_deletion(instance, brevo_role_list_ids())
         return
     if instance.brevo_sync_enabled:
         _schedule_contact_upsert(instance, sender)
     elif _contact_was_previously_synced(instance):
-        _schedule_contact_deletion(instance)
+        _schedule_contact_deletion(instance, brevo_newsletter_list_ids())
     _remember_sync_state(instance)
 
 
@@ -64,10 +83,8 @@ def _schedule_contact_upsert(instance, sender):
     )
 
 
-# Every role's list, not only those she holds: her contact may still be in the list of a role she
-# left without Brevo being told, as the pros migration 0091 made training ambassadors.
-def _schedule_contact_deletion(instance):
-    list_ids = sorted(brevo_role_list_ids())
+def _schedule_contact_deletion(instance, list_ids):
+    list_ids = sorted(list_ids)
     if not list_ids:
         return
     pk = str(instance.pk)
@@ -83,7 +100,21 @@ def _remember_sync_state(instance):
 def _on_user_deleted(sender, instance, **kwargs):
     if not settings.BREVO_SYNC_ENABLED or not instance.brevo_sync_enabled:
         return
-    _schedule_contact_deletion(instance)
+    _schedule_contact_deletion(instance, brevo_newsletter_list_ids())
+
+
+def _delete_her_manifeste_signature(sender, instance, **kwargs):
+    ManifesteSignature.objects.filter(email=instance.email).delete()
+
+
+def _on_manifeste_signature_deleted(sender, instance, **kwargs):
+    if settings.BREVO_SYNC_ENABLED:
+        _schedule_manifeste_unsubscription(instance.email)
+
+
+# By her email: a signatory may have no account, or one Brevo never heard of.
+def _schedule_manifeste_unsubscription(email):
+    transaction.on_commit(lambda: unsubscribe_manifeste_signatory_task.delay(email))
 
 
 def _on_user_groups_changed(instance, action, reverse, **kwargs):
@@ -130,6 +161,16 @@ def connect_brevo_sync(model_cls):
     pre_save.connect(_before_user_saved, sender=model_cls, weak=False)
     post_save.connect(_on_user_saved, sender=model_cls, weak=False)
     pre_delete.connect(_on_user_deleted, sender=model_cls, weak=False)
+
+
+def connect_manifeste_signature_removal(model_cls):
+    """Delete the signature of an account deleted for good, as `User.soft_delete` does. To call
+    for `User` and each of its proxies, like `connect_brevo_sync`."""
+    post_delete.connect(_delete_her_manifeste_signature, sender=model_cls, weak=False)
+
+
+def connect_manifeste_unsubscription():
+    post_delete.connect(_on_manifeste_signature_deleted, sender=ManifesteSignature, weak=False)
 
 
 def connect_mentoring_to_legal_representative_authorization():

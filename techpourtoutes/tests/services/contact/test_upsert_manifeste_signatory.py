@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -5,6 +6,8 @@ from brevo.core.api_error import ApiError
 from django.test import override_settings
 
 from techpourtoutes.services.contact.upsert_manifeste_signatory import UpsertManifesteSignatory
+
+pytestmark = pytest.mark.django_db
 
 
 def _signatory_kwargs(**overrides):
@@ -96,3 +99,18 @@ def test_upsert_manifeste_signatory_fails_on_get_contact_error(mock_brevo_client
     assert result.errors
     mock_brevo_client.update_contact.assert_not_called()
     mock_brevo_client.upsert_contact.assert_not_called()
+
+
+def _contact_on_file():
+    return SimpleNamespace(
+        list_ids=[], attributes=SimpleNamespace(TYPES_DE_CONTACT=["Prospect mécène TPT"])
+    )
+
+
+def test_upsert_manifeste_signatory_keeps_the_types_set_by_hand(mock_brevo_client):
+    mock_brevo_client.get_contact.return_value = _contact_on_file()
+
+    UpsertManifesteSignatory(**_signatory_kwargs())
+
+    attributes = mock_brevo_client.update_contact.call_args.kwargs["attributes"]
+    assert attributes["TYPES_DE_CONTACT"] == ["Prospect mécène TPT", "Signataire manifeste"]

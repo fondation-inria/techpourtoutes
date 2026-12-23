@@ -21,6 +21,7 @@ from .send_legal_representative_authorization_proof import (
 from .subscribe_legal_representative_to_newsletter import (
     subscribe_legal_representative_to_newsletter_task,
 )
+from .unsubscribe_manifeste_signatory import unsubscribe_manifeste_signatory_task
 from .upsert_brevo_contact import upsert_brevo_contact_task
 from .upsert_manifeste_signatory import upsert_manifeste_signatory_task
 
@@ -46,4 +47,5 @@ __all__ = (
     "upsert_brevo_contact_task",
     "create_upcoming_feature_notification_task",
     "upsert_manifeste_signatory_task",
+    "unsubscribe_manifeste_signatory_task",
 )

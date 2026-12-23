@@ -47,8 +47,7 @@ def test_create_upcoming_feature_notification_valid_pushes_brevo_contact_and_red
             CREATE_UPCOMING_FEATURE_NOTIFICATION_URL, data={"email": "hedy@example.com"}
         )
 
-    assert response.status_code == 302
-    assert response.url == NEW_UPCOMING_FEATURE_NOTIFICATION_URL
+    assert response["HX-Redirect"] == NEW_UPCOMING_FEATURE_NOTIFICATION_URL
     mock_task.delay.assert_called_once_with(email="hedy@example.com", list_id=18)
 
 
@@ -62,7 +61,7 @@ def test_create_upcoming_feature_notification_skips_task_when_sync_disabled(clie
             CREATE_UPCOMING_FEATURE_NOTIFICATION_URL, data={"email": "hedy@example.com"}
         )
 
-    assert response.status_code == 302
+    assert response["HX-Redirect"] == NEW_UPCOMING_FEATURE_NOTIFICATION_URL
     mock_task.delay.assert_not_called()
 
 
@@ -73,8 +72,6 @@ def test_create_upcoming_feature_notification_invalid_rerenders_with_errors(clie
     )
     assert response.status_code == 200
     assert response.context["form"].errors
-    messages = list(response.context["messages"])
-    assert len(messages) > 0
 
 
 NEW_MENTOREE_URL = "/trouver-une-mentore/"
@@ -601,7 +598,7 @@ def test_index_job_postings_shows_a_pupil_empty_state_when_the_tab_has_no_offer(
     assert ('id="job_posting_filters"' in html) != pupil_empty_state
     assert ("Aucune offre ne correspond à ta recherche" in html) != pupil_empty_state
     notification_action = (
-        f'action="/stages-alternances-emplois/notification/?category={query["category"]}"'
+        f'hx-post="/stages-alternances-emplois/notification/?category={query["category"]}"'
     )
     assert (notification_action in html) == pupil_empty_state
 
@@ -638,12 +635,12 @@ def test_create_job_posting_notification_valid_pushes_brevo_contact_and_redirect
         response = client.post(
             f"{CREATE_JOB_POSTING_NOTIFICATION_URL}?category={category}",
             data={"email": "hedy@example.com"},
-            follow=True,
         )
 
-    assert response.redirect_chain == [(f"{INDEX_JOB_POSTINGS_URL}?category={category}", 302)]
+    assert response["HX-Redirect"] == f"{INDEX_JOB_POSTINGS_URL}?category={category}"
     mock_task.delay.assert_called_once_with(email="hedy@example.com", list_id=list_id)
-    assert [str(message) for message in response.context["messages"]] == [
+    tab = client.get(response["HX-Redirect"])
+    assert [str(message) for message in tab.context["messages"]] == [
         "Merci, nous te préviendrons dès que les offres de stage seront disponibles."
     ]
 
