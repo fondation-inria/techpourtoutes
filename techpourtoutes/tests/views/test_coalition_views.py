@@ -383,20 +383,6 @@ def test_create_manifeste_signature_again_looks_the_same_and_only_subscribes(cli
 
 
 @pytest.mark.django_db
-def test_show_manifeste_signature_promises_a_mail_only_with_the_newsletter(client):
-    promise = "nous vous en informerons par mail"
-    without_newsletter = _signature_data()
-    del without_newsletter["newsletter_consent"]
-    url = reverse("create_manifeste_signature")
-    thank_you_url = reverse("show_manifeste_signature")
-
-    client.post(url, data=_signature_data())
-    assert promise in client.get(thank_you_url).content.decode()
-    client.post(url, data=without_newsletter)
-    assert promise not in client.get(thank_you_url).content.decode()
-
-
-@pytest.mark.django_db
 def test_create_manifeste_signature_invalid_rerenders_with_errors(client):
     response = client.post(
         reverse("create_manifeste_signature"), data=_signature_data(email="not-an-email")

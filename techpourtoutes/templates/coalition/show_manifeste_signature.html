@@ -2,6 +2,16 @@
     <div class="flex flex-col min-h-[80dvh] md:min-w-[560px] w-full items-center justify-center gap-y-8">
         <c-components.title title="Merci pour votre signature&nbsp;!" title_bg="yellow" class="text-center" />
 
+        <c-components.card title="Vous voulez passer à l'action&nbsp;?">
+            <c-components.text>
+                Vous pouvez dès maintenant intégrer la coalition TechPourToutes en vous engageant dans l'une des actions proposées sur notre site, ou nous aider à faire connaître TechPourToutes en partageant le manifeste sur vos réseaux sociaux&nbsp;!
+            </c-components.text>
+            <div class="flex w-full justify-around flex-wrap gap-5 mt-5">
+                <c-components.button href="{{ linkedin_share_url }}" label="Partager le manifeste sur LinkedIn" target="_blank" icon="external-link" variant="secondary" />
+                <c-components.button href="{% url "coalition_home" %}" label="Découvrir les actions TechPourToutes" />
+            </div>
+        </c-components.card>
+
         <c-components.card-shadow variant="blue" class="md:mb-3">
             <div class="flex gap-2">
                 <div>
@@ -17,19 +27,6 @@
             <div class="flex justify-end mt-3">
                 <c-components.button href="{% url "notre_manifeste" %}" label="Lire le manifeste sur notre site" variant="quaternaly" />
             </div>
-        </c-components.card-shadow >
-        <div class="flex w-full justify-around flex-wrap gap-y-5">
-            <c-components.button href="{{ linkedin_share_url }}" label="Partager le manifeste sur LinkedIn" target="_blank" icon="external-link" variant="secondary" />
-        </div>
-        <c-components.card title="Vous voulez passer à l'action&nbsp;?">
-            <c-components.text>
-                Vous pouvez dès maintenant intégrer la coalition TechPourToutes en vous engageant dans l'une des actions proposées sur notre site, ou nous aider à faire connaître TechPourToutes en partageant le manifeste sur vos réseaux sociaux&nbsp;!
-
-                D'autres formes d'engagement seront prochainement disponibles{% if newsletter_consent %}, nous vous en informerons par mail{% endif %}.
-            </c-components.text>
-        </c-components.card>
-        <div class="flex w-full justify-around flex-wrap gap-y-5">
-            <c-components.button href="/" label="Découvrir les actions TechPourToutes" />
-        </div>
+        </c-components.card-shadow>
     </div>
 </c-layout.base>

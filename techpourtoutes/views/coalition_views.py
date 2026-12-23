@@ -71,7 +71,6 @@ def create_manifeste_signature(request):
         return _render_manifeste_signature_form(request, data=request.POST)
 
     form.save()
-    request.session["manifeste_newsletter_consent"] = form.cleaned_data["newsletter_consent"]
     if settings.BREVO_SYNC_ENABLED and form.cleaned_data["newsletter_consent"]:
         upsert_manifeste_signatory_task.delay(
             first_name=form.cleaned_data["first_name"],
@@ -102,6 +101,5 @@ def show_manifeste_signature(request):
         "coalition/show_manifeste_signature.html",
         {
             "linkedin_share_url": f"https://www.linkedin.com/sharing/share-offsite/?url={manifeste_url}",
-            "newsletter_consent": request.session.get("manifeste_newsletter_consent", False),
         },
     )
