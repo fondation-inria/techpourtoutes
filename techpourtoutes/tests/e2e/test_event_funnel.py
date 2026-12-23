@@ -50,8 +50,8 @@ def funnel(live_server, page, db):
 
 
 def choose_subcategory(page, option):
-    page.get_by_label("Quel type d'événement voulez-vous proposer ?").click()
-    page.get_by_role("button", name=option, exact=True).click()
+    page.get_by_role("combobox", name="Quel type d'événement voulez-vous proposer ?").click()
+    page.get_by_role("option", name=option, exact=True).click()
 
 
 def fill_details(page):
@@ -72,7 +72,9 @@ def test_a_pro_without_a_structure_type_completes_her_profile_first(live_server,
     page.fill('input[name="postal_code"]', "75011")
     page.get_by_role("button", name="Continuer").click()
 
-    expect(page.get_by_label("Quel type d'événement voulez-vous proposer ?")).to_be_visible()
+    expect(
+        page.get_by_role("combobox", name="Quel type d'événement voulez-vous proposer ?")
+    ).to_be_visible()
     pro.refresh_from_db()
     assert pro.structure_type == Pro.StructureType.ASSOCIATION
     assert pro.structure_name == "Numeum"
@@ -186,12 +188,12 @@ def test_the_time_zone_is_chosen_next_to_the_dates(funnel):
     funnel.get_by_role("button", name="Continuer").click()
     fill_details(funnel)
     funnel.get_by_label("Heure de fin*").fill("18:00")
-    time_zone = funnel.get_by_label("Fuseau horaire*")
+    time_zone = funnel.get_by_role("combobox", name="Fuseau horaire*")
     expect(time_zone).to_be_hidden()
     funnel.get_by_text("Choisir le fuseau horaire").click()
     expect(time_zone).to_be_visible()
     time_zone.click()
-    funnel.get_by_role("button", name="Heure de La Réunion").click()
+    funnel.get_by_role("option", name="Heure de La Réunion").click()
     funnel.get_by_role("button", name="Continuer").click()
 
     funnel.get_by_text("En ligne", exact=True).click()
@@ -231,7 +233,7 @@ def test_a_physical_event_is_geocoded_through_the_address_search(funnel, mock_ge
     funnel.get_by_role("button", name="Continuer").click()
 
     funnel.get_by_text("En présentiel", exact=True).click()
-    funnel.get_by_label("Quelle est l'adresse ou le lieu de l'événement ?*").fill(
+    funnel.get_by_role("combobox", name="Quelle est l'adresse ou le lieu de l'événement ?*").fill(
         "8 boulevard du port"
     )
     funnel.get_by_role("option", name="8 Boulevard du Port 80000 Amiens").click()
@@ -247,6 +249,21 @@ def test_a_physical_event_is_geocoded_through_the_address_search(funnel, mock_ge
 
 
 @new_event_recipients
+def test_the_address_search_asks_for_three_characters_from_the_start(funnel):
+    reach_the_location_step(funnel)
+    funnel.get_by_text("En présentiel", exact=True).click()
+    search = funnel.get_by_role(
+        "combobox", name="Quelle est l'adresse ou le lieu de l'événement ?*"
+    )
+
+    search.focus()
+    expect(funnel.get_by_role("listbox")).to_have_text("Saisissez au moins 3 caractères")
+    search.fill("8b")
+    expect(funnel.get_by_role("status").filter(has_text="caractères")).to_have_text(
+        "Saisissez au moins 3 caractères"
+    )
+
+
 def test_a_venue_is_published_without_a_street_address(funnel, mock_geocoding):
     """A POI has no postal address, so the venue name and its commune are all we store."""
     mock_geocoding(
@@ -270,7 +287,9 @@ def test_a_venue_is_published_without_a_street_address(funnel, mock_geocoding):
     funnel.get_by_role("button", name="Continuer").click()
 
     funnel.get_by_text("En présentiel", exact=True).click()
-    funnel.get_by_label("Quelle est l'adresse ou le lieu de l'événement ?*").fill("station f")
+    funnel.get_by_role("combobox", name="Quelle est l'adresse ou le lieu de l'événement ?*").fill(
+        "station f"
+    )
     funnel.get_by_role("option", name="Station F, Paris 13e Arrondissement").click()
     funnel.get_by_text("Sans inscription", exact=True).click()
     funnel.get_by_text("Gratuit", exact=True).click()
@@ -414,11 +433,15 @@ def test_an_event_is_edited_through_the_same_funnel(page, live_server, pro, even
     expect(page.get_by_label("Nom de l'événement*")).to_be_visible()
     page.get_by_role("button", name="Continuer").click()
     # the place is shown the way the search would have labelled it, commune included
-    expect(page.get_by_text("8 Boulevard du Port 80000 Amiens")).to_be_visible()
+    expect(
+        page.get_by_role("button", name="Effacer l'adresse 8 Boulevard du Port 80000 Amiens")
+    ).to_be_visible()
     page.get_by_role("button", name="Retour").click()
     page.get_by_label("Nom de l'événement*").fill("Salon renommé")
     page.get_by_role("button", name="Continuer").click()
-    expect(page.get_by_text("8 Boulevard du Port 80000 Amiens")).to_be_visible()
+    expect(
+        page.get_by_role("button", name="Effacer l'adresse 8 Boulevard du Port 80000 Amiens")
+    ).to_be_visible()
     page.get_by_role("button", name="Retour").click()
     expect(page.get_by_label("Nom de l'événement*")).to_be_visible()
     page.get_by_role("button", name="Continuer").click()

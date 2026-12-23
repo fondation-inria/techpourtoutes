@@ -94,7 +94,7 @@
                 {% if autofocus %}autofocus{% endif %}
                 {{ attrs }}
         >
-            <div class="flex
+            <span class="flex
                 {% if icon %}{{ icon_class }}{% endif %}
                 {% if "primary" in variant or variant == "secondary" %}
                     justify-center
@@ -103,6 +103,6 @@
                 {% if icon and icon_position == "start" %}<c-components.icon name="{{ icon }}" class="{{ icon_size_class }}" />{% endif %}
                 {% if slot %}{{ slot|safe }}{% else %}{{ label|safe }}{% endif %}
                 {% if icon and icon_position == "end" %}<c-components.icon name="{{ icon }}" class="{{ icon_size_class }}" />{% endif %}
-            </div>
+            </span>
         </button>
     {% endif %}

@@ -65,8 +65,10 @@ def test_the_study_status_leads_to_the_matching_parcours_questions(page_without_
     choose_study_status(page_without_parcours, "Je suis au collège ou au lycée")
 
     _expect_step(page_without_parcours, "training_experience")
-    expect(page_without_parcours.get_by_label(HIGH_SCHOOL_LABEL)).to_be_visible()
-    expect(page_without_parcours.get_by_label(HIGH_SCHOOL_FORMATION_LABEL)).to_be_visible()
+    expect(page_without_parcours.get_by_role("combobox", name=HIGH_SCHOOL_LABEL)).to_be_visible()
+    expect(
+        page_without_parcours.get_by_role("combobox", name=HIGH_SCHOOL_FORMATION_LABEL)
+    ).to_be_visible()
 
 
 def test_a_graduate_gets_the_year_question_instead(page_without_parcours):
@@ -74,7 +76,9 @@ def test_a_graduate_gets_the_year_question_instead(page_without_parcours):
 
     _expect_step(page_without_parcours, "training_experience")
     expect(
-        page_without_parcours.get_by_role("button", name="En quelle année était-ce ?")
+        page_without_parcours.get_by_role(
+            "combobox", name="Quelle était ta dernière année d'étude ?"
+        )
     ).to_be_visible()
 
 

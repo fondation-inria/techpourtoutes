@@ -40,10 +40,10 @@
                  x-show="matches($el) || [...$el.querySelectorAll('[data-group-member]')].some(member => matches(member))">
                 <div data-group-toggle class="flex items-center justify-between gap-4">
                     <c-components.form_fields.checkbox id="{{ id }}_region_{{ region.code }}" label="{{ region.name }}" />
-                    <button type="button" @click="expanded = !expanded"
+                    <button type="button" @click="expanded = !expanded" :disabled="searching()"
                             :aria-expanded="expanded || searching()" aria-controls="{{ id }}_region_{{ region.code }}_departments"
                             aria-label="Départements de {{ region.name }}"
-                            class="rounded-sm p-1 hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-black cursor-pointer">
+                            class="rounded-sm p-1 enabled:hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-black enabled:cursor-pointer disabled:text-neutral-500 disabled:cursor-not-allowed">
                         <span class="block transition-transform" :class="(expanded || searching()) && 'rotate-180'"><c-components.icon name="chevron-down" class="w-4 h-4" /></span>
                     </button>
                 </div>

@@ -1,16 +1,15 @@
 {% if oob_swap %}<div hx-swap-oob="{{ oob_swap }}">{% endif %}
-<div id="training-experience-{{ experience.pk|default:"current-year" }}"
+<li id="training-experience-{{ experience.pk|default:"current-year" }}"
      class="w-full pb-4 flex justify-between">
     {% if experience %}
-        <c-components.text class="font-light pr-8">
-            <span class="font-medium">{{ experience.period_label_display }}</span>
-
-            Établissement : <span class="font-medium">{{ experience.school_label }}</span>
-
-            Niveau : <span class="font-medium">{{ experience.get_level_display }}</span>
-
-            Formation : <span class="font-medium">{{ experience.formation_label }}</span>
-        </c-components.text>
+        <div class="pt-[1lh] pr-8 space-y-[1lh]">
+            <p class="font-medium">{{ experience.period_label_display }}</p>
+            <c-components.description-list>
+                <c-components.description-item label="Établissement">{{ experience.school_label }}</c-components.description-item>
+                <c-components.description-item label="Niveau">{{ experience.get_level_display }}</c-components.description-item>
+                <c-components.description-item label="Formation">{{ experience.formation_label }}</c-components.description-item>
+            </c-components.description-list>
+        </div>
     {% else %}
         <c-components.text class="font-light pr-8" :spaced="False"><span class="font-medium">Année scolaire en cours</span>
 
@@ -29,5 +28,5 @@
             hx-target="closest [id^='training-experience-']"
             hx-swap="outerHTML" />
     </div>
-</div>
+</li>
 {% if oob_swap %}</div>{% endif %}

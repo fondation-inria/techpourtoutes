@@ -1,0 +1,17 @@
+<c-vars message="" />
+
+{# A success closes by itself after 10s, but never under the mouse nor with the focus inside. #}
+<div x-data="{ show: true, hovered: false, focused: false }"
+     x-show="show"
+     x-transition.opacity.duration.300ms
+     {% if message.tags == "success" %}
+         @mouseenter="hovered = true"
+         @mouseleave="hovered = false"
+         @focusin="focused = true"
+         @focusout="focused = false"
+         x-effect="clearTimeout($el.closing); if (!hovered && !focused) $el.closing = setTimeout(() => show = false, 10000)"
+     {% endif %}
+     class="pointer-events-auto mb-2 alert {% if message.tags == "error" %}alert-error{% elif message.tags == "success" %}alert-success{% else %}alert-info{% endif %} flex items-center justify-between">
+    <span>{{ message }}</span>
+    <button type="button" @click="show = false" aria-label="Fermer" class="ml-4 px-1 text-xl leading-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">&times;</button>
+</div>

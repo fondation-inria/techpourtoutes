@@ -7,7 +7,7 @@ from ..fields import EmailField
 
 
 class UserEmailChangeForm(forms.Form):
-    email = EmailField(label=_("Nouvelle adresse mail"))
+    email = EmailField(label=_("Nouvelle adresse mail*"))
 
     def __init__(self, *args, user=None, **kwargs):
         self.user = user

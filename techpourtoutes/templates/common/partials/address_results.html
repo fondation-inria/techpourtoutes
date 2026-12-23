@@ -1,10 +1,12 @@
 {% for address in addresses %}
-    <li role="none">{% include "common/partials/address_row.html" %}</li>
+    {% include "common/partials/address_row.html" %}
 {% empty %}
     {% if api_down %}
         <li class="px-3 py-2 text-sm text-neutral-500">
             Recherche d'adresse indisponible, saisissez votre adresse ci-dessous
         </li>
+    {% elif too_short %}
+        <li class="px-3 py-2 text-sm text-neutral-500">Saisissez au moins {{ min_length }} caractères</li>
     {% else %}
         <li class="px-3 py-2 text-sm text-neutral-500">Aucune adresse trouvée</li>
     {% endif %}

@@ -5,11 +5,7 @@
                    id="training-ambassador-description{% if collapsible %}-collapsible{% endif %}"
                    class="border-black! {% if collapsible %}lg:hidden mt-6{% endif %}">
     <div class="flex flex-col gap-4 mt-4 text-sm">
-        <ul class="flex flex-wrap gap-2" aria-label="En bref">
-            <li><c-components.badge label="1 an" /></li>
-            <li><c-components.badge label="Accompagnement dédié" /></li>
-            <li><c-components.badge label="Missions flexibles" /></li>
-        </ul>
+        <c-components.badge-list :labels="['1 an', 'Accompagnement dédié', 'Missions flexibles']" class="flex flex-wrap gap-2" aria-label="En bref" />
         <h3 class="bg-black text-neutral-0 text-base sm:text-lg leading-[1.4] px-2 py-1">1. {% politeness "Devenez" "Deviens" %} le contact étudiant de référence de {% politeness "votre" "ton" %} établissement concernant TechPourToutes</h3>
         <p>{% politeness "Vous faites" "Tu fais" %} connaître à {% politeness "votre" "ta" %} communauté étudiante et aux autres associations étudiantes le programme TechPourToutes.</p>
         <p>{% politeness "Vous travaillez" "Tu travailles" %} avec l'équipe des référentes et référents égalité de {% politeness "votre" "ton" %} établissement ainsi qu'un responsable de formation pour intégrer TechPourToutes dans la programmation d'actions prévues lorsque cela est possible, sur les questions d'égalité, féminisation, VSS…</p>

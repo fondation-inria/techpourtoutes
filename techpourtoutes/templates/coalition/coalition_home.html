@@ -2,33 +2,35 @@
 
 <c-layout.base title="TechPourToutes – la coalition pour une tech inclusive" description="TechPourToutes est un programme national pour attirer et soutenir les femmes dans la tech. Rejoignez la coalition en devenant mentor, ambassadrice ou mécène.">
     <c-slot name="banner">
-        <a href="{% url 'program_home' %}" class="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black">
-            <div class="flex h-full items-center justify-center gap-x-3 px-3 border-b">
+        <a href="{% url 'program_home' %}" class="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black">
+            <div class="flex min-h-(--grid-cell) items-center justify-center gap-x-3 px-3 border-b">
                 <p class="max-[420px]:text-xs text-sm pr-2">Tu es intéressée par le numérique et tu as entre 15 et 25 ans, découvre&nbsp;:</p>
-                <img src="{% static 'images/techpourtoutes-logo-new-program.png' %}" alt="Accueil TechPourToutes Programme" class=" h-8 lg:h-12 w-auto {{ class }}" width="173" height="48" decoding="async" />
+                <img src="{% static 'images/techpourtoutes-logo-new-program.png' %}" alt="Accueil TechPourToutes Programme" class="h-8 lg:h-12 w-auto min-w-0 object-contain {{ class }}" width="173" height="48" decoding="async" />
             </div>
         </a>
     </c-slot>
 
     <c-components.title title="Rejoignez la coalition&nbsp;!" title_bg="yellow" />
 
-    <div class="grid w-full grid-cols-2 gap-4 md:grid-cols-[5fr_3fr]">
-        <c-components.card-statement title="Construisons ensemble la coalition qui manque à la tech" quote="«&nbsp;Il n'y aura pas de numérique juste, performant et innovant sans les femmes.&nbsp;»" class="col-span-2 md:col-span-1 md:row-span-2" />
-        <c-components.card-figure figure="17&nbsp;%" color="yellow" class="justify-between">
-            des pros du numérique sont des femmes.
-        </c-components.card-figure>
-        <c-components.card-figure figure="50&nbsp;%" color="orange" class="justify-between">
-            des talents laissés de côté.
-        </c-components.card-figure>
+    <div class="grid w-full gap-4 @3xl:grid-cols-[5fr_3fr]">
+        <c-components.card-statement title="Construisons ensemble la coalition qui manque à la tech" quote="«&nbsp;Il n'y aura pas de numérique juste, performant et innovant sans les femmes.&nbsp;»" />
+        <ul class="grid gap-4 @min-[22rem]:grid-cols-2 @3xl:grid-cols-1">
+            <c-components.card-figure figure="17 %" color="yellow" class="justify-between">
+                des pros du numérique sont des femmes.
+            </c-components.card-figure>
+            <c-components.card-figure figure="50 %" color="orange" class="justify-between">
+                des talents laissés de côté.
+            </c-components.card-figure>
+        </ul>
     </div>
 
-    <c-components.card-objective title="TechPourToutes&nbsp;: un objectif" tag="Objectif 2030&nbsp;!" figure="30&nbsp;%" label="de femmes dans les filières techniques du numérique en&nbsp;2030" button="Je signe le manifeste" href="{% url "new_manifeste_signature" %}" class="mt-6 mb-4">
+    <c-components.card-objective title="TechPourToutes&nbsp;: un objectif" tag="Objectif 2030&nbsp;!" figure="30 %" label="de femmes dans les filières techniques du numérique en&nbsp;2030" button="Je signe le manifeste" href="{% url "new_manifeste_signature" %}" class="mt-6 mb-4">
         Un programme d'actions sur cinq ans, porté par une coalition de la recherche, de l'enseignement supérieur, des associations et des entreprises.
     </c-components.card-objective>
 
     <c-components.card title="Une dynamique collective" title_bg="" style="serif"  />
 
-    <div class="mb-4 grid w-full grid-cols-1 gap-4 md:grid-cols-3">
+    <ul class="mb-4 grid w-full gap-4 @3xl:grid-cols-3">
         <c-components.card-figure figure="01" title="Attirer" color="purple">
             Déconstruire les stéréotypes et donner envie aux filles de choisir le numérique.
         </c-components.card-figure>
@@ -38,11 +40,11 @@
         <c-components.card-figure figure="03" title="Transformer" color="yellow">
             Faire évoluer les établissements et les cultures d'entreprise.
         </c-components.card-figure>
-    </div>
+    </ul>
 
     <c-components.card title="Comment contribuer&nbsp;?" title_bg="" style="serif" />
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+    <ul class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
         <c-components.card-link color="yellow" title="Mentorat" button="Découvrir le mentorat" href="{% url "new_mentor" %}">
             TechPourToutes recherche des mentors pour accompagner les jeunes femmes pendant 6&nbsp;mois à distance, pour avoir un impact sur leur avenir.
         </c-components.card-link>
@@ -66,7 +68,7 @@
         <c-components.card-link color="blue" title="Mécénat" button="Découvrir le mécénat" href="{% url "new_structure_engagement" %}">
             Agissez à nos côtés au service de la féminisation des métiers du numérique, via des bourses, des dons de matériel ou du mécénat de compétence.
         </c-components.card-link>
-    </div>
+    </ul>
 
     <div class="flex justify-center w-full mt-4">
         <c-components.title variant="tagline">

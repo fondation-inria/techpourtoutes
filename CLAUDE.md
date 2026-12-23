@@ -238,7 +238,7 @@ An OAuth flow like the Discord one keeps the REST names: `new_discord_membership
 - Human-readable code: the top-level function reads like prose, the mechanics pushed into well-named private helpers (see `_on_user_saved` and its `_schedule_contact_upsert` / `_contact_was_previously_synced` helpers in `signals.py`).
 - Mixins, custom Managers / QuerySets and utility modules isolate behaviour (Basecamp-style concerns); service objects hold procedural logic with success/failure states. Keep models and views lean.
 - Avoid unnecessary guard clauses and intermediate variables. Prefer native framework solutions over custom ones.
-- Comments only for code that is truly hard to understand.
+- Comments are the exception, in templates and tests too: clear code explains itself. Before writing one, rename or refactor until it is no longer needed; keep it only for what the code cannot say (the reason behind a surprising choice, a workaround, a contract with another file), in one line when possible.
 - Docstrings and comments are in English. Only what the user sees is in French: CLI output, validation messages, `verbose_name`, templates and emails.
 - User-facing French is written in the feminine (the site explains why on `pourquoi_nous_ecrivons_au_feminin`): « inscrite », « une mentore », « ta date de naissance ». Pros are addressed with « vous », beneficiaries with « tu ». In templates, French typography puts `&nbsp;` before `: ; ! ?`.
 - Do not reference AI tools (Claude, Cursor, etc.) in code, comments, or commits.
