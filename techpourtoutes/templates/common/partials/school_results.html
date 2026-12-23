@@ -1,5 +1,5 @@
 {% for school in schools %}
-    <li role="none">{% include row_template %}</li>
+    {% include row_template %}
 {% endfor %}
 {% if next_page %}
     <li hx-get="{% url 'search_schools' %}?scope={{ scope|urlencode }}&unique_id={{ unique_id|urlencode }}&q={{ q|urlencode }}&page={{ next_page }}"

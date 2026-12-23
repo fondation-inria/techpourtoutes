@@ -493,6 +493,15 @@ def test_address_search_says_when_nothing_matches(client, mock_geocoding):
     assert "HX-Trigger" not in response
 
 
+@pytest.mark.parametrize("q", ["", "8b"])
+def test_address_search_asks_for_three_characters_below_them(client, q):
+    response = client.get(reverse("search_addresses"), {"q": q})
+
+    content = response.content.decode()
+    assert "Saisissez au moins 3 caractères" in content
+    assert "Aucune adresse trouvée" not in content
+
+
 def test_address_search_escapes_reflected_value_for_js_context(client, mock_geocoding):
     # The label is interpolated into the Alpine `select({...})` call, so a quote has to leave
     # as ' rather than close the JS string. The visible row text stays HTML-escaped.

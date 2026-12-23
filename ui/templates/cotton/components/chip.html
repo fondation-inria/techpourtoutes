@@ -1,0 +1,13 @@
+<c-vars text="" remove="" remove_label="" ref="" field_id="" class="" />
+
+{# `text` is an Alpine expression. The cross is named after it, so the visible text is kept from #}
+{# screen readers rather than read twice. With `field_id`, the field's label leads to the cross. #}
+<span class="inline-flex items-center gap-0.5 pl-0.5 pr-3 rounded-2xl border border-black {{ class }}"
+      {% if field_id %}@click.window="if ($event.target.closest('label')?.htmlFor === '{{ field_id }}') $el.querySelector('button').focus()"{% endif %}>
+    <button type="button" @click="{{ remove }}" {% if ref %}x-ref="{{ ref }}"{% endif %}
+            class="shrink-0 p-1.5 rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black cursor-pointer">
+        <c-components.icon name="close" class="w-3 h-3" />
+        <span class="sr-only">{{ remove_label }} <span x-text="{{ text }}"></span></span>
+    </button>
+    <span aria-hidden="true" class="wrap-break-word" x-text="{{ text }}"></span>
+</span>

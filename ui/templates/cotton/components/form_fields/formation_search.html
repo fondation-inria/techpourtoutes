@@ -16,7 +16,7 @@
 {# A search in error opens its list on typing, not on focus: the list would hide the error. #}
 <c-components.form-fields.base :field=name_field :errors=id_field.errors label=label description=description class=class>
     <div x-data="{
-            open: false,
+            ...combobox({ editable: true }),
             schoolId: '{{ school_id_field.value|default:""|escapejs }}',
             schoolNotFound: false,
             notFound: '{{ not_found_field.value|default:""|escapejs }}' !== '',
@@ -38,7 +38,7 @@
                 this.formationName = name;
                 this.query = name;
                 this.selected = true;
-                this.open = false;
+                this.closeOnChoice();
             },
             reset() {
                 this.formationId = '';
@@ -82,13 +82,19 @@
                        x-show="!selected"
                        x-cloak
                        x-ref="searchInput"
+                       role="combobox"
+                       aria-autocomplete="list"
+                       aria-controls="formation-results{% if unique_id %}-{{ unique_id }}{% endif %}"
+                       :aria-expanded="open && !selected"
+                       :aria-activedescendant="open && activeId ? activeId : null"
+                       @keydown="onComboboxKeydown($event)"
                        id="{{ name_field.id_for_label }}"
                        x-model="query"
                        :disabled="!searchable"
                        :aria-disabled="!searchable"
                        :placeholder="searchable ? 'Rechercher une formation…' : 'Choisissez un établissement pour commencer'"
                        {% if not name_field.errors and not id_field.errors %}@focus="open = true"{% endif %}
-                       @input="open = true"
+                       @input="open = true; activate(null)"
                        name="q"
                        autocomplete="off"
                        {% field_aria name_field description=description errors=id_field.errors required=True %}
@@ -99,20 +105,17 @@
                        hx-swap="innerHTML"
                        class="field-base"
                        :class="!searchable ? 'field-disabled' : '{% if id_field.errors %}field-error{% else %}field-default{% endif %}'" />
-                <div x-show="selected" x-cloak
-                     class="field-base field-default flex items-start justify-between gap-2">
-                    <span class="wrap-break-word" x-text="query"></span>
-                    <c-components.button type="button" @click="clear()"
-                            variant="icon"
-                            icon="close"
-                            icon_size_class="w-3 h-3"
-                            class="shrink-0 text-black p-1 rounded-sm"
-                            aria-label="Effacer la formation" />
+                <div x-show="selected" x-cloak class="field-base field-default flex py-[7px] sm:py-[5px] px-1">
+                    <c-components.chip text="query" remove="clear()" remove_label="Effacer la formation" ref="chosenValue" field_id="{{ name_field.id_for_label }}" class="text-xs bg-primary/10" />
                 </div>
                 <ul x-show="open && !selected" x-cloak
                     id="formation-results{% if unique_id %}-{{ unique_id }}{% endif %}"
+                    x-ref="listbox"
+                    aria-labelledby="{{ name_field.auto_id }}_label"
+                    @htmx:after-swap="if ($event.detail.target === $el) { activate(null); announceResults() }"
                     class="absolute z-10 mt-1 w-full bg-neutral-50 rounded shadow-thin-bottom shadow-black max-h-60 overflow-y-auto"
                     role="listbox"></ul>
+                <p role="status" class="sr-only" x-text="resultsMessage"></p>
             </div>
         </template>
         <template x-if="notFound">

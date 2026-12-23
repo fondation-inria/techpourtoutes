@@ -15,21 +15,27 @@
 
 {% load form_fields %}
 <c-components.form-fields.base id=id label=label description=description message=message class=class>
-    <div x-data="{ open: false, selected: '{{ field.value|default:value|escapejs }}' }"
+    <div x-data="{ ...combobox(), selected: '{{ field.value|default:value|escapejs }}' }"
          {% if watchable %}x-init="$watch('selected', val => $el.dispatchEvent(new CustomEvent('select-change', { bubbles: true, detail: { value: val } })))"{% endif %}
-         @click.outside="open = false"
-         @focusout="if (!$el.contains($event.relatedTarget)) open = false"
-         @keydown.escape.window="open = false"
+         @click.outside="closeList()"
+         @focusout="if (!$el.contains($event.relatedTarget)) closeList()"
          class="relative">
         <input type="hidden" name="{{ field.html_name|default:name }}" :value="selected">
         <button
             type="button"
+            role="combobox"
             id="{{ field.id_for_label|default:id }}"
+            x-ref="control"
             {% if autofocus %}autofocus{% endif %}
-            @click="open = !open"
+            @click="open ? closeList() : openList()"
+            @keydown="onComboboxKeydown($event)"
+            @keyup.space.prevent
+            aria-haspopup="listbox"
+            aria-controls="{{ field.id_for_label|default:id }}_listbox"
             :aria-expanded="open"
+            :aria-activedescendant="open && activeId ? activeId : null"
             {% if variant == "disabled" %}disabled aria-disabled="true"{% endif %}
-            {% field_aria field id=id description=description errors=errors message=message variant=variant required=False %}
+            {% field_aria field id=id description=description errors=errors message=message variant=variant %}
             class="field-base text-left flex items-center justify-between gap-2 {% if variant == "disabled" %}field-disabled{% elif field.errors or errors or variant == "error" %}field-error{% elif variant == "valid" %}field-valid{% else %}field-default{% endif %}"
         >
             <span class="truncate" :class="selected ? 'text-neutral-950' : 'text-disabled'">
@@ -42,17 +48,19 @@
             </span>
         </button>
         <ul x-show="open" x-cloak x-transition.opacity.duration.150ms
-            class="absolute z-10 mt-1 w-full bg-neutral-50 rounded shadow-thin-bottom shadow-black overflow-hidden"
-            role="listbox">
+            x-ref="listbox"
+            id="{{ field.id_for_label|default:id }}_listbox"
+            role="listbox"
+            aria-labelledby="{{ id|default:field.auto_id }}_label"
+            class="absolute z-10 mt-1 w-full bg-neutral-50 rounded shadow-thin-bottom shadow-black overflow-hidden">
             {% for opt_value, opt_label in field.field.choices %}
                 {% if opt_value %}
-                    <li>
-                        <button type="button"
-                            @click="selected = '{{ opt_value|escapejs }}'; open = false"
-                            class="w-full text-left px-3 py-2 text-sm hover:bg-primary/20"
-                            :class="selected === '{{ opt_value|escapejs }}' ? 'bg-primary/20 text-black font-medium' : 'text-neutral-950'">
-                            {{ opt_label }}
-                        </button>
+                    <li role="option"
+                        :aria-selected="selected === '{{ opt_value|escapejs }}'"
+                        @click="selected = '{{ opt_value|escapejs }}'; closeList(); $refs.control.focus()"
+                        class="px-3 py-2 text-sm cursor-default hover:bg-primary/20 data-active:bg-primary/20 data-active:outline-[0.5px] data-active:-outline-offset-[0.5px] data-active:outline-black"
+                        :class="selected === '{{ opt_value|escapejs }}' ? 'bg-primary/20 text-black font-medium' : 'text-neutral-950'">
+                        {{ opt_label }}
                     </li>
                 {% endif %}
             {% endfor %}

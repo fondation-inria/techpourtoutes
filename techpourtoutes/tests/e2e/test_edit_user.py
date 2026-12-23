@@ -37,12 +37,12 @@ def test_edit_user_empties_the_school_search_of_another_structure_type(page, liv
     page.goto(f"{live_server.url}/se-connecter/token/{pro.issue_login_token()}/")
     page.goto(f"{live_server.url}/mon-compte/profil/")
     page.get_by_role("button", name="Modifier").first.click()
-    saved_school = page.get_by_text("Lycée Voltaire", exact=True)
+    saved_school = page.get_by_role("button", name="Effacer l'établissement Lycée Voltaire")
     expect(saved_school).to_be_visible()
 
     select_option(page, STRUCTURE_TYPE, "Établissement du supérieur")
     expect(saved_school).to_have_count(0)
-    expect(page.get_by_label("Établissement*")).to_have_value("")
+    expect(page.get_by_role("combobox", name="Établissement*")).to_have_value("")
     expect(page.locator('input[name="structure_name"]')).to_have_value("")
 
     select_option(page, STRUCTURE_TYPE, "Collège ou lycée")
@@ -199,7 +199,7 @@ def test_create_training_experience_focuses_its_missing_school_under_a_closed_li
     select_option(page, "Niveau*", "Terminale")
 
     page.get_by_role("button", name="Sauvegarder ma formation – nouvelle année").click()
-    search = page.get_by_label("Ton établissement*")
+    search = page.get_by_role("combobox", name="Ton établissement*")
     expect(search).to_be_focused()
     expect(search).to_have_attribute("aria-invalid", "true")
     expect(search).to_have_accessible_description(re.compile("établissement.*établissement"))

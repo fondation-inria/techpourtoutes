@@ -341,7 +341,8 @@ def test_new_manifeste_signature_ties_each_label_to_its_own_field(client):
 
     ids = re.findall(r'<input[^>]* id="([^"]+)"', html)
     assert len(ids) == len(set(ids))
-    assert {"id_first_name", "mobile_first_name"} <= set(re.findall(r'<label for="([^"]+)"', html))
+    label_targets = re.findall(r'<label[^>]* for="([^"]+)"', html)
+    assert {"id_first_name", "mobile_first_name"} <= set(label_targets)
 
 
 @pytest.mark.django_db
