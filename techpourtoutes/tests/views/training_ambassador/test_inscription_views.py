@@ -6,8 +6,9 @@ import pytest
 from django.core import mail
 from django.urls import reverse
 
-from techpourtoutes.models import Level, TrainingAmbassador, TrainingExperience, User
+from techpourtoutes.models import Event, Level, TrainingAmbassador, TrainingExperience, User
 from techpourtoutes.tests.birth_dates import birth_date_for_age
+from techpourtoutes.tests.models.test_event import build_event
 from techpourtoutes.utils.funnel import FunnelSession
 from techpourtoutes.utils.school_year import (
     current_school_year_end_date,
@@ -496,3 +497,77 @@ def test_the_code_screen_never_tells_the_role_of_an_address(client, training_amb
     content = response.content.decode()
     assert "Saisissez le code reçu par mail" in content
     assert "t&#x27;a été envoyé" not in content
+
+
+# ------------------- event registration -------------------
+
+
+@pytest.fixture
+def targeted_salon(pro):
+    salon = build_event(
+        pro,
+        status=Event.Status.APPROVED,
+        audience=Event.Audience.TARGETED,
+        target_roles=[Event.TargetRole.PENDING_TRAINING_AMBASSADOR],
+        access_type=Event.AccessType.REGISTRATION,
+    )
+    salon.save()
+    return salon
+
+
+def test_an_existing_email_hands_the_registered_event_over_to_the_login(
+    client, pro, targeted_salon
+):
+    client.get(NEW_FUNNEL_URL, {"registered_event": str(targeted_salon.pk)})
+
+    response = _post_step(client, "email", {"email": pro.email})
+
+    assert f"registered_event={targeted_salon.pk}" in response["HX-Redirect"]
+
+
+def test_the_code_screen_carries_the_registered_event(
+    client, higher_ed_school, higher_ed_formation, targeted_salon
+):
+    client.get(NEW_FUNNEL_URL, {"registered_event": str(targeted_salon.pk)})
+    _seed_until_studies(client)
+
+    response = _post_step(client, "studies", _studies(higher_ed_school, higher_ed_formation))
+
+    assert f'name="registered_event" value="{targeted_salon.pk}"' in response.content.decode()
+
+
+def test_a_valid_code_confirms_the_registration_she_signed_up_for(
+    client, training_ambassador, targeted_salon
+):
+    training_ambassador.training_ambassador_status = (
+        TrainingAmbassador.TrainingAmbassadorStatus.PENDING
+    )
+    training_ambassador.save()
+
+    client.post(
+        FUNNEL_URL,
+        {
+            "action": "code",
+            "email": training_ambassador.email,
+            "code": training_ambassador.issue_login_code(),
+            "registered_event": str(targeted_salon.pk),
+        },
+    )
+
+    content = client.get(reverse("show_account")).content.decode()
+    assert "Bienvenue dans la coalition" in content
+    assert "Votre inscription à «&nbsp;Portes ouvertes&nbsp;» est bien enregistrée" in content
+    assert list(targeted_salon.registrations.values_list("user", flat=True)) == [
+        training_ambassador.pk
+    ]
+
+
+def test_joining_the_program_carries_the_registered_event_onto_her_code_screen(
+    client, higher_ed_school, higher_ed_formation, targeted_salon
+):
+    client.get(NEW_FUNNEL_URL, {"registered_event": str(targeted_salon.pk)})
+    _reach_the_program(client, higher_ed_school, higher_ed_formation)
+
+    response = _post_step(client, "program")
+
+    assert f'name="registered_event" value="{targeted_salon.pk}"' in response.content.decode()

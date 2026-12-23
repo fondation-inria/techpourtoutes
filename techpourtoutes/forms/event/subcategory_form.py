@@ -14,11 +14,24 @@ class EventSubcategoryForm(forms.Form):
     subcategory_other = forms.CharField(
         required=False, max_length=22, label=_("Veuillez préciser le type d'événement")
     )
+    audience = forms.ChoiceField(
+        choices=Event.Audience.choices,
+        initial=Event.Audience.EVERYONE,
+        label=_("À qui est destiné cet événement ?"),
+    )
+    target_roles = forms.MultipleChoiceField(
+        choices=Event.TargetRole.choices,
+        required=False,
+        label=_("Qui peut y participer ?"),
+    )
 
-    def __init__(self, *args, event=None, **kwargs):
+    def __init__(self, *args, event=None, user=None, **kwargs):
         if event is not None:
             kwargs.setdefault("initial", self._initial_from_event(event))
         super().__init__(*args, **kwargs)
+        if not (user and user.is_event_moderator):
+            del self.fields["audience"]
+            del self.fields["target_roles"]
 
     def clean(self):
         cleaned_data = super().clean()
@@ -26,11 +39,37 @@ class EventSubcategoryForm(forms.Form):
             "subcategory_other"
         ):
             self.add_error("subcategory_other", _("Précisez le type d'événement."))
+        self._clean_target_roles(cleaned_data)
         return cleaned_data
 
     @property
     def event_fields(self):
-        return {"subcategory": self.resolved_subcategory}
+        fields = {"subcategory": self.resolved_subcategory}
+        if "audience" in self.fields:
+            fields |= {
+                "audience": self.cleaned_data["audience"],
+                "target_roles": self.cleaned_data["target_roles"],
+            }
+        return fields
+
+    @property
+    def target_role_groups(self):
+        """The ambassadors' two statuses sit under one box that ticks both."""
+        roles = Event.TargetRole
+        return [
+            {"label": roles.BENEFICIARY.label, "roles": [roles.BENEFICIARY]},
+            {
+                "label": _("Ambassadrices"),
+                "roles": [roles.APPROVED_TRAINING_AMBASSADOR, roles.PENDING_TRAINING_AMBASSADOR],
+            },
+            {"label": roles.PRO.label, "roles": [roles.PRO]},
+        ]
+
+    def _clean_target_roles(self, cleaned_data):
+        if cleaned_data.get("audience") == Event.Audience.EVERYONE:
+            cleaned_data["target_roles"] = []
+        elif cleaned_data.get("audience") and not cleaned_data.get("target_roles"):
+            self.add_error("target_roles", _("Cochez au moins un public."))
 
     @property
     def resolved_subcategory(self):
@@ -46,4 +85,6 @@ class EventSubcategoryForm(forms.Form):
         return {
             "subcategory": event.subcategory if listed else Event.Subcategory.OTHER,
             "subcategory_other": "" if listed else event.subcategory,
+            "audience": event.audience,
+            "target_roles": event.target_roles,
         }

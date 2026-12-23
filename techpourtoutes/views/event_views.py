@@ -2,7 +2,9 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import Http404, HttpResponse, JsonResponse
+from django.core.paginator import Paginator
+from django.db.models import Exists, OuterRef, Q
+from django.http import Http404, HttpResponse, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -15,11 +17,12 @@ from ..forms import (
     ProAdditionalInformationForm,
 )
 from ..forms.event.details_form import IMAGE_CONTENT_TYPES, IMAGE_MAX_SIZE, IMAGE_PREFIX
-from ..models import Event
+from ..models import Event, EventRegistration, SavedEvent
 from ..services.event.create_event import CreateEvent
 from ..services.event.update_event import UpdateEvent
 from ..services.storage.create_presigned_upload import TOO_LARGE, CreatePresignedUpload
 from ..utils.urls import safe_url
+from .program_views import EVENTS_PER_PAGE
 
 # The funnel steps in order — the single source of truth navigation is derived from.
 _STEPS = ("subcategory", "details", "location")
@@ -33,6 +36,11 @@ _STEP_FORMS = {
 # Never carried forward: they steer the funnel, they are not answers.
 _CONTROL_FIELDS = {"action", "to", "csrfmiddlewaretoken", "q", "confirmed"}
 
+# Answers holding several values: every other one is read as a single value.
+_MULTIPLE_ANSWERS = {"target_roles"}
+
+_BENEFICIARY_STATUSES = {"registered": "Je participe", "saved": "Enregistré"}
+
 _ADDITIONAL_INFORMATION_STEP = (
     "coalition/funnels/partials/pro_inscription/steps/additional_information.html"
 )
@@ -40,13 +48,34 @@ _ADDITIONAL_INFORMATION_STEP = (
 
 @beneficiary_required
 def index_beneficiary_events(request):
-    events = request.user.saved_events
+    ticked_statuses = [
+        status for status in request.GET.getlist("status") if status in _BENEFICIARY_STATUSES
+    ]
+    events = (
+        Event.objects.approved()
+        .upcoming()
+        .annotate(
+            registered=Exists(
+                EventRegistration.objects.filter(event=OuterRef("pk"), user=request.user)
+            ),
+            saved=Exists(
+                SavedEvent.objects.filter(event=OuterRef("pk"), beneficiary=request.user)
+            ),
+        )
+    )
+    query = request.GET.copy()
+    query.pop("page", None)
     return render(
         request,
         "program/index_beneficiary_events.html",
         {
-            "upcoming_events": events.approved().upcoming(),
-            "past_events": events.approved().past().order_by("-start_date", "-start_time"),
+            "events": Paginator(
+                events.filter(_having_statuses(ticked_statuses or _BENEFICIARY_STATUSES)),
+                EVENTS_PER_PAGE,
+            ).get_page(request.GET.get("page")),
+            "statuses": _BENEFICIARY_STATUSES.items(),
+            "ticked_statuses": ticked_statuses,
+            "query": query.urlencode(),
             "show_welcome_modal": request.session.pop("show_welcome_modal", False),
         },
     )
@@ -73,7 +102,7 @@ def new_event(request):
     nothing is persisted until the last screen: the answers travel as hidden inputs."""
     if not request.user.structure_type:
         return _complete_profile_first(request)
-    return _render(request, "coalition/funnels/event_funnel.html", _STEPS[0], {})
+    return _render(request, "coalition/funnels/event_funnel.html", _STEPS[0], QueryDict())
 
 
 @pro_required
@@ -154,6 +183,14 @@ def create_event_image_upload(request):
 
 
 # ------------------- private -------------------
+
+
+def _having_statuses(statuses):
+    """Each status names an annotation: an event holding any of the ticked ones is kept."""
+    match = Q()
+    for status in statuses:
+        match |= Q(**{status: True})
+    return match
 
 
 def _complete_profile_first(request):
@@ -273,17 +310,32 @@ def _needs_confirmation(event, request):
 
 
 def _validate(request, step):
-    form = _STEP_FORMS[step](data=request.POST)
+    form = _step_form(request, step, data=request.POST)
     if not form.is_valid():
         raise _StepInterrupt(_render_step(request, step, form=form))
     return form
 
 
 def _answers_from(event):
-    answers = {"event": str(event.pk)}
+    answers = QueryDict(mutable=True)
+    answers["event"] = str(event.pk)
     for form_class in _STEP_FORMS.values():
-        answers |= form_class(event=event).initial
+        for name, value in form_class(event=event).initial.items():
+            answers.setlist(name, value if name in _MULTIPLE_ANSWERS else [value])
     return answers
+
+
+def _step_form(request, step, **kwargs):
+    """The first screen lets an event moderator choose whom it is for; the last then asks no
+    registration link of an event for some only: they register on the platform."""
+    if step == "subcategory":
+        kwargs["user"] = request.user
+    if step == "location":
+        kwargs["targeted"] = (
+            request.user.is_event_moderator
+            and request.POST.get("audience") == Event.Audience.TARGETED
+        )
+    return _STEP_FORMS[step](**kwargs)
 
 
 def _render_step(request, step, *, form=None, confirming=False):
@@ -298,7 +350,7 @@ def _render(request, template, step, answers, *, form=None, confirming=False, qu
         template,
         {
             "step": step,
-            "form": form or _STEP_FORMS[step](initial=_initial(request, answers)),
+            "form": form or _step_form(request, step, initial=_initial(request, answers)),
             "carried": _carried(answers, step),
             "previous_step": _previous_step(step),
             "confirming": confirming,
@@ -313,18 +365,22 @@ def _render(request, template, step, answers, *, form=None, confirming=False, qu
 def _initial(request, answers):
     """The organizer is only suggested until she has seen the details screen: from then on her
     answer is carried with the others, even left blank."""
-    return {"organizer": request.user.default_event_organizer} | dict(answers.items())
+    return {"organizer": request.user.default_event_organizer} | {
+        name: answers.getlist(name) if name in _MULTIPLE_ANSWERS else answers.get(name)
+        for name in answers
+    }
 
 
 def _carried(answers, step):
     """What the earlier screens collected, minus this one's own fields: they come back as
     visible inputs, and a duplicated name would let the stale hidden value win."""
     own = set(_STEP_FORMS[step].base_fields)
-    return {
-        name: value
-        for name, value in answers.items()
+    return [
+        (name, value)
+        for name, values in answers.lists()
         if name not in _CONTROL_FIELDS and name not in own
-    }
+        for value in values
+    ]
 
 
 def _next_step(step):

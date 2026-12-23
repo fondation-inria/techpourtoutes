@@ -1723,3 +1723,78 @@ def test_training_experience_step_escapes_the_reflected_level_for_js_context(cli
     content = response.content.decode()
     assert "level: 'x\\u0027X'" in content
     assert "level: 'x&#x27;X'" not in content
+
+
+# ------------------- event registration -------------------
+
+
+@pytest.fixture
+def targeted_salon(pro):
+    salon = build_event(
+        pro,
+        status=Event.Status.APPROVED,
+        audience=Event.Audience.TARGETED,
+        target_roles=[Event.TargetRole.BENEFICIARY],
+        access_type=Event.AccessType.REGISTRATION,
+    )
+    salon.save()
+    return salon
+
+
+@pytest.mark.django_db
+def test_email_step_hands_the_registered_event_over_when_the_account_already_exists(
+    client, targeted_salon, beneficiary
+):
+    client.get(NEW_FUNNEL_URL, {"registered_event": str(targeted_salon.pk)})
+
+    response = _post_step(client, "email", {"email": beneficiary.email})
+
+    assert f"registered_event={targeted_salon.pk}" in response["HX-Redirect"]
+
+
+@pytest.mark.django_db
+def test_account_creation_step_carries_the_registered_event_onto_the_code_screen(
+    client, higher_ed_school, higher_ed_formation, targeted_salon
+):
+    _offers_no_ambassadorship(higher_ed_school)
+    _seed_until_training(
+        client, "higher_education", values={"registered_event": str(targeted_salon.pk)}
+    )
+
+    response = _post_step(
+        client,
+        "training_experience",
+        _higher_education_training(higher_ed_school, higher_ed_formation),
+    )
+
+    assert f'name="registered_event" value="{targeted_salon.pk}"'.encode() in response.content
+
+
+@pytest.mark.django_db
+def test_code_step_confirms_the_registration_she_signed_up_for(client, targeted_salon):
+    beneficiary = Beneficiary.objects.create(
+        username="oceane@example.com",
+        email="oceane@example.com",
+        first_name="Océane",
+        last_name="Durand",
+    )
+
+    response = client.post(
+        FUNNEL_URL,
+        {
+            "action": "code",
+            "email": beneficiary.email,
+            "code": beneficiary.issue_login_code(),
+            "registered_event": str(targeted_salon.pk),
+        },
+    )
+
+    assert response["HX-Redirect"] == reverse("show_account")
+    content = client.get(reverse("show_account")).content.decode()
+    assert "Bienvenue au club" in content
+    assert "Ton inscription à «&nbsp;Portes ouvertes&nbsp;» est bien enregistrée" in content
+    assert list(targeted_salon.registrations.values_list("user", flat=True)) == [beneficiary.pk]
+    assert (
+        "inscription à «&nbsp;Portes ouvertes&nbsp;» est bien enregistrée"
+        not in client.get(reverse("show_account")).content.decode()
+    )

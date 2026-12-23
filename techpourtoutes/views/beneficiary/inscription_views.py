@@ -36,11 +36,15 @@ from ...utils.urls import safe_url
 from ..program_views import (
     TRAINING_EXPERIENCE_FORMS,
     is_minor,
+    register_pending_event_on_sign_up,
     require_legal_representative,
     save_pending_event,
     save_pending_job_posting,
     training_experience_context,
 )
+
+# What she came for, carried from the funnel onto the code screen.
+_CARRIED_TO_THE_CODE = ("saved_event", "saved_job_posting", "registered_event", "back")
 
 
 # Every way in from elsewhere on the site starts over, while the URL it redirects to resumes:
@@ -55,6 +59,7 @@ def new_beneficiary_inscription_funnel(request):
         wants_training_ambassador=request.GET.get("wants_training_ambassador") == "1",
         saved_event=request.GET.get("saved_event", ""),
         saved_job_posting=request.GET.get("saved_job_posting", ""),
+        registered_event=request.GET.get("registered_event", ""),
         submits_makeuse_project=request.GET.get("submits_makeuse_project") == "1",
         back=safe_url(request, request.GET.get("back", "")),
     )
@@ -195,9 +200,7 @@ def _render_code_step_of(request, beneficiary):
         request,
         "code",
         email=beneficiary.email,
-        **{
-            field: answers.get(field, "") for field in ("saved_event", "saved_job_posting", "back")
-        },
+        **{field: answers.get(field, "") for field in _CARRIED_TO_THE_CODE},
     )
 
 
@@ -208,10 +211,7 @@ def _render_code_step_of(request, beneficiary):
 # only remembers whose account it is and what the code screen carries.
 def _offer_the_ambassadorship(request, beneficiary):
     funnel = _funnel(request)
-    carried = {
-        field: funnel.answers.get(field, "")
-        for field in ("saved_event", "saved_job_posting", "back")
-    }
+    carried = {field: funnel.answers.get(field, "") for field in _CARRIED_TO_THE_CODE}
     funnel.clear()
     funnel.update(beneficiary=str(beneficiary.pk), **carried)
     funnel.current_step = "training_ambassador"
@@ -283,6 +283,7 @@ def _handle_code(request):
 
 
 def _landing_after_code(request):
+    register_pending_event_on_sign_up(request, request.POST.get("registered_event", ""))
     if save_pending_event(request, request.POST.get("saved_event", "")):
         return reverse("index_beneficiary_events")
     job_posting = save_pending_job_posting(request, request.POST.get("saved_job_posting", ""))
@@ -300,6 +301,7 @@ def _render_code_step(request, email):
         email=email,
         saved_event=request.POST.get("saved_event", ""),
         saved_job_posting=request.POST.get("saved_job_posting", ""),
+        registered_event=request.POST.get("registered_event", ""),
         back=request.POST.get("back", ""),
     )
 
@@ -362,6 +364,7 @@ def _login_redirect_for_existing_email(request, email, answers):
         "next": next_url,
         "saved_event": answers.get("saved_event", ""),
         "saved_job_posting": answers.get("saved_job_posting", ""),
+        "registered_event": answers.get("registered_event", ""),
     }
     login_url = f"{reverse('login_request')}?{urlencode(params)}"
     _funnel(request).clear()

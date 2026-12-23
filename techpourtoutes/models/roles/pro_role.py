@@ -76,8 +76,12 @@ class ProRole(models.Model):
         return self.Engagement.INTERNSHIPS in self.engagements
 
     @property
+    def is_event_moderator(self):
+        return self.is_superuser or self.groups.filter(name=EVENT_MODERATOR_GROUP_NAME).exists()
+
+    @property
     def default_event_organizer(self):
         """A Chargée de mission proposes events on behalf of others"""
-        if self.groups.filter(name=EVENT_MODERATOR_GROUP_NAME).exists() or self.is_superuser:
+        if self.is_event_moderator:
             return ""
         return self.structure_name

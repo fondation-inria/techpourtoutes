@@ -1,6 +1,7 @@
 from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
+from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.core.validators import MinValueValidator, URLValidator
@@ -68,12 +69,13 @@ class EventQuerySet(SearchableQuerySetMixin, BaseQuerySet):
 
     def moderated_by(self, user):
         """A superuser moderates every event; anyone else only those of the pros whose team
-        lists her address, and the training ambassador team the schools' open houses too."""
+        lists her address, the events she created herself, and the training ambassador team the
+        schools' open houses too."""
         if user.is_superuser:
             return self
         moderated = models.Q(
             created_by__structure_type__in=structure_types_followed_by(user.email)
-        )
+        ) | models.Q(created_by=user.pk)
         if moderates_school_open_houses(user.email):
             moderated |= _SCHOOL_OPEN_HOUSE
         return self.filter(moderated)
@@ -204,6 +206,19 @@ class Event(SlugFromTitleMixin, BaseModel):
         Category.SOCIAL: "purple",
     }
 
+    class Audience(models.TextChoices):
+        EVERYONE = "everyone", _("Événement ouvert à toutes")
+        TARGETED = "targeted", _("Événement restreint")
+
+    class TargetRole(models.TextChoices):
+        BENEFICIARY = "beneficiary", _("Bénéficiaires")
+        APPROVED_TRAINING_AMBASSADOR = "approved_training_ambassador", _("Ambassadrices validées")
+        PENDING_TRAINING_AMBASSADOR = (
+            "pending_training_ambassador",
+            _("Ambassadrices en attente de validation"),
+        )
+        PRO = "pro", _("Membres de la coalition")
+
     class LocationType(models.TextChoices):
         PHYSICAL = "physical", _("En présentiel")
         ONLINE = "online", _("En ligne")
@@ -287,6 +302,18 @@ class Event(SlugFromTitleMixin, BaseModel):
         default=Status.PENDING,
         verbose_name=_("statut"),
     )
+    audience = models.CharField(
+        max_length=20,
+        choices=Audience.choices,
+        default=Audience.EVERYONE,
+        verbose_name=_("public"),
+    )
+    target_roles = ArrayField(
+        models.CharField(max_length=30, choices=TargetRole.choices),
+        default=list,
+        blank=True,
+        verbose_name=_("rôles ciblés"),
+    )
     organizer = models.CharField(verbose_name=_("organisateur"))
     image = models.FileField(
         max_length=255, blank=True, storage=public_storage, verbose_name=_("visuel")
@@ -355,6 +382,14 @@ class Event(SlugFromTitleMixin, BaseModel):
                     "Un événement en présentiel doit porter une adresse ou un nom de lieu."
                 ),
             ),
+            models.CheckConstraint(
+                condition=models.Q(audience="everyone", target_roles__len=0)
+                | models.Q(audience="targeted", target_roles__len__gt=0),
+                name="only_a_targeted_event_names_its_target_roles",
+                violation_error_message=_(
+                    "Un événement restreint, et lui seul, précise à qui il est destiné."
+                ),
+            ),
         ]
 
     def __str__(self):
@@ -375,6 +410,30 @@ class Event(SlugFromTitleMixin, BaseModel):
 
     def is_organized_by(self, user):
         return user.is_authenticated and self.created_by_id == user.pk
+
+    @property
+    def reserved_to_label(self):
+        names = list(dict.fromkeys(f"aux {_role_name(self, role)}" for role in self.target_roles))
+        if len(names) == 1:
+            return names[0]
+        return f"{', '.join(names[:-1])} et {names[-1]}"
+
+    @property
+    def takes_registrations(self):
+        return (
+            self.audience == self.Audience.TARGETED
+            and self.access_type != self.AccessType.OPEN
+            and not self.has_ended
+        )
+
+    def is_open_to(self, user):
+        if self.audience == self.Audience.EVERYONE:
+            return True
+        return user.is_authenticated and bool(self.target_roles_held_by(user))
+
+    def target_roles_held_by(self, user):
+        held = _target_roles_of(user)
+        return [Event.TargetRole(role) for role in self.target_roles if role in held]
 
     def fill_from(self, forms):
         """The funnel screens, written onto the columns they collect between them: each says
@@ -472,3 +531,27 @@ class Event(SlugFromTitleMixin, BaseModel):
         if self.start_date.year != self.end_date.year:
             return "j F Y"
         return "j" if self.start_date.month == self.end_date.month else "j F"
+
+
+def _target_roles_of(user):
+    """A training ambassador only holds the role her status says: rejected, she holds none."""
+    status = user.training_ambassador_status if user.is_training_ambassador else None
+    held = {
+        Event.TargetRole.BENEFICIARY: user.is_beneficiary,
+        Event.TargetRole.APPROVED_TRAINING_AMBASSADOR: status
+        == User.TrainingAmbassadorStatus.APPROVED,
+        Event.TargetRole.PENDING_TRAINING_AMBASSADOR: status
+        == User.TrainingAmbassadorStatus.PENDING,
+        Event.TargetRole.PRO: user.is_pro,
+    }
+    return {role for role, holds in held.items() if holds}
+
+
+def _role_name(event, role):
+    ambassador_roles = {
+        Event.TargetRole.APPROVED_TRAINING_AMBASSADOR,
+        Event.TargetRole.PENDING_TRAINING_AMBASSADOR,
+    }
+    if role in ambassador_roles and ambassador_roles <= {*event.target_roles}:
+        return str(_("ambassadrices étudiantes"))
+    return str(Event.TargetRole(role).label).lower()

@@ -123,6 +123,21 @@ urlpatterns = [
         name="update_saved_event",
     ),
     path(
+        "evenements/<uuid:pk>/s-inscrire/",
+        views.create_event_registration_modal,
+        name="create_event_registration_modal",
+    ),
+    path(
+        "evenements/<uuid:pk>/inscription/",
+        views.create_event_registration,
+        name="create_event_registration",
+    ),
+    path(
+        "evenements/<uuid:pk>/desinscription/",
+        views.destroy_event_registration,
+        name="destroy_event_registration",
+    ),
+    path(
         "evenements/<uuid:pk>/participer/",
         views.show_participation_modal,
         name="show_participation_modal",

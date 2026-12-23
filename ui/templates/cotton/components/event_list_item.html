@@ -1,0 +1,29 @@
+<c-vars event="" />
+{% load event_registration %}
+
+<article id="evenement-{{ event.slug }}" class="group relative flex flex-col sm:flex-row gap-4 p-4 scroll-mt-4 bg-neutral-0 border border-black">
+    <div aria-hidden="true" class="shrink-0 self-start sm:self-stretch flex flex-col items-center justify-between w-16 py-2 border border-black uppercase text-xs font-bold bg-{{ event.category_color }}-500">
+        <span>{{ event.start_date|date:"D" }}</span>
+        <span class="text-3xl leading-tight font-serif font-extrabold italic normal-case">{{ event.start_date|date:"j" }}</span>
+        <span>{{ event.start_date|date:"N" }}</span>
+    </div>
+    <div class="flex-1 min-w-0 flex flex-col gap-1">
+        <p class="text-xs font-bold uppercase">{{ event.subcategory_label }}</p>
+        <h2 class="font-serif font-extrabold italic">{{ event.title }}</h2>
+        <p class="text-sm">
+            {% if event.location_type == "online" %}En ligne{% else %}{{ event.city }}{% endif %}
+            · {{ event.date_range_label }}{% if event.start_time %}, {{ event.start_time|time:"G\hi" }} – {{ event.end_time|time:"G\hi" }}{% if event.time_zone_label %} ({{ event.time_zone_label }}){% endif %}{% endif %}
+            · {{ event.price_label }}
+        </p>
+    </div>
+    <div class="flex flex-col items-start sm:items-end gap-5 sm:pt-16">
+        {% include "program/partials/event_participation.html" with registered=event.registered is_open_to_visitor=event|is_open_to:user %}
+        <c-components.inline-link label="Voir le détail" href="{% url "show_event" event.slug %}" aria-label="Voir le détail de l'événement {{ event.title }}" />
+    </div>
+    <div class="absolute top-4 right-4 flex items-center gap-3">
+        <div class="hidden group-has-data-registered:block">
+            <c-components.badge label="Je participe" background_color="bg-blue-500 *:text-neutral-0!" />
+        </div>
+        {% include "program/partials/update_saved_event.html" with saved=event.saved bookmark_action="toggle" rosette=True %}
+    </div>
+</article>

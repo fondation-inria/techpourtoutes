@@ -136,6 +136,21 @@ def test_an_open_event_drops_a_registration_link_typed_first():
     assert form.cleaned_data["registration_url"] == ""
 
 
+def test_a_targeted_event_neither_asks_nor_keeps_a_registration_link():
+    """She registers on the platform: there is no link to send her to."""
+    form = EventLocationForm(
+        data=GEOCODED
+        | {
+            "access_type": Event.AccessType.REGISTRATION,
+            "registration_url": "https://example.org/reserver",
+        },
+        targeted=True,
+    )
+
+    assert form.is_valid()
+    assert form.cleaned_data["registration_url"] == ""
+
+
 def test_a_malformed_connection_link_names_the_expected_format():
     """The input is a plain text field, so the browser lets it through: the message telling her
     what a link looks like has to come from here."""

@@ -3,7 +3,7 @@ from django.core import mail
 from django.test import override_settings
 
 from techpourtoutes.mailers import BeneficiaryMailer
-from techpourtoutes.models import Beneficiary
+from techpourtoutes.models import Beneficiary, Event
 
 
 @pytest.fixture
@@ -101,3 +101,26 @@ def test_legal_representative_authorization_reminder_names_the_legal_representat
         "programme TechPourToutes"
     )
     assert "Peux-tu en reparler avec Marie Petit" in message.body
+
+
+def _targeted_online(event, target_roles):
+    event.location_type = Event.LocationType.ONLINE
+    event.online_url = "https://meet.example.com/abc"
+    event.audience = Event.Audience.TARGETED
+    event.target_roles = target_roles
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "target_roles, gives_the_link", [(["beneficiary"], True), (["pro"], False)]
+)
+def test_event_updated_only_gives_the_connection_link_to_whom_the_event_is_for(
+    event, beneficiary, target_roles, gives_the_link
+):
+    _targeted_online(event, target_roles)
+
+    BeneficiaryMailer.event_updated(event=event, beneficiary=beneficiary)
+
+    message = mail.outbox[0]
+    for content in (message.body, message.alternatives[0][0]):
+        assert ("https://meet.example.com/abc" in content) is gives_the_link

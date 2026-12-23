@@ -484,6 +484,63 @@ def _ask_for_a_code(client, user, saved_event=""):
     return user.issue_login_code()
 
 
+@pytest.fixture
+def targeted_salon(approved_salon):
+    approved_salon.audience = Event.Audience.TARGETED
+    approved_salon.target_roles = [Event.TargetRole.BENEFICIARY]
+    approved_salon.access_type = Event.AccessType.REGISTRATION
+    approved_salon.save()
+    return approved_salon
+
+
+def _log_in_registering(client, user, event):
+    client.post(
+        reverse("login_request"), data={"email": user.email, "registered_event": str(event.pk)}
+    )
+    return client.post(
+        reverse("login_code"), data={"code": user.issue_login_code()}, follow=True
+    ).content.decode()
+
+
+@pytest.mark.django_db
+def test_login_request_carries_the_registered_event_onto_its_form(client, targeted_salon):
+    response = client.get(reverse("login_request"), {"registered_event": str(targeted_salon.pk)})
+
+    assert f'name="registered_event" value="{targeted_salon.pk}"' in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_login_code_confirms_the_registration_she_logged_in_for(
+    client, beneficiary, targeted_salon
+):
+    content = _log_in_registering(client, beneficiary, targeted_salon)
+
+    assert "Ton inscription est confirmée" in content
+    assert list(targeted_salon.registrations.values_list("user", flat=True)) == [beneficiary.pk]
+    assert "login_registered_event" not in client.session
+    assert "inscription est confirmée" not in client.get(reverse("show_account")).content.decode()
+
+
+@pytest.mark.django_db
+def test_login_code_confirms_no_registration_to_a_role_the_event_is_not_for(
+    client, pro, targeted_salon
+):
+    content = _log_in_registering(client, pro, targeted_salon)
+
+    assert "inscription est confirmée" not in content
+    assert not targeted_salon.registrations.exists()
+
+
+@pytest.mark.django_db
+def test_login_code_confirms_no_registration_to_an_event_taking_none(
+    client, beneficiary, approved_salon
+):
+    content = _log_in_registering(client, beneficiary, approved_salon)
+
+    assert "inscription est confirmée" not in content
+    assert not approved_salon.registrations.exists()
+
+
 @pytest.mark.django_db
 def test_login_request_hands_the_bookmarked_event_to_the_code_screen(
     client, beneficiary, approved_salon

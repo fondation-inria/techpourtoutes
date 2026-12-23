@@ -1,5 +1,6 @@
 from .clicked_job_posting import ClickedJobPosting
 from .event import Event
+from .event_registration import EventRegistration
 from .formation import Formation
 from .formation_action import FormationAction
 from .job_posting import JobPosting
@@ -17,6 +18,7 @@ __all__ = [
     "Beneficiary",
     "ClickedJobPosting",
     "Event",
+    "EventRegistration",
     "Formation",
     "FormationAction",
     "JobPosting",
