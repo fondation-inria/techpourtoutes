@@ -34,7 +34,7 @@ dependencies = [
   "paramiko>=5.1",
   "phonenumberslite>=9.0.45",
   "psycopg2>=2.9.12,<2.9.13",    # 2.9.13 ships no wheel: building it needs pg_config
-  "redis>=8.2",
+  "redis>=8.2.1",
   "sentry-sdk>=3.1",
   "whitenoise[brotli]>=6.12",
 ]
